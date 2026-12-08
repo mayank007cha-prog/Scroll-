@@ -213,14 +213,17 @@
     .more { margin-top: 5vw; font-size: clamp(15px, 4.2vw, 19px); gap: 18px; }
     .more svg { width: 16px; height: 16px; }
 
-    .journey { position: relative; left: auto; top: auto; margin-top: 16vw; }
-    .step, .step--r { flex-direction: column; align-items: flex-start; gap: 3vw; }
-    .step--r { align-items: flex-end; }
-    .step + .step { margin-top: 12vw; }
-    .txt { width: 100%; }
-    .s-t { font-size: clamp(22px, 6.9vw, 40px); }
-    .s-d { margin-top: 2vw; max-width: 100%; font-size: clamp(15px, 4.1vw, 19px); line-height: 1.55; }
-    .art { width: 46vw; }
+    .journey { position: relative; left: auto; top: auto; margin: 16vw -4vw 0; }
+    .step { display: grid; grid-template-columns: 27vw minmax(0, 1fr); column-gap: 4vw; row-gap: 3vw; align-items: center; }
+    .step--r { grid-template-columns: minmax(0, 1fr) 27vw; }
+    .step + .step { margin-top: 11vw; }
+    .txt { display: contents; }
+    .gfx { grid-column: 1; grid-row: 1; }
+    .s-t { grid-column: 2; grid-row: 1; font-size: 5.2vw; }
+    .s-d { grid-column: 1 / -1; grid-row: 2; margin-top: 0; max-width: 100%; font-size: clamp(14px, 3.9vw, 18px); line-height: 1.55; }
+    .step--r .gfx { grid-column: 2; }
+    .step--r .s-t { grid-column: 1; }
+    .art { width: 100%; }
 
     .cs-i { width: 72vw; font-size: clamp(22px, 6.9vw, 40px); }
   }
