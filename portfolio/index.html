@@ -221,9 +221,9 @@
   @media (max-width: 720px) {
     .br-d { display: none; }
     .stage { width: 100%; height: auto; padding: 40px 0 0; }
-    .rail { top: 28px; height: calc(100vh - 56px); height: calc(100svh - 56px); width: 11vw; }
-    .rail--left { left: 2.5vw; } .rail--right { right: 2.5vw; }
-    .col { position: relative; left: auto; top: auto; width: auto; height: auto; margin: 0 16.5vw; }
+    .rail { top: 28px; height: calc(100vh - 56px); height: calc(100svh - 56px); width: 8vw; }
+    .rail--left { left: 2vw; } .rail--right { right: 2vw; }
+    .col { position: relative; left: auto; top: auto; width: auto; height: auto; margin: 0 16vw; }   /* 6vw of air between the content and each line rail */
     .headline { position: relative; top: auto; font-size: clamp(20px, 5.9vw, 34px); }
     .dots { top: 4.1em; }
     .badge { position: relative; left: auto; top: auto; width: 56%; margin: 7vw 0 0 auto; }
@@ -231,13 +231,13 @@
     .hello { font-size: clamp(20px, 5.9vw, 34px); }
     .desc { max-width: none; margin-top: 5vw; font-size: clamp(14px, 3.8vw, 17px); line-height: 1.6; }
 
-    .journey { position: relative; left: auto; top: auto; margin: 22vw -4vw 0; }
-    .step { display: grid; grid-template-columns: 27vw minmax(0, 1fr); column-gap: 4vw; row-gap: 3vw; align-items: center; }
-    .step--r { grid-template-columns: minmax(0, 1fr) 27vw; }
+    .journey { position: relative; left: auto; top: auto; margin: 22vw 0 0; }
+    .step { display: grid; grid-template-columns: 23vw minmax(0, 1fr); column-gap: 3vw; row-gap: 3vw; align-items: center; }
+    .step--r { grid-template-columns: minmax(0, 1fr) 23vw; }
     .step + .step { margin-top: 12vw; }
     .txt { display: contents; }
     .gfx { grid-column: 1; grid-row: 1; }
-    .s-t { grid-column: 2; grid-row: 1; font-size: 5.2vw; }
+    .s-t { grid-column: 2; grid-row: 1; font-size: 4.9vw; }
     .s-d { grid-column: 1 / -1; grid-row: 2; margin-top: 0; max-width: 100%; font-size: clamp(14px, 3.9vw, 18px); line-height: 1.55; }
     .step--r .gfx { grid-column: 2; }
     .step--r .s-t { grid-column: 1; }
