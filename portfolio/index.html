@@ -119,14 +119,14 @@
 
 
   /* ---- the journey: compact rows. a drawing on one side, two lines and a short note beside it; drawings go left, right, left, right ---- */
-  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(970 * var(--u)); }
+  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1060 * var(--u)); }
   .step { display: flex; align-items: center; gap: calc(34 * var(--u)); transform-style: preserve-3d; }
-  .step + .step { margin-top: calc(84 * var(--u)); }
+  .step + .step { margin-top: calc(96 * var(--u)); }
   .step--r { flex-direction: row-reverse; text-align: right; }
   .txt { flex: 1 1 auto; min-width: 0; transform-style: preserve-3d; }
   .s-t { margin: 0; font-size: calc(42 * var(--u)); line-height: 1.34; font-weight: 300; letter-spacing: -.035em; color: var(--mute); }
   .s-t b { display: block; font-weight: 700; color: #fff; white-space: nowrap; }
-  .s-d { margin-top: calc(12 * var(--u)); max-width: calc(400 * var(--u)); font-size: calc(20 * var(--u)); line-height: calc(31 * var(--u)); color: var(--soft); }
+  .s-d { margin-top: calc(10 * var(--u)); max-width: calc(400 * var(--u)); font-size: calc(20 * var(--u)); line-height: calc(31 * var(--u)); color: #a8a8a8; }
   .step--r .s-d { margin-left: auto; }
 
   /* the four drawings: one family. same 10:7 frame, same 1.6 line, dashed guides, one solid white dot doing the work. no fills, no base lines */
@@ -140,28 +140,39 @@
   .art .ghost { fill: none; stroke: #fff; stroke-width: 1.2; }
   .art-btn { display: block; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .art-btn:focus-visible { outline: 1px dashed #fff; outline-offset: 6px; }
-  .tg-knob { animation: tgk 3.6s var(--ease-spring) infinite; }
-  .tg-rip { transform-box: fill-box; transform-origin: center; opacity: 0; animation: tgr 3.6s ease-out infinite; }
-  .tg-burst { opacity: 0; animation: tgb 3.6s ease-out infinite; }
-  .tg-cur { animation: tgc 3.6s ease-in-out infinite; }
-  @keyframes tgk { 0%, 43% { transform: translateX(0); } 49%, 93% { transform: translateX(60px); } 99%, 100% { transform: translateX(0); } }
-  @keyframes tgr { 0%, 45% { opacity: 0; scale: 1; } 47% { opacity: .9; scale: 1; } 66%, 100% { opacity: 0; scale: 2.3; } }
-  @keyframes tgb { 0%, 46% { opacity: 0; translate: -3px 3px; } 52% { opacity: 1; translate: 0 0; } 70%, 100% { opacity: 0; translate: 2px -2px; } }
+  .tg-knob { animation: tgk 5.2s infinite; }
+  .tg-rip { transform-box: fill-box; transform-origin: center; opacity: 0; animation: tgr 5.2s infinite; }
+  .tg-rip--off { animation-delay: -2.6s; }
+  .tg-burst { opacity: 0; animation: tgb 5.2s infinite; }
+  .tg-cur { animation: tgc 5.2s infinite; }
+  @keyframes tgk {
+    0%, 24% { transform: translateX(0); animation-timing-function: cubic-bezier(.34, 1.4, .64, 1); }
+    33%, 74% { transform: translateX(60px); animation-timing-function: cubic-bezier(.34, 1.4, .64, 1); }
+    83%, 100% { transform: translateX(0); }
+  }
+  @keyframes tgr { 0%, 24% { opacity: 0; scale: 1; animation-timing-function: ease-out; } 25% { opacity: .8; scale: 1; animation-timing-function: ease-out; } 46%, 100% { opacity: 0; scale: 2.2; } }
+  @keyframes tgb { 0%, 25% { opacity: 0; translate: -3px 3px; animation-timing-function: ease-out; } 32% { opacity: 1; translate: 0 0; animation-timing-function: ease-in; } 50%, 100% { opacity: 0; translate: 2px -2px; } }
   @keyframes tgc {
-    0% { transform: translate(166px, 112px); } 34%, 40% { transform: translate(112px, 74px) scale(1); } 43% { transform: translate(112px, 74px) scale(.8); }
-    48% { transform: translate(112px, 74px) scale(1); } 62% { transform: translate(166px, 112px); } 84%, 90% { transform: translate(112px, 74px) scale(1); }
-    93% { transform: translate(112px, 74px) scale(.8); } 97% { transform: translate(112px, 74px) scale(1); } 100% { transform: translate(166px, 112px); }
+    0%, 4% { transform: translate(166px, 112px) scale(1); animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    20% { transform: translate(112px, 74px) scale(1); animation-timing-function: ease-in-out; }
+    24% { transform: translate(112px, 74px) scale(.8); animation-timing-function: ease-in-out; }
+    28% { transform: translate(112px, 74px) scale(1); animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    44%, 54% { transform: translate(166px, 112px) scale(1); animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    70% { transform: translate(112px, 74px) scale(1); animation-timing-function: ease-in-out; }
+    74% { transform: translate(112px, 74px) scale(.8); animation-timing-function: ease-in-out; }
+    78% { transform: translate(112px, 74px) scale(1); animation-timing-function: cubic-bezier(.6, 0, .4, 1); }
+    94%, 100% { transform: translate(166px, 112px) scale(1); }
   }
   .art-btn.is-manual .tg-knob { animation: none; transition: transform .5s var(--ease-spring); }
   .art-btn.is-manual .tg-rip, .art-btn.is-manual .tg-burst, .art-btn.is-manual .tg-cur { animation: none; opacity: 0; }
   .art-btn.is-on .tg-knob { transform: translateX(60px); }
-  .wf-l { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 4.2s ease-in-out infinite; }
-  .wf-l:nth-of-type(2) { animation-delay: .2s; } .wf-l:nth-of-type(3) { animation-delay: .4s; }
-  @keyframes draw { 0% { stroke-dashoffset: 1; opacity: 1; } 30%, 82% { stroke-dashoffset: 0; opacity: 1; } 96% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
+  .wf-l { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 5s infinite; }
+  .wf-l:nth-of-type(2) { animation-delay: .15s; } .wf-l:nth-of-type(3) { animation-delay: .3s; }
+  @keyframes draw { 0%, 4% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .4, 1); } 30%, 78% { stroke-dashoffset: 0; opacity: 1; animation-timing-function: ease-in-out; } 92% { stroke-dashoffset: 0; opacity: 0; } 93%, 100% { stroke-dashoffset: 1; opacity: 0; } }
   .core { transform-box: fill-box; transform-origin: center; animation: beat 2.4s ease-in-out infinite; }
-  .halo { transform-box: fill-box; transform-origin: center; animation: halo 2.4s ease-out infinite; }
+  .halo { transform-box: fill-box; transform-origin: center; animation: halo 2.4s ease-in-out infinite; }
   @keyframes beat { 0%, 100% { scale: 1; } 50% { scale: .72; } }
-  @keyframes halo { 0% { scale: .7; opacity: .9; } 70%, 100% { scale: 1.6; opacity: 0; } }
+  @keyframes halo { 0% { scale: .72; opacity: 0; } 18% { scale: .85; opacity: .8; } 80%, 100% { scale: 1.6; opacity: 0; } }
 
   /* ---- case studies: the problem statements, on a roller turned on its side ---- */
   .cs { position: absolute; inset: 0; perspective: 1200px; pointer-events: none; opacity: 0; visibility: hidden; }
@@ -182,16 +193,18 @@
   .cs-i:focus-visible .cs-card { outline: 1px dashed #fff; outline-offset: 6px; }
   /* a card above each statement: a quiet panel, one line drawing in the journey's style */
   .cs-card {
-    display: block; width: 100%; aspect-ratio: 16 / 10; margin-bottom: calc(30 * var(--u));
+    display: block; width: 100%; aspect-ratio: 16 / 10; margin-bottom: calc(24 * var(--u));
     border-radius: calc(22 * var(--u)); border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.035);
     transition: border-color .5s, background .5s;
   }
   .cs-i:hover .cs-card { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.05); }
   .cs-card .art { width: 100%; height: 100%; aspect-ratio: auto; }
-  .cd { stroke-dasharray: 1; animation: cd 6s linear infinite; }
-  @keyframes cd { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
-  .tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tick 4s ease-out infinite; }
-  @keyframes tick { 0%, 46% { stroke-dashoffset: 1; opacity: 1; } 56%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  .cd { stroke-dasharray: 1; animation: cd 7s infinite; }
+  @keyframes cd { 0% { stroke-dashoffset: 0; animation-timing-function: linear; } 80% { stroke-dashoffset: .98; animation-timing-function: cubic-bezier(.6, 0, .4, 1); } 100% { stroke-dashoffset: 0; } }
+  .tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tick1 6s infinite; }
+  .tick--2 { animation-name: tick2; animation-duration: 5s; }
+  @keyframes tick1 { 0%, 54% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: ease-out; } 62%, 74% { stroke-dashoffset: 0; opacity: 1; animation-timing-function: ease-in-out; } 82% { stroke-dashoffset: 0; opacity: 0; } 83%, 100% { stroke-dashoffset: 1; opacity: 0; } }
+  @keyframes tick2 { 0%, 34% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: ease-out; } 42%, 70% { stroke-dashoffset: 0; opacity: 1; animation-timing-function: ease-in-out; } 80% { stroke-dashoffset: 0; opacity: 0; } 81%, 100% { stroke-dashoffset: 1; opacity: 0; } }
 
   /* subtle trailing ring; the normal pointer stays */
   .cursor { position: fixed; left: 0; top: 0; z-index: 60; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; opacity: 0; transition: opacity .4s; }
@@ -218,10 +231,10 @@
     .hello { font-size: clamp(20px, 5.9vw, 34px); }
     .desc { max-width: none; margin-top: 5vw; font-size: clamp(14px, 3.8vw, 17px); line-height: 1.6; }
 
-    .journey { position: relative; left: auto; top: auto; margin: 16vw -4vw 0; }
+    .journey { position: relative; left: auto; top: auto; margin: 22vw -4vw 0; }
     .step { display: grid; grid-template-columns: 27vw minmax(0, 1fr); column-gap: 4vw; row-gap: 3vw; align-items: center; }
     .step--r { grid-template-columns: minmax(0, 1fr) 27vw; }
-    .step + .step { margin-top: 11vw; }
+    .step + .step { margin-top: 12vw; }
     .txt { display: contents; }
     .gfx { grid-column: 1; grid-row: 1; }
     .s-t { grid-column: 2; grid-row: 1; font-size: 5.2vw; }
@@ -309,7 +322,7 @@
                       <svg class="art" viewBox="0 0 200 140" aria-hidden="true">
                         <rect class="st" x="50" y="48" width="100" height="44" rx="22" />
                         <path class="st dim thin" d="M64 70 h 12 M131 64 v 12" />
-                        <circle class="st tg-rip" cx="130" cy="70" r="13" />
+                        <circle class="st tg-rip" cx="130" cy="70" r="13" /><circle class="st tg-rip tg-rip--off" cx="70" cy="70" r="13" />
                         <circle class="act tg-knob" cx="70" cy="70" r="13" />
                         <g class="tg-burst"><path class="st" d="M156 40 L 164 31 M162 50 L 174 47 M146 34 L 148 22" /></g>
                         <path class="st tg-cur" d="M0 0 L 0 17 L 4.5 12.8 L 7.6 19.5 L 10.6 18.2 L 7.6 11.6 L 13.4 11.4 Z" />
@@ -334,10 +347,10 @@
                       <path class="st dim wf-l" pathLength="1" d="M102 57 H 140" />
                       <path class="st dim wf-l" pathLength="1" d="M102 68 H 130" />
                       <rect class="st" x="54" y="86" width="50" height="17" rx="8.5" />
-                      <circle class="st" cx="79" cy="94.5" r="8" opacity="0"><animate attributeName="r" values="8;8;20" keyTimes="0;.6;.8" dur="4.2s" repeatCount="indefinite" /><animate attributeName="opacity" values="0;0;.8;0;0" keyTimes="0;.59;.61;.8;1" dur="4.2s" repeatCount="indefinite" /></circle>
+                      <circle class="st" cx="79" cy="94.5" r="8" opacity="0"><animate attributeName="r" values="8;8;20;20;8" keyTimes="0;.48;.68;.98;1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;.2 .6 .35 1;0 0 1 1;0 0 1 1" /><animate attributeName="opacity" values="0;0;.8;0;0" keyTimes="0;.47;.49;.68;1" dur="5s" repeatCount="indefinite" /></circle>
                       <circle class="act" r="7">
-                        <animateMotion dur="4.2s" repeatCount="indefinite" path="M180 36 C 160 66, 120 96, 79 94.5" keyPoints="0;0;1;1" keyTimes="0;.2;.58;1" calcMode="spline" keySplines="0 0 1 1;.6 0 .4 1;0 0 1 1" />
-                        <animate attributeName="r" values="7;7;4.5;7;7" keyTimes="0;.58;.63;.7;1" dur="4.2s" repeatCount="indefinite" />
+                        <animateMotion dur="5s" repeatCount="indefinite" path="M180 36 C 160 66, 120 96, 79 94.5" keyPoints="0;0;1;1;0" keyTimes="0;.14;.46;.66;1" calcMode="spline" keySplines="0 0 1 1;.6 0 .4 1;0 0 1 1;.6 0 .4 1" />
+                        <animate attributeName="r" values="7;7;4.5;7;7" keyTimes="0;.46;.5;.56;1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;.4 0 .6 1;.4 0 .6 1;0 0 1 1" />
                       </circle>
                     </svg>
                   </div>
@@ -377,7 +390,7 @@
             <a class="cs-i" href="#earthlink"><span class="cs-card" aria-hidden="true"><svg class="art" viewBox="0 0 320 200">
                 <path class="st dim thin" d="M88 44 H 232" />
                 <circle class="st" cx="88" cy="44" r="6" /><circle class="st" cx="136" cy="44" r="6" /><circle class="st" cx="184" cy="44" r="6" /><circle class="st" cx="232" cy="44" r="6" />
-                <circle class="act" cy="44" r="6"><animate attributeName="cx" values="88;136;184;232;232;88" keyTimes="0;.2;.4;.6;.92;1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1;.6 0 .4 1;0 0 1 1;.6 0 .4 1" /></circle>
+                <circle class="act" cy="44" r="6"><animate attributeName="cx" values="88;88;136;184;232;232;88;88" keyTimes="0;.06;.24;.42;.6;.83;.84;1" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;.6 0 .4 1;.6 0 .4 1;.6 0 .4 1;0 0 1 1;0 0 1 1;0 0 1 1" /><animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.76;.82;.88;1" dur="6s" repeatCount="indefinite" /></circle>
                 <rect class="st" x="88" y="68" width="144" height="100" rx="10" />
                 <path class="st dim" d="M104 88 H 176 M104 104 H 204 M104 120 H 164" />
                 <rect class="st" x="104" y="140" width="112" height="16" rx="8" />
@@ -390,8 +403,8 @@
                 <path class="st dim thin" d="M76 96 H 128 M190 96 H 242" />
                 <circle class="st" cx="84" cy="120" r="7" /><circle class="st" cx="198" cy="120" r="7" />
                 <path id="swp" class="gd" d="M144 84 C 160 62, 160 62, 176 84 L 176 116 C 160 138, 160 138, 144 116 Z" />
-                <circle class="act" r="6"><animateMotion dur="4s" repeatCount="indefinite" calcMode="spline" keyPoints="0;.5;.5;1" keyTimes="0;.4;.5;.9" keySplines=".6 0 .4 1;0 0 1 1;.6 0 .4 1"><mpath href="#swp" /></animateMotion></circle>
-                <path class="st tick" pathLength="1" d="M236 116 l 5 5 l 10 -10" />
+                <circle class="act" r="6"><animateMotion dur="5s" repeatCount="indefinite" calcMode="spline" keyPoints="0;.5;.5;1;1" keyTimes="0;.34;.5;.84;1" keySplines=".6 0 .4 1;0 0 1 1;.6 0 .4 1;0 0 1 1"><mpath href="#swp" /></animateMotion></circle>
+                <path class="st tick tick--2" pathLength="1" d="M236 116 l 5 5 l 10 -10" />
               </svg></span><span>Swapping on-call duties was too <em>complex</em> for senior doctors.</span></a>
             <a class="cs-i" href="#desafe"><span class="cs-card" aria-hidden="true"><svg class="art" viewBox="0 0 320 200">
                 <circle class="gd" cx="160" cy="100" r="46" />
