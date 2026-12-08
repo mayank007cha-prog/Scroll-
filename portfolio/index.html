@@ -124,34 +124,50 @@
   .is-ready .fade { opacity: 1; translate: 0 0; }
 
 
-  /* ---- the journey: one step a screen. drawing, one line, one short line under it; sides alternating ---- */
-  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1080 * var(--u)); }
-  .step { min-height: 84vh; min-height: 84svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; transform-style: preserve-3d; }
-  .step--r { align-items: flex-end; text-align: right; }
-  .s-t { margin: 0; white-space: nowrap; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 300; letter-spacing: -.035em; color: var(--mute); }
-  .s-t b { font-weight: 700; color: #fff; white-space: nowrap; }
-  .s-d { margin-top: calc(14 * var(--u)); max-width: calc(520 * var(--u)); font-size: calc(23 * var(--u)); line-height: calc(35 * var(--u)); color: var(--soft); }
+  /* ---- the journey: compact rows. a drawing on one side, two lines and a short note beside it; drawings go left, right, left, right ---- */
+  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1060 * var(--u)); }
+  .step { display: flex; align-items: center; gap: calc(34 * var(--u)); transform-style: preserve-3d; }
+  .step + .step { margin-top: calc(84 * var(--u)); }
+  .step--r { flex-direction: row-reverse; text-align: right; }
+  .txt { flex: 1 1 auto; min-width: 0; transform-style: preserve-3d; }
+  .s-t { margin: 0; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 300; letter-spacing: -.035em; color: var(--mute); }
+  .s-t b { display: block; font-weight: 700; color: #fff; white-space: nowrap; }
+  .s-d { margin-top: calc(12 * var(--u)); max-width: calc(400 * var(--u)); font-size: calc(23 * var(--u)); line-height: calc(35 * var(--u)); color: var(--soft); }
+  .step--r .s-d { margin-left: auto; }
 
-  /* the four drawings: one family. same 10:7 frame, same 1.6 line, a dashed guide, one solid white dot doing the work */
-  .gfx { margin-bottom: calc(30 * var(--u)); }
-  .art { display: block; width: calc(360 * var(--u)); height: auto; aspect-ratio: 10 / 7; overflow: visible; }
+  /* the four drawings: one family. same 10:7 frame, same 1.6 line, dashed guides, one solid white dot doing the work. no fills, no base lines */
+  .gfx { flex: 0 0 auto; }
+  .art { display: block; width: calc(200 * var(--u)); height: auto; aspect-ratio: 10 / 7; overflow: visible; }
   .art .st { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .art .gd { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.6; stroke-dasharray: 2 6; stroke-linecap: round; }
-  .art .dim { stroke: rgba(255,255,255,.55); }
+  .art .dim { stroke: rgba(255,255,255,.5); }
+  .art .thin { stroke-width: 1.1; }
   .art .act { fill: #fff; }
+  .art .ghost { fill: none; stroke: #fff; stroke-width: 1.2; }
   .art-btn { display: block; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .art-btn:focus-visible { outline: 1px dashed #fff; outline-offset: 6px; }
-  .tg-knob { animation: tgk 3.2s var(--ease-spring) infinite; }
-  .tg-pill { fill: rgba(255,255,255,0); animation: tgp 3.2s ease-in-out infinite; }
-  @keyframes tgk { 0%, 40% { transform: translateX(0); } 50%, 90% { transform: translateX(60px); } 100% { transform: translateX(0); } }
-  @keyframes tgp { 0%, 40% { fill: rgba(255,255,255,0); } 50%, 90% { fill: rgba(255,255,255,.16); } 100% { fill: rgba(255,255,255,0); } }
-  .art-btn.is-manual .tg-knob, .art-btn.is-manual .tg-pill { animation: none; transition: transform .5s var(--ease-spring), fill .3s; }
-  .art-btn.is-on .tg-knob { transform: translateX(60px); } .art-btn.is-on .tg-pill { fill: rgba(255,255,255,.16); }
+  .tg-knob { animation: tgk 3.6s var(--ease-spring) infinite; }
+  .tg-rip { transform-box: fill-box; transform-origin: center; opacity: 0; animation: tgr 3.6s ease-out infinite; }
+  .tg-burst { opacity: 0; animation: tgb 3.6s ease-out infinite; }
+  .tg-cur { animation: tgc 3.6s ease-in-out infinite; }
+  @keyframes tgk { 0%, 43% { transform: translateX(0); } 49%, 93% { transform: translateX(60px); } 99%, 100% { transform: translateX(0); } }
+  @keyframes tgr { 0%, 45% { opacity: 0; scale: 1; } 47% { opacity: .9; scale: 1; } 66%, 100% { opacity: 0; scale: 2.3; } }
+  @keyframes tgb { 0%, 46% { opacity: 0; translate: -3px 3px; } 52% { opacity: 1; translate: 0 0; } 70%, 100% { opacity: 0; translate: 2px -2px; } }
+  @keyframes tgc {
+    0% { transform: translate(166px, 112px); } 34%, 40% { transform: translate(112px, 74px) scale(1); } 43% { transform: translate(112px, 74px) scale(.8); }
+    48% { transform: translate(112px, 74px) scale(1); } 62% { transform: translate(166px, 112px); } 84%, 90% { transform: translate(112px, 74px) scale(1); }
+    93% { transform: translate(112px, 74px) scale(.8); } 97% { transform: translate(112px, 74px) scale(1); } 100% { transform: translate(166px, 112px); }
+  }
+  .art-btn.is-manual .tg-knob { animation: none; transition: transform .5s var(--ease-spring); }
+  .art-btn.is-manual .tg-rip, .art-btn.is-manual .tg-burst, .art-btn.is-manual .tg-cur { animation: none; opacity: 0; }
+  .art-btn.is-on .tg-knob { transform: translateX(60px); }
   .wf-l { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 4.2s ease-in-out infinite; }
-  .wf-l:nth-of-type(2) { animation-delay: .25s; } .wf-l:nth-of-type(3) { animation-delay: .5s; }
+  .wf-l:nth-of-type(2) { animation-delay: .2s; } .wf-l:nth-of-type(3) { animation-delay: .4s; }
   @keyframes draw { 0% { stroke-dashoffset: 1; opacity: 1; } 30%, 82% { stroke-dashoffset: 0; opacity: 1; } 96% { stroke-dashoffset: 0; opacity: 0; } 100% { stroke-dashoffset: 1; opacity: 0; } }
   .core { transform-box: fill-box; transform-origin: center; animation: beat 2.4s ease-in-out infinite; }
+  .halo { transform-box: fill-box; transform-origin: center; animation: halo 2.4s ease-out infinite; }
   @keyframes beat { 0%, 100% { scale: 1; } 50% { scale: .72; } }
+  @keyframes halo { 0% { scale: .7; opacity: .9; } 70%, 100% { scale: 1.6; opacity: 0; } }
 
   /* ---- case studies: the problem statements, on a roller turned on its side ---- */
   .cs { position: absolute; inset: 0; perspective: 1200px; pointer-events: none; opacity: 0; visibility: hidden; }
@@ -184,24 +200,27 @@
   /* ============================================================ MOBILE */
   @media (max-width: 720px) {
     .br-d { display: none; }
-    .stage { width: 100%; height: auto; padding: 64px 0 0; }
+    .stage { width: 100%; height: auto; padding: 40px 0 0; }
     .rail { top: 28px; height: calc(100vh - 56px); height: calc(100svh - 56px); width: 11vw; }
     .rail--left { left: 2.5vw; } .rail--right { right: 2.5vw; }
     .col { position: relative; left: auto; top: auto; width: auto; height: auto; margin: 0 16.5vw; }
     .headline { position: relative; top: auto; font-size: clamp(22px, 6.9vw, 40px); }
     .dots { top: 4.1em; }
-    .badge { position: relative; left: auto; top: auto; width: 78%; margin: 12vw auto 0; }
-    .intro { position: relative; left: auto; top: auto; width: auto; margin-top: 8vw; }
+    .badge { position: relative; left: auto; top: auto; width: 58%; margin: 6vw auto 0; }
+    .intro { position: relative; left: auto; top: auto; width: auto; margin-top: 5vw; }
     .hello { font-size: clamp(22px, 6.9vw, 40px); }
-    .desc { max-width: none; margin-top: 6vw; font-size: clamp(15px, 4.1vw, 19px); line-height: 1.62; }
+    .desc { max-width: none; margin-top: 4vw; font-size: clamp(15px, 4.1vw, 19px); line-height: 1.62; }
     .more { margin-top: 5vw; font-size: clamp(15px, 4.2vw, 19px); gap: 18px; }
     .more svg { width: 16px; height: 16px; }
 
-    .journey { position: relative; left: auto; top: auto; margin-top: 0; }
-    .s-t { white-space: normal; font-size: clamp(22px, 6.9vw, 40px); }
-    .s-d { margin-top: 2.5vw; max-width: 100%; font-size: clamp(15px, 4.1vw, 19px); line-height: 1.55; }
-    .gfx { margin-bottom: 6vw; }
-    .art { width: 64vw; }
+    .journey { position: relative; left: auto; top: auto; margin-top: 16vw; }
+    .step, .step--r { flex-direction: column; align-items: flex-start; gap: 3vw; }
+    .step--r { align-items: flex-end; }
+    .step + .step { margin-top: 12vw; }
+    .txt { width: 100%; }
+    .s-t { font-size: clamp(22px, 6.9vw, 40px); }
+    .s-d { margin-top: 2vw; max-width: 100%; font-size: clamp(15px, 4.1vw, 19px); line-height: 1.55; }
+    .art { width: 46vw; }
 
     .cs-i { width: 72vw; font-size: clamp(22px, 6.9vw, 40px); }
   }
@@ -262,57 +281,85 @@
                   <div class="gfx ri" aria-hidden="true">
                     <svg class="art" viewBox="0 0 200 140">
                       <path id="kp" class="gd" d="M22 108 C 62 104, 70 36, 100 34 S 148 104, 178 70" />
+                      <path class="st dim thin" d="M22 108 L 48 105 M74 35 H 126 M178 70 L 158 86" />
+                      <circle class="st thin" cx="48" cy="105" r="3" /><circle class="st thin" cx="74" cy="35" r="3" /><circle class="st thin" cx="126" cy="35" r="3" /><circle class="st thin" cx="158" cy="86" r="3" />
                       <rect class="st" x="16" y="102" width="12" height="12" transform="rotate(45 22 108)" />
                       <rect class="st" x="94" y="28" width="12" height="12" transform="rotate(45 100 34)" />
                       <rect class="st" x="172" y="64" width="12" height="12" transform="rotate(45 178 70)" />
+                      <circle class="ghost" r="8" opacity=".18"><animateMotion dur="3.2s" begin="-2.85s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
+                      <circle class="ghost" r="8" opacity=".32"><animateMotion dur="3.2s" begin="-3.0s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
+                      <circle class="ghost" r="8" opacity=".5"><animateMotion dur="3.2s" begin="-3.1s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
                       <circle class="act" r="8"><animateMotion dur="3.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
                     </svg>
                   </div>
-                  <h3 class="s-t ri">I studied <b>Animation</b></h3>
-                  <p class="s-d ri">BSc in Animation from Fergusson College, Pune.</p>
+                  <div class="txt">
+                    <h3 class="s-t ri">I studied <b>Animation</b></h3>
+                    <p class="s-d ri">BSc in Animation from Fergusson College, Pune.</p>
+                  </div>
                 </div>
                 <div class="step step--r">
                   <div class="gfx ri">
                     <button class="art-btn" type="button" aria-label="Toggle switch">
                       <svg class="art" viewBox="0 0 200 140" aria-hidden="true">
-                        <path class="gd" d="M30 112 H 170" />
-                        <rect class="st tg-pill" x="50" y="48" width="100" height="44" rx="22" />
+                        <rect class="st" x="50" y="48" width="100" height="44" rx="22" />
+                        <path class="st dim thin" d="M64 70 h 12 M131 64 v 12" />
+                        <circle class="st tg-rip" cx="130" cy="70" r="13" />
                         <circle class="act tg-knob" cx="70" cy="70" r="13" />
+                        <g class="tg-burst"><path class="st" d="M156 40 L 164 31 M162 50 L 174 47 M146 34 L 148 22" /></g>
+                        <path class="st tg-cur" d="M0 0 L 0 17 L 4.5 12.8 L 7.6 19.5 L 10.6 18.2 L 7.6 11.6 L 13.4 11.4 Z" />
                       </svg>
                     </button>
                   </div>
-                  <h3 class="s-t ri">then <b>Micro-interactions</b></h3>
-                  <p class="s-d ri">I loved how small UI animations can solve real problems.</p>
+                  <div class="txt">
+                    <h3 class="s-t ri">then <b>Micro-interactions</b></h3>
+                    <p class="s-d ri">I loved how small UI animations can solve real problems.</p>
+                  </div>
                 </div>
                 <div class="step">
                   <div class="gfx ri" aria-hidden="true">
                     <svg class="art" viewBox="0 0 200 140">
-                      <rect class="st" x="40" y="14" width="120" height="112" rx="12" />
-                      <path class="st dim wf-l" pathLength="1" d="M58 38 H 112" />
-                      <path class="st dim wf-l" pathLength="1" d="M58 56 H 142" />
-                      <path class="st dim wf-l" pathLength="1" d="M58 72 H 126" />
-                      <rect class="st" x="58" y="92" width="56" height="18" rx="9"><animate attributeName="fill" values="rgba(255,255,255,0);rgba(255,255,255,0);rgba(255,255,255,.3);rgba(255,255,255,0);rgba(255,255,255,0)" keyTimes="0;.58;.64;.74;1" dur="4.2s" repeatCount="indefinite" /></rect>
-                      <circle class="act" r="8">
-                        <animateMotion dur="4.2s" repeatCount="indefinite" path="M176 30 C 160 60, 120 96, 86 101" keyPoints="0;0;1;1" keyTimes="0;.2;.58;1" calcMode="spline" keySplines="0 0 1 1;.6 0 .4 1;0 0 1 1" />
-                        <animate attributeName="r" values="8;8;5;8;8" keyTimes="0;.58;.63;.7;1" dur="4.2s" repeatCount="indefinite" />
+                      <path class="st dim" d="M164 22 Q 174 22 174 32 V 118 Q 174 128 164 128 H 62 Q 52 128 52 120" />
+                      <rect class="st" x="40" y="10" width="122" height="106" rx="12" />
+                      <path class="st dim thin" d="M40 30 H 162" />
+                      <circle class="st thin" cx="52" cy="20" r="2.4" /><circle class="st thin" cx="60" cy="20" r="2.4" /><circle class="st thin" cx="68" cy="20" r="2.4" />
+                      <rect class="st dim" x="54" y="42" width="38" height="30" rx="4" />
+                      <path class="st dim thin" d="M57 69 L 67 57 L 75 65 L 81 59 L 89 69" /><circle class="st dim thin" cx="83" cy="50" r="3" />
+                      <path class="st wf-l" pathLength="1" d="M102 46 H 148" />
+                      <path class="st dim wf-l" pathLength="1" d="M102 57 H 140" />
+                      <path class="st dim wf-l" pathLength="1" d="M102 68 H 130" />
+                      <rect class="st" x="54" y="86" width="50" height="17" rx="8.5" />
+                      <circle class="st" cx="79" cy="94.5" r="8" opacity="0"><animate attributeName="r" values="8;8;20" keyTimes="0;.6;.8" dur="4.2s" repeatCount="indefinite" /><animate attributeName="opacity" values="0;0;.8;0;0" keyTimes="0;.59;.61;.8;1" dur="4.2s" repeatCount="indefinite" /></circle>
+                      <circle class="act" r="7">
+                        <animateMotion dur="4.2s" repeatCount="indefinite" path="M180 36 C 160 66, 120 96, 79 94.5" keyPoints="0;0;1;1" keyTimes="0;.2;.58;1" calcMode="spline" keySplines="0 0 1 1;.6 0 .4 1;0 0 1 1" />
+                        <animate attributeName="r" values="7;7;4.5;7;7" keyTimes="0;.58;.63;.7;1" dur="4.2s" repeatCount="indefinite" />
                       </circle>
                     </svg>
                   </div>
-                  <h3 class="s-t ri">learned <b>UI/UX</b></h3>
-                  <p class="s-d ri">Master’s in Design (UI/UX) from Chitkara University.</p>
+                  <div class="txt">
+                    <h3 class="s-t ri">learned <b>UI/UX</b></h3>
+                    <p class="s-d ri">Master’s in Design (UI/UX) from Chitkara University.</p>
+                  </div>
                 </div>
                 <div class="step step--r">
                   <div class="gfx ri" aria-hidden="true">
                     <svg class="art" viewBox="0 0 200 140">
-                      <circle class="gd" cx="100" cy="70" r="52" />
-                      <g><animateTransform attributeName="transform" type="rotate" from="0 100 70" to="360 100 70" dur="10s" repeatCount="indefinite" />
-                        <circle class="st" cx="100" cy="18" r="6" /><circle class="st" cx="145" cy="96" r="6" /><circle class="st" cx="55" cy="96" r="6" />
+                      <circle class="gd" cx="100" cy="70" r="54" />
+                      <circle class="st dim thin" cx="100" cy="70" r="30" stroke-dasharray="1 4" />
+                      <g><animateTransform attributeName="transform" type="rotate" from="0 100 70" to="360 100 70" dur="12s" repeatCount="indefinite" />
+                        <path class="st dim thin" d="M100 56 V 24 M112.1 77 L 140.2 93.2 M87.9 77 L 59.8 93.2" />
+                        <circle class="st" cx="100" cy="16" r="6" /><circle class="st" cx="146.8" cy="97" r="6" /><circle class="st" cx="53.2" cy="97" r="6" />
                       </g>
+                      <g><animateTransform attributeName="transform" type="rotate" from="360 100 70" to="0 100 70" dur="6s" repeatCount="indefinite" />
+                        <circle class="act" cx="100" cy="40" r="3" />
+                      </g>
+                      <circle class="st halo" cx="100" cy="70" r="13" />
                       <circle class="act core" cx="100" cy="70" r="8" />
                     </svg>
                   </div>
-                  <h3 class="s-t ri">now at <b>DigiMantra</b></h3>
-                  <p class="s-d ri">Designing digital products here for the past 4 years.</p>
+                  <div class="txt">
+                    <h3 class="s-t ri">now at <b>DigiMantra</b></h3>
+                    <p class="s-d ri">Designing digital products here for the past 4 years.</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -502,7 +549,7 @@
   caseEls.forEach((el, i) => el.addEventListener('focus', () => go(section.offsetTop + Smax + T + i * pitch * XS)));
   const tog = document.querySelector('.art-btn');
   tog.addEventListener('click', () => {
-    const on = tog.classList.contains('is-manual') ? !tog.classList.contains('is-on') : true;
+    const on = tog.classList.contains('is-manual') ? !tog.classList.contains('is-on') : true;   // first tap turns it on
     tog.classList.add('is-manual'); tog.classList.toggle('is-on', on);
   });
 
