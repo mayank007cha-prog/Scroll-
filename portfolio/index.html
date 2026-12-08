@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with an illustrated character, flanked by moving line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study problem statements past sideways. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with an illustrated character, whose curved line rails appear once you scroll, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study problem statements past sideways. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -138,21 +138,26 @@
 
 
   /* ---- the journey, open in space below the intro: first-fold type sizes only ---- */
-  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1250 * var(--u)); }
-  .j-title { margin: 0; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 400; letter-spacing: -.035em; }
+  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1190 * var(--u)); }
+  .j-title { margin: 0; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 400; letter-spacing: -.035em; transform-style: preserve-3d; }
+  .jl { display: block; }
+  .jl--r, .j-title--r { text-align: right; }
   .j-lead, .j-sub, .s-d { font-size: calc(23 * var(--u)); line-height: calc(35 * var(--u)); }
-  .j-lead { margin-top: calc(40 * var(--u)); color: var(--soft); max-width: calc(600 * var(--u)); }
-  .j-sub { margin-top: calc(16 * var(--u)); color: var(--mute); max-width: calc(600 * var(--u)); }
-  .j-gap { height: calc(190 * var(--u)); }
-  .steps { margin-top: calc(110 * var(--u)); }
-  .step { padding-bottom: calc(150 * var(--u)); }
+  .j-lead { margin-top: calc(46 * var(--u)); color: var(--soft); max-width: calc(470 * var(--u)); }
+  .j-sub { margin: calc(30 * var(--u)) 0 0 auto; color: var(--mute); max-width: calc(420 * var(--u)); text-align: right; }
+  .j-gap { height: calc(170 * var(--u)); }
+  .steps { margin-top: calc(120 * var(--u)); }
+  .step { position: relative; padding-bottom: calc(130 * var(--u)); }
   .step:last-child { padding-bottom: 0; }
-  .s-t { margin: calc(26 * var(--u)) 0 0; font-size: calc(49 * var(--u)); line-height: calc(67 * var(--u)); font-weight: 300; letter-spacing: -.03em; color: var(--mute); }
+  .step--r { text-align: right; }
+  .s-t { margin: 0; font-size: calc(49 * var(--u)); line-height: calc(67 * var(--u)); font-weight: 300; letter-spacing: -.03em; color: var(--mute); }
   .s-t b { display: block; font-weight: 700; color: #fff; }
-  .s-d { margin-top: calc(20 * var(--u)); color: var(--soft); max-width: calc(560 * var(--u)); }
+  .s-d { margin-top: calc(18 * var(--u)); color: var(--soft); max-width: calc(470 * var(--u)); }
+  .step--r .s-d { margin-left: auto; }
 
-  /* little line animations, open in space: no box, no fill behind them */
-  .gfx { position: relative; width: calc(150 * var(--u)); height: calc(104 * var(--u)); }
+  /* little line animations, open in space and set opposite the words */
+  .gfx { position: absolute; top: calc(-30 * var(--u)); right: calc(20 * var(--u)); width: calc(150 * var(--u)); height: calc(104 * var(--u)); }
+  .step--r .gfx { right: auto; left: calc(10 * var(--u)); }
   .gfx > .g { position: absolute; left: 50%; top: 50%; translate: -50% -50%; scale: calc(var(--us) * .66); }
   .g-curve { width: 170px; display: block; }
   .tog { width: 96px; height: 54px; border-radius: 30px; border: 1.5px solid #fff; position: relative; cursor: pointer; animation: tog 3.2s ease-in-out infinite; background: transparent; padding: 0; display: block; }
@@ -226,16 +231,17 @@
 
     .journey { position: relative; left: auto; top: auto; margin-top: 30vw; }
     .j-title { font-size: clamp(22px, 6.9vw, 40px); }
-    .j-lead, .j-sub, .s-d { font-size: clamp(15px, 4.1vw, 19px); line-height: 1.62; max-width: none; }
-    .j-lead { margin-top: 5vw; }
-    .j-sub { margin-top: 2.5vw; }
-    .j-gap { height: 30vw; }
-    .steps { margin-top: 12vw; }
-    .step { padding-bottom: 18vw; }
-    .gfx { width: 100px; height: 70px; }
-    .gfx > .g { scale: .45; }
-    .s-t { margin-top: 3vw; font-size: clamp(30px, 10vw, 52px); line-height: 1.32; }
-    .s-d { margin-top: 3vw; }
+    .j-lead, .j-sub, .s-d { font-size: clamp(15px, 4.1vw, 19px); line-height: 1.62; }
+    .j-lead { margin-top: 6vw; max-width: 92%; }
+    .j-sub { margin-top: 5vw; max-width: 84%; }
+    .j-gap { height: 24vw; }
+    .steps { margin-top: 16vw; }
+    .step { padding-bottom: 17vw; }
+    .gfx { top: -6vw; right: 0; width: 70px; height: 50px; }
+    .step--r .gfx { left: 0; }
+    .gfx > .g { scale: .36; }
+    .s-t { font-size: clamp(30px, 10vw, 52px); line-height: 1.32; }
+    .s-d { margin-top: 3vw; max-width: 94%; }
 
     .cs-i { width: 72vw; font-size: clamp(22px, 6.9vw, 40px); }
   }
@@ -291,11 +297,11 @@
             </div>
 
             <div class="journey" id="about">
-              <h2 class="j-title ri" id="about-title">A curious mind,<br />shaped by many <span class="it">places.</span></h2>
+              <h2 class="j-title" id="about-title"><span class="jl ri">A curious mind,</span><span class="jl jl--r ri">shaped by many <span class="it">places.</span></span></h2>
               <p class="j-lead ri">I grew up an Air Force kid and changed six or seven schools before I turned 18.</p>
               <p class="j-sub ri">Meeting people from so many backgrounds taught me to observe first and design for everyone.</p>
               <div class="j-gap"></div>
-              <h2 class="j-title ri">How I got <span class="it">here.</span></h2>
+              <h2 class="j-title j-title--r ri">How I got <span class="it">here.</span></h2>
               <div class="steps">
                 <article class="step">
                   <div class="gfx ri" aria-hidden="true"><div class="g">
@@ -310,7 +316,7 @@
                   <h3 class="s-t ri">I studied <b>Animation</b></h3>
                   <p class="s-d ri">Rigging, lighting, rotoscoping. Huge effort for a few seconds, more art than problem solving.</p>
                 </article>
-                <article class="step">
+                <article class="step step--r">
                   <div class="gfx ri"><div class="g"><button class="tog" type="button" aria-label="Toggle switch"></button></div></div>
                   <h3 class="s-t ri">then found <b>Micro-interactions</b></h3>
                   <p class="s-d ri">Animation that solves problems. A UI/UX subject in my final year sealed it.</p>
@@ -320,7 +326,7 @@
                   <h3 class="s-t ri">went back for <b>UI/UX</b></h3>
                   <p class="s-d ri">A Master’s in the layers under a screen: research, structure, then the interface.</p>
                 </article>
-                <article class="step">
+                <article class="step step--r">
                   <div class="gfx ri" aria-hidden="true"><div class="g"><div class="orbit"><div class="ring"><b></b><b></b><b></b></div><div class="core"></div></div></div></div>
                   <h3 class="s-t ri">and now at <b>DigiMantra</b></h3>
                   <p class="s-d ri">3.5+ years on EarthLink, DE Medic and DeSafe, from Mohali.</p>
@@ -421,7 +427,7 @@
   sides.forEach(r => { r.target = r.f; });
   let phase = 0, curTh = 0, curZm = 1;
 
-  function drawRails(time, dt, kap, S, e, th, zm) {
+  function drawRails(time, dt, kap, S, e, th, zm, vis) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const c = Math.cos(th) * zm * dpr, s = Math.sin(th) * zm * dpr;
@@ -446,7 +452,6 @@
       const inner = r.side === 'left' ? z.x1 : z.x0;
       const span = kap > 1e-7 ? Math.min(Math.PI / 2 / kap, lim) : lim;
       const j0 = Math.floor((-span - off) / gap0) - 1, j1 = Math.ceil((span - off) / gap0) + 1;
-      const wavy = r.hv > 0.01;
 
       for (let j = j0; j <= j1; j++) {
         const u = j * gap0 + off;                              // position along the strip, from the centre
@@ -462,7 +467,7 @@
         const fadeTop = smooth(top - h * 0.02, top + h * ft, y), fadeBot = smooth(bot + h * 0.02, bot - h * fb, y);
         const patch = Math.exp(-Math.pow((y - py) / (h * 0.12), 2));
         const near = r.hv * Math.exp(-Math.pow((y - r.my) / (h0 * 0.2), 2));
-        const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * fadeTop * fadeBot * Math.pow(cz, 1.4);
+        const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * fadeTop * fadeBot * Math.pow(cz, 1.4) * vis;
         if (al <= 0.01) continue;
         const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(0, top, y);
         const xo = (outer + ins) * sc, xi = inner * sc;
@@ -474,10 +479,10 @@
         ctx.strokeStyle = g;
         ctx.lineWidth = lw0 * (1 + patch * 0.3) * sc;
         ctx.beginPath();
-        const segs = wavy ? 26 : 1, amp = h0 * 0.017 * near;
+        const amp = Math.min(h0 * 0.03, Math.abs(inner - outer) * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
         for (let k = 0; k <= segs; k++) {
           const t = k / segs;
-          const wv = amp * Math.sin(t * Math.PI * 4.2 - time * 0.006 + j * 0.9) * Math.sin(Math.PI * t);
+          const wv = amp * Math.sin(Math.PI * t) * (0.75 * Math.sin(time * 0.0011 + j * 0.45) + 0.25 * Math.sin(t * Math.PI * 2 - time * 0.002 + j));
           const px = xo + (xi - xo) * t, pyy = yo + (yi - yo) * t + wv;
           k ? ctx.lineTo(px, pyy) : ctx.moveTo(px, pyy);
         }
@@ -508,7 +513,7 @@
   const go = y => scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   document.getElementById('more').addEventListener('click', e => {
     e.preventDefault();
-    const m = meas.find(m => m.el.id === 'about-title');
+    const m = meas.find(m => m.el.parentElement.id === 'about-title');
     go(section.offsetTop + Math.max(0, m.c - yf - vh * 0.05));
   });
   caseEls.forEach((el, i) => el.addEventListener('focus', () => go(section.offsetTop + Smax + T + i * pitch * XS)));
@@ -585,7 +590,9 @@
       curTh = th; curZm = zm;
       const kapR = mix(kap, boost / Rc, e);
       const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx;
-      drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm);
+      const vis = Math.max(smooth(vh * 0.03, vh * 0.45, Ss), e);   // no rails on the first fold
+      if (vis > 0.002) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, vis);
+      else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
 
       // the statements come in from deep behind the screen, then roll sideways
       const ci = smooth(0.42, 0.88, t);
