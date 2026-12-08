@@ -42,14 +42,12 @@
   ::selection { background: #fff; color: #000; }
   a { color: inherit; text-decoration: none; }
 
-  /* soft vignette + film grain for a premium, filmic finish */
+  /* edge vignette + film grain for a premium, filmic finish */
   body::before {
     content: "";
     position: fixed; inset: 0;
     pointer-events: none; z-index: 0;
-    background:
-      radial-gradient(ellipse 60% 55% at 50% 42%, rgba(255,255,255,.045), transparent 70%),
-      radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.65) 100%);
+    background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.65) 100%);
   }
   .grain {
     position: fixed; inset: -50%;
@@ -233,7 +231,6 @@
     width: 100%; height: 100%;
     display: block;
     user-select: none; -webkit-user-drag: none;
-    filter: drop-shadow(0 0 calc(24 * var(--u)) rgba(255,255,255,.06));
   }
   @keyframes wiggle {
     0%   { rotate: 0deg; }
