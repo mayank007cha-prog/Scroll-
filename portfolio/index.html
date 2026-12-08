@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with an illustrated character, flanked by moving line rails, curls onto a big roller as you scroll to reveal the journey from animation to DigiMantra, then three case study cards slide sideways. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with an illustrated character, flanked by moving line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study problem statements past sideways. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,7 +15,7 @@
      IDEA   a scroll of paper on a roller: flat at rest, it coils as you read on
      PICTURE the peeking character, then the journey rolling past
      COLOUR and TYPE  black and white only; Figtree light / italic / bold
-     LAYOUT  one long centred column between two line rails, then sideways cards */
+     LAYOUT  one long centred column between two line rails, then the roller turns on its side for the case studies */
   :root {
     --bg: #0b0b0b; --ink: #ffffff; --mute: #939393; --soft: #e6e6e6;
     --line: rgba(255,255,255,.14);
@@ -49,8 +49,6 @@
     40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); }
   }
   main { position: relative; z-index: 1; }
-  .tag { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--mute); letter-spacing: .01em; }
-  .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
   .it { font-style: italic; font-weight: 300; }
   .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 
@@ -65,7 +63,7 @@
     position: absolute; left: calc(333 * var(--u)); top: 0; width: calc(647 * var(--u)); height: 100%;
     perspective: 1100px; transform-style: preserve-3d;
   }
-  .headline, .intro, .hello, .journey, .steps { transform-style: preserve-3d; }
+  .headline, .intro, .hello, .journey, .steps, .step { transform-style: preserve-3d; }
   .ri { will-change: transform, opacity; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
   .ln { display: block; overflow: hidden; padding: .1em 0 .12em; margin: -.1em 0 -.12em; }
@@ -138,138 +136,73 @@
   .fade { opacity: 0; translate: 0 18px; }
   .is-ready .fade { opacity: 1; translate: 0 0; }
 
-  /* ---- the journey, open in space below the intro ---- */
-  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1250 * var(--u)); }
-  .j-title { margin-top: calc(22 * var(--u)); font-size: calc(54 * var(--u)); line-height: 1.12; font-weight: 400; letter-spacing: -.04em; }
-  .j-lead { margin-top: calc(44 * var(--u)); font-size: calc(28 * var(--u)); line-height: 1.38; letter-spacing: -.02em; }
-  .j-sub { margin-top: calc(18 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.6; color: #a9a9a9; max-width: 34em; }
-  .j-gap { height: calc(150 * var(--u)); }
-  .steps { margin-top: calc(64 * var(--u)); }
-  .step { position: relative; display: grid; grid-template-columns: calc(150 * var(--u)) minmax(0, 1fr); gap: calc(40 * var(--u)); align-items: start; padding-bottom: calc(80 * var(--u)); }
-  .step:not(:last-child)::after {
-    content: ""; position: absolute; left: calc(75 * var(--u)); top: calc(166 * var(--u)); bottom: calc(16 * var(--u));
-    width: 1px; background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.08));
-  }
-  .gfx { width: calc(150 * var(--u)); aspect-ratio: 1; border: 1px solid rgba(255,255,255,.18); border-radius: calc(22 * var(--u)); display: grid; place-items: center; position: relative; overflow: hidden; }
-  .gfx > .g { position: absolute; left: 50%; top: 50%; translate: -50% -50%; scale: calc(var(--us) * .78); }
-  .k { display: block; padding-top: calc(10 * var(--u)); font-size: calc(15 * var(--u)); color: var(--mute); letter-spacing: .02em; }
-  .step h3 { margin-top: calc(10 * var(--u)); font-size: calc(38 * var(--u)); font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
-  .step p { margin-top: calc(14 * var(--u)); font-size: calc(19 * var(--u)); line-height: 1.6; color: #b5b5b5; }
-  .chip { display: inline-flex; align-items: center; gap: 10px; margin-top: calc(20 * var(--u)); padding: 7px 14px 7px 7px; border: 1px solid rgba(255,255,255,.2); border-radius: 99px; font-size: 13px; }
-  .chip b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #000; font-size: 10px; }
-  .end { padding-top: calc(10 * var(--u)); }
 
-  /* step graphics, drawn for a 200px box and scaled */
-  .g-curve { width: 170px; }
+  /* ---- the journey, open in space below the intro: first-fold type sizes only ---- */
+  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1250 * var(--u)); }
+  .j-title { margin: 0; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 400; letter-spacing: -.035em; }
+  .j-lead, .j-sub, .s-d { font-size: calc(23 * var(--u)); line-height: calc(35 * var(--u)); }
+  .j-lead { margin-top: calc(40 * var(--u)); color: var(--soft); max-width: calc(600 * var(--u)); }
+  .j-sub { margin-top: calc(16 * var(--u)); color: var(--mute); max-width: calc(600 * var(--u)); }
+  .j-gap { height: calc(190 * var(--u)); }
+  .steps { margin-top: calc(110 * var(--u)); }
+  .step { padding-bottom: calc(150 * var(--u)); }
+  .step:last-child { padding-bottom: 0; }
+  .s-t { margin: calc(26 * var(--u)) 0 0; font-size: calc(49 * var(--u)); line-height: calc(67 * var(--u)); font-weight: 300; letter-spacing: -.03em; color: var(--mute); }
+  .s-t b { display: block; font-weight: 700; color: #fff; }
+  .s-d { margin-top: calc(20 * var(--u)); color: var(--soft); max-width: calc(560 * var(--u)); }
+
+  /* little line animations, open in space: no box, no fill behind them */
+  .gfx { position: relative; width: calc(150 * var(--u)); height: calc(104 * var(--u)); }
+  .gfx > .g { position: absolute; left: 50%; top: 50%; translate: -50% -50%; scale: calc(var(--us) * .66); }
+  .g-curve { width: 170px; display: block; }
   .tog { width: 96px; height: 54px; border-radius: 30px; border: 1.5px solid #fff; position: relative; cursor: pointer; animation: tog 3.2s ease-in-out infinite; background: transparent; padding: 0; display: block; }
   .tog::after { content: ""; position: absolute; top: 5px; left: 5px; width: 41px; height: 41px; border-radius: 50%; background: #fff; animation: knob 3.2s var(--ease-spring) infinite; }
-  .tog-l { display: block; margin-top: 12px; text-align: center; font-size: 12px; color: var(--mute); font-style: italic; }
   @keyframes tog { 0%, 40% { background: transparent; } 50%, 90% { background: #fff; } 100% { background: transparent; } }
   @keyframes knob { 0%, 40% { transform: none; background: #fff; } 50%, 90% { transform: translateX(42px); background: #0b0b0b; } 100% { transform: none; background: #fff; } }
   .tog.is-manual, .tog.is-manual::after { animation: none; transition: transform .5s var(--ease-spring), background .3s; }
   .tog.is-on { background: #fff; } .tog.is-on::after { transform: translateX(42px); background: #0b0b0b; }
-  .layers { position: relative; width: 120px; height: 120px; transform: rotateX(58deg) rotateZ(-38deg); transform-style: preserve-3d; }
-  .layers i { position: absolute; inset: 0; border-radius: 14px; border: 1.5px solid #fff; animation: lift 3.4s ease-in-out infinite; }
-  .layers i:nth-child(1) { background: rgba(255,255,255,.08); --z: 0px; }
-  .layers i:nth-child(2) { background: rgba(255,255,255,.03); --z: 26px; }
-  .layers i:nth-child(3) { background: #0b0b0b; --z: 52px; }
-  .layers i:nth-child(3)::before { content: ""; position: absolute; left: 16px; right: 30px; top: 22px; height: 7px; border-radius: 4px; background: #fff; box-shadow: 0 18px 0 rgba(255,255,255,.4), 0 34px 0 rgba(255,255,255,.4); }
-  .layers i:nth-child(3)::after { content: ""; position: absolute; left: 16px; width: 44px; bottom: 16px; height: 14px; border-radius: 8px; background: #fff; }
+  .tog:focus-visible { outline: 1px dashed #fff; outline-offset: 6px; }
+  .layers { position: relative; width: 110px; height: 110px; transform: rotateX(58deg) rotateZ(-38deg); transform-style: preserve-3d; }
+  .layers i { position: absolute; inset: 0; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.55); animation: lift 3.4s ease-in-out infinite; }
+  .layers i:nth-child(1) { --z: 0px; }
+  .layers i:nth-child(2) { --z: 26px; border-color: rgba(255,255,255,.75); }
+  .layers i:nth-child(3) { --z: 52px; border-color: #fff; }
+  .layers i:nth-child(3)::before { content: ""; position: absolute; left: 16px; right: 30px; top: 22px; height: 1.5px; background: #fff; box-shadow: 0 16px 0 rgba(255,255,255,.5), 0 32px 0 rgba(255,255,255,.5); }
   @keyframes lift { 0%, 100% { transform: translateZ(calc(var(--z) * .35)); } 50% { transform: translateZ(var(--z)); } }
-  .orbit { position: relative; width: 150px; height: 150px; }
-  .orbit::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; border: 1px dashed rgba(255,255,255,.3); }
-  .orbit .core { position: absolute; inset: 50px; border-radius: 14px; background: #fff; color: #000; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
-  .orbit .ring { position: absolute; inset: 0; animation: spin 14s linear infinite; }
-  .orbit .ring b { position: absolute; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: #0b0b0b; border: 1px solid #fff; display: grid; place-items: center; font-size: 10px; font-weight: 600; animation: spin 14s linear infinite reverse; }
+  .orbit { position: relative; width: 140px; height: 140px; }
+  .orbit::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(255,255,255,.35); }
+  .orbit .core { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: #fff; animation: beat 2.4s ease-in-out infinite; }
+  .orbit .ring { position: absolute; inset: 0; animation: spin 9s linear infinite; }
+  .orbit .ring b { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; border: 1.5px solid #fff; }
+  .orbit .ring b:nth-child(1) { left: 50%; top: 14px; }
+  .orbit .ring b:nth-child(2) { left: calc(50% + 48.5px); top: 98px; }
+  .orbit .ring b:nth-child(3) { left: calc(50% - 48.5px); top: 98px; background: #fff; }
   @keyframes spin { to { rotate: 360deg; } }
+  @keyframes beat { 0%, 100% { scale: 1; } 50% { scale: .72; } }
 
-  /* =========================================== CASE STUDIES: sideways scroll */
-  .cases { position: relative; height: 300vh; }
-  .cases .pin { display: flex; flex-direction: column; justify-content: center; gap: clamp(22px, 4vh, 40px); }
-  .cases-head { width: min(1180px, 90vw); margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-  .cases-head h2 { margin-top: 14px; font-size: clamp(30px, 3.6vw, 54px); font-weight: 400; letter-spacing: -.04em; line-height: 1.05; }
-  .cases-head p { max-width: 21em; font-size: 15px; line-height: 1.55; color: #a9a9a9; }
-  .track { display: flex; gap: 40px; width: max-content; padding: 0 max(5vw, calc(50vw - 590px)); will-change: transform; }
-  .card {
-    position: relative; flex: 0 0 auto;
-    width: min(1100px, 82vw); height: min(600px, 66vh);
-    border-radius: 28px;
-    background: linear-gradient(165deg, #ededed 0%, #e0e0e0 60%, #d2d2d2 100%);
-    color: #0b0b0b;
-    display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-    overflow: hidden;
-    transition: transform .8s var(--ease-out);
+  /* ---- case studies: the problem statements, on a roller turned on its side ---- */
+  .cs { position: absolute; inset: 0; perspective: 1200px; pointer-events: none; opacity: 0; visibility: hidden; }
+  .cs-in { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .cs-i {
+    position: absolute; left: 50%; top: 50%; width: calc(600 * var(--u));
+    font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 400; letter-spacing: -.035em;
+    pointer-events: auto; will-change: transform, opacity; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   }
-  .card:hover { transform: translateY(-8px); }
-  .card-txt { padding: clamp(26px, 3.4vw, 48px); display: flex; flex-direction: column; min-height: 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
-  .brand b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #0b0b0b; color: #fff; font-size: 11px; }
-  .card h3 { margin-top: clamp(16px, 3vh, 28px); font-size: clamp(28px, 3.1vw, 46px); font-weight: 500; line-height: 1.06; letter-spacing: -.04em; }
-  .card p { margin-top: 16px; font-size: clamp(14px, 1.2vw, 16px); line-height: 1.6; color: #4a4a4a; max-width: 30em; }
-  .card-foot { margin-top: auto; padding-top: 18px; display: flex; align-items: center; gap: 14px; font-size: 13px; color: #555; }
-  .card-foot i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); font-style: normal; transition: transform .5s var(--ease-out), background .3s, color .3s; }
-  .card:hover .card-foot i { transform: rotate(-45deg); background: #0b0b0b; color: #fff; }
-  .card-vis { position: relative; min-height: 0; }
-
-  /* mock: laptop checkout */
-  .laptop { position: absolute; left: 4%; top: 13%; width: 118%; height: 92%; border-radius: 18px; background: #0b0b0b; padding: 12px; box-shadow: 0 30px 60px rgba(0,0,0,.18); }
-  .scr { width: 100%; height: 100%; border-radius: 9px; background: #fafafa; display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; padding: 18px; font-size: 12px; overflow: hidden; }
-  .scr .r { border: 1px solid #dcdcdc; border-radius: 10px; padding: 11px 13px; margin-bottom: 10px; background: #fff; position: relative; }
-  .scr .r b { display: block; font-size: 12px; font-weight: 600; }
-  .scr .r small { display: block; margin-top: 4px; color: #777; font-size: 11px; }
-  .scr .r.ok::after { content: "✓"; position: absolute; right: 12px; top: 11px; width: 18px; height: 18px; border-radius: 50%; background: #0b0b0b; color: #fff; font-size: 10px; display: grid; place-items: center; }
-  .pay { display: flex; gap: 8px; margin-top: 8px; }
-  .pay span { flex: 1; border: 1px solid #cfcfcf; border-radius: 8px; padding: 8px; text-align: center; font-weight: 600; font-size: 11px; }
-  .pay span:first-child { background: #0b0b0b; color: #fff; border-color: #0b0b0b; }
-  .place { margin-bottom: 4px; padding: 11px; border-radius: 10px; background: #0b0b0b; color: #fff; text-align: center; font-weight: 600; }
-  .sk { height: 7px; border-radius: 4px; background: #e2e2e2; margin-top: 8px; }
-  .meter { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
-  .meter i { flex: 1; height: 6px; border-radius: 3px; background: #0b0b0b; animation: meter 4s ease-in-out infinite; }
-  .meter i:nth-child(n+5) { animation-name: meterOut; }
-  .meter em { font-style: normal; font-weight: 600; margin-left: 6px; white-space: nowrap; }
-  @keyframes meterOut { 0%, 30% { opacity: 1; flex-grow: 1; } 50%, 90% { opacity: 0; flex-grow: .001; } 100% { opacity: 1; flex-grow: 1; } }
-  @keyframes meter { 0%, 100% { opacity: 1; } }
-
-  /* mock: phones */
-  .phone { position: absolute; width: min(270px, 62%); aspect-ratio: 9 / 18.5; border-radius: 38px; background: #0b0b0b; padding: 10px; left: 50%; top: 10%; translate: -50% 0; rotate: 8deg; box-shadow: 0 30px 60px rgba(0,0,0,.22); }
-  .phone .in { width: 100%; height: 100%; border-radius: 29px; overflow: hidden; background: #fafafa; font-size: 11px; display: flex; flex-direction: column; }
-  .p-head { background: #0b0b0b; color: #fff; padding: 30px 16px 16px; font-weight: 600; font-size: 13px; }
-  .stepper { display: flex; gap: 4px; padding: 12px 14px 4px; }
-  .stepper span { flex: 1; text-align: center; padding: 6px 0; border-radius: 99px; border: 1px solid #cfcfcf; font-size: 10px; font-weight: 600; }
-  .stepper span.on { background: #0b0b0b; color: #fff; border-color: #0b0b0b; }
-  .duty { margin: 10px 14px 0; padding: 12px; border-radius: 14px; background: #fff; border: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .duty b { font-size: 12px; } .duty small { display: block; color: #777; margin-top: 3px; }
-  .duty em { font-style: normal; padding: 6px 10px; border-radius: 99px; background: #0b0b0b; color: #fff; font-size: 10px; font-weight: 600; white-space: nowrap; }
-  .duty em.ghost { background: transparent; color: #0b0b0b; border: 1px solid #0b0b0b; }
-
-  .phone.dark .in { background: #111; color: #fff; }
-  .alert { margin: 34px 14px 0; padding: 11px 12px; border-radius: 12px; background: #262626; display: flex; gap: 8px; align-items: center; font-weight: 600; }
-  .alert::before { content: "!"; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #000; font-size: 11px; flex: none; }
-  .timer { position: relative; width: 74%; aspect-ratio: 1; margin: 22px auto 0; }
-  .timer svg { width: 100%; height: 100%; rotate: -90deg; }
-  .timer circle { fill: none; stroke-width: 6; }
-  .timer .bg { stroke: #2c2c2c; }
-  .timer .fg { stroke: #fff; stroke-linecap: round; stroke-dasharray: 283; animation: count 6s linear infinite; }
-  @keyframes count { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 283; } }
-  .timer div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-  .timer strong { font-size: 30px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-  .timer small { color: #9a9a9a; margin-top: 2px; }
-  .hold { margin: auto 14px 18px; padding: 13px; border-radius: 99px; background: #fff; color: #000; text-align: center; font-weight: 700; }
-
-  .bar { width: min(1180px, 90vw); margin: 0 auto; display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
-  .bar div { flex: 1; height: 1px; background: rgba(255,255,255,.18); position: relative; }
-  .bar div i { position: absolute; left: 0; top: -1px; height: 3px; width: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
-
-  .foot { width: min(1180px, 90vw); margin: 0 auto; padding: 56px 0 64px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line); font-size: 14px; color: var(--mute); }
-  .foot b { color: #fff; font-weight: 600; display: block; margin-bottom: 4px; }
-  .foot a { display: inline-flex; align-items: center; gap: 8px; color: #fff; min-height: 44px; }
+  .cs-i em { font-style: italic; font-weight: 300; letter-spacing: -.02em; }
+  .cs-i span {
+    background: linear-gradient(#fff, #fff) 0 96% / 0% 1px no-repeat;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    transition: background-size .8s var(--ease-out);
+  }
+  .cs-i:hover span, .cs-i:focus-visible span { background-size: 100% 1px; }
+  .cs-i:focus-visible { outline: none; }
 
   /* subtle trailing ring; the normal pointer stays */
   .cursor { position: fixed; left: 0; top: 0; z-index: 60; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; opacity: 0; transition: opacity .4s; }
   .cursor i { display: block; width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(255,255,255,.32); transition: transform .5s var(--ease-out), border-color .4s, background .4s; }
   .cursor.is-on { opacity: 1; }
   .cursor.is-big i { transform: scale(1.7); border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.04); }
-  @media not ((hover: hover) and (pointer: fine)) { .cursor { display: none; } }
+  @media (hover: none) { .cursor { display: none; } }
 
   /* ============================================================ TABLET */
   @media (max-width: 1024px) and (min-width: 721px) {
@@ -291,29 +224,20 @@
     .more { margin-top: 5vw; font-size: clamp(15px, 4.2vw, 19px); gap: 18px; }
     .more svg { width: 16px; height: 16px; }
 
-    .journey { position: relative; left: auto; top: auto; margin-top: 28vw; }
-    .j-title { margin-top: 14px; font-size: clamp(28px, 8.6vw, 44px); }
-    .j-lead { margin-top: 22px; font-size: clamp(19px, 5.4vw, 26px); }
-    .j-sub { margin-top: 12px; font-size: clamp(15px, 4.1vw, 18px); }
-    .j-gap { height: 22vw; }
-    .steps { margin-top: 30px; }
-    .step { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 40px; }
-    .step:not(:last-child)::after { display: none; }
-    .gfx { width: 92px; border-radius: 16px; }
-    .gfx > .g { scale: .5; }
-    .k { padding-top: 0; font-size: 13px; }
-    .step h3 { font-size: clamp(24px, 7vw, 34px); }
-    .step p { font-size: clamp(14px, 4vw, 17px); }
-    .chip { margin-top: 14px; font-size: 12px; }
+    .journey { position: relative; left: auto; top: auto; margin-top: 30vw; }
+    .j-title { font-size: clamp(22px, 6.9vw, 40px); }
+    .j-lead, .j-sub, .s-d { font-size: clamp(15px, 4.1vw, 19px); line-height: 1.62; max-width: none; }
+    .j-lead { margin-top: 5vw; }
+    .j-sub { margin-top: 2.5vw; }
+    .j-gap { height: 30vw; }
+    .steps { margin-top: 12vw; }
+    .step { padding-bottom: 18vw; }
+    .gfx { width: 100px; height: 70px; }
+    .gfx > .g { scale: .45; }
+    .s-t { margin-top: 3vw; font-size: clamp(30px, 10vw, 52px); line-height: 1.32; }
+    .s-d { margin-top: 3vw; }
 
-    .track { gap: 16px; padding: 0 7vw; }
-    .card { width: 86vw; height: min(640px, 70vh); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); border-radius: 22px; }
-    .card-txt { padding: 22px 22px 0; }
-    .card h3 { margin-top: 14px; }
-    .card p { margin-top: 10px; }
-    .card-foot { padding-top: 12px; }
-    .laptop { left: 6%; top: 18px; width: 150%; }
-    .phone { width: 52%; top: 18px; }
+    .cs-i { width: 72vw; font-size: clamp(22px, 6.9vw, 40px); }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; }
@@ -326,11 +250,11 @@
   <div class="cursor" aria-hidden="true"><i></i></div>
 
   <main>
-    <!-- ============================== ONE SECTION: hero + journey on a roller -->
-    <section class="roll" id="roll" aria-label="Introduction and journey">
+    <!-- ======== ONE SECTION: hero + journey on a roller, which then turns and opens on the case studies -->
+    <section class="roll" id="roll" aria-label="Introduction, journey and case studies">
       <div class="pin">
         <canvas class="fx" aria-hidden="true"></canvas>
-        <div class="stage">
+        <div class="stage" id="stage">
           <div class="rail rail--left" aria-hidden="true"></div>
           <div class="rail rail--right" aria-hidden="true"></div>
           <div class="col" id="col">
@@ -367,131 +291,55 @@
             </div>
 
             <div class="journey" id="about">
-              <span class="tag ri">About me</span>
-              <h2 class="j-title ri">A curious mind,<br />shaped by many <span class="it">places.</span></h2>
+              <h2 class="j-title ri" id="about-title">A curious mind,<br />shaped by many <span class="it">places.</span></h2>
               <p class="j-lead ri">I grew up an Air Force kid and changed six or seven schools before I turned 18.</p>
               <p class="j-sub ri">Meeting people from so many backgrounds taught me to observe first and design for everyone.</p>
               <div class="j-gap"></div>
-              <span class="tag ri">The path</span>
               <h2 class="j-title ri">How I got <span class="it">here.</span></h2>
               <div class="steps">
-                <article class="step ri">
-                  <div class="gfx" aria-hidden="true">
-                    <div class="g">
-                      <svg class="g-curve" viewBox="0 0 160 110">
-                        <path id="kp" d="M16 84 C 44 80, 52 26, 80 24 S 118 78, 146 52" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round" />
-                        <rect x="11" y="79" width="10" height="10" transform="rotate(45 16 84)" fill="#0b0b0b" stroke="#fff" stroke-width="1.5" />
-                        <rect x="75" y="19" width="10" height="10" transform="rotate(45 80 24)" fill="#0b0b0b" stroke="#fff" stroke-width="1.5" />
-                        <rect x="141" y="47" width="10" height="10" transform="rotate(45 146 52)" fill="#0b0b0b" stroke="#fff" stroke-width="1.5" />
-                        <circle r="7" fill="#fff"><animateMotion dur="3.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
-                      </svg>
-                    </div>
-                  </div>
-                  <div><span class="k">01 · Earlier</span><h3>BSc Animation</h3>
-                    <p>Rotoscoping, 3D modelling, lighting and rigging across a stack of software. Huge effort for a few seconds of output, and more art than problem solving.</p></div>
+                <article class="step">
+                  <div class="gfx ri" aria-hidden="true"><div class="g">
+                    <svg class="g-curve" viewBox="0 0 160 110">
+                      <path id="kp" d="M16 84 C 44 80, 52 26, 80 24 S 118 78, 146 52" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round" />
+                      <rect x="11" y="79" width="10" height="10" transform="rotate(45 16 84)" fill="none" stroke="#fff" stroke-width="1.5" />
+                      <rect x="75" y="19" width="10" height="10" transform="rotate(45 80 24)" fill="none" stroke="#fff" stroke-width="1.5" />
+                      <rect x="141" y="47" width="10" height="10" transform="rotate(45 146 52)" fill="none" stroke="#fff" stroke-width="1.5" />
+                      <circle r="7" fill="#fff"><animateMotion dur="3.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
+                    </svg>
+                  </div></div>
+                  <h3 class="s-t ri">I studied <b>Animation</b></h3>
+                  <p class="s-d ri">Rigging, lighting, rotoscoping. Huge effort for a few seconds, more art than problem solving.</p>
                 </article>
-                <article class="step ri">
-                  <div class="gfx"><div class="g"><button class="tog" type="button" aria-label="Toggle switch"></button><span class="tog-l" aria-hidden="true">tap me</span></div></div>
-                  <div><span class="k">02 · The turn</span><h3>Micro-interactions</h3>
-                    <p>I went looking for animation that solves problems and found micro-interactions. A UI/UX subject in my final year of animation sealed it.</p></div>
+                <article class="step">
+                  <div class="gfx ri"><div class="g"><button class="tog" type="button" aria-label="Toggle switch"></button></div></div>
+                  <h3 class="s-t ri">then found <b>Micro-interactions</b></h3>
+                  <p class="s-d ri">Animation that solves problems. A UI/UX subject in my final year sealed it.</p>
                 </article>
-                <article class="step ri">
-                  <div class="gfx" aria-hidden="true"><div class="g"><div class="layers"><i></i><i></i><i></i></div></div></div>
-                  <div><span class="k">03 · Study</span><h3>Master’s in UI/UX</h3>
-                    <p>I went back to study and learned the layers under a screen: research, structure, then the interface on top.</p></div>
+                <article class="step">
+                  <div class="gfx ri" aria-hidden="true"><div class="g"><div class="layers"><i></i><i></i><i></i></div></div></div>
+                  <h3 class="s-t ri">went back for <b>UI/UX</b></h3>
+                  <p class="s-d ri">A Master’s in the layers under a screen: research, structure, then the interface.</p>
                 </article>
-                <article class="step ri">
-                  <div class="gfx" aria-hidden="true"><div class="g"><div class="orbit"><div class="core">DM</div><div class="ring"><b style="left:50%;top:10px">EL</b><b style="left:calc(50% + 56px);top:107px">DE</b><b style="left:calc(50% - 56px);top:107px">DS</b></div></div></div></div>
-                  <div class="end"><span class="k">04 · Now</span><h3>DigiMantra</h3>
-                    <p>3.5+ years as a UI/UX Designer on EarthLink, DE Medic and DeSafe, plus interaction concepts on the side.</p>
-                    <span class="chip"><b>DM</b>UI/UX Designer at DigiMantra, Mohali</span></div>
+                <article class="step">
+                  <div class="gfx ri" aria-hidden="true"><div class="g"><div class="orbit"><div class="ring"><b></b><b></b><b></b></div><div class="core"></div></div></div></div>
+                  <h3 class="s-t ri">and now at <b>DigiMantra</b></h3>
+                  <p class="s-d ri">3.5+ years on EarthLink, DE Medic and DeSafe, from Mohali.</p>
                 </article>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ============================== CASE STUDIES: sideways -->
-    <section class="cases" id="work" aria-label="Case studies">
-      <div class="pin">
-        <header class="cases-head">
-          <div>
-            <span class="tag">Case studies</span>
-            <h2>Solving real problems at <span class="it">scale.</span></h2>
+        <nav class="cs" id="work" aria-label="Case studies">
+          <div class="cs-in" id="cs-in">
+            <a class="cs-i" href="#earthlink"><span>Buying fiber internet meant six <em>slow</em> steps of checkout.</span></a>
+            <a class="cs-i" href="#de-medic"><span>Swapping on-call duties was too <em>complex</em> for senior doctors.</span></a>
+            <a class="cs-i" href="#desafe"><span>People who work alone had no quick way to call for <em>help.</em></span></a>
           </div>
-          <p>Thoughtful design. Measurable impact. Each one told as Who, What, Why and How.</p>
-        </header>
-        <div class="track" id="track">
-          <article class="card">
-            <div class="card-txt">
-              <span class="brand"><b>EL</b>EarthLink</span>
-              <h3>Simplifying fiber checkout for a faster purchase.</h3>
-              <p>A faster fiber checkout for a US internet provider. Express pay, one-tap autofill and open date cards cut it from six steps to four.</p>
-              <div class="card-foot"><i aria-hidden="true">→</i>Telecom · Web checkout</div>
-            </div>
-            <div class="card-vis" aria-hidden="true">
-              <div class="laptop"><div class="scr">
-                <div>
-                  <div class="r ok"><b>Installation appointment</b><small>Open date cards</small><div class="sk" style="width:60%"></div></div>
-                  <div class="r ok"><b>Your information</b><small>One-tap autofill</small><div class="sk" style="width:75%"></div></div>
-                  <div class="r"><b>Review &amp; pay</b><div class="pay"><span>Express pay</span><span>Card</span></div></div>
-                  <div class="r"><b>Terms</b><div class="sk"></div><div class="sk" style="width:80%"></div></div>
-                  <div class="place">Place order</div>
-                  <div class="meter"><i></i><i></i><i></i><i></i><i></i><i></i><em>six steps → four</em></div>
-                </div>
-                <div>
-                  <div class="r"><b>Cart</b><div class="sk"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:85%"></div></div>
-                  <div class="r"><b>Monthly</b><div class="sk"></div><div class="sk" style="width:60%"></div><div class="sk" style="width:75%"></div></div>
-                  <div class="r"><b>Due today</b><div class="sk" style="width:50%"></div></div>
-                </div>
-              </div></div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="card-txt">
-              <span class="brand"><b>DE</b>DE Medic</span>
-              <h3>Making complex duty swaps simple for doctors.</h3>
-              <p>Doctors at German hospitals swap on-call duties in four steps: offer, bid, pick and approve. Built for senior users, with big targets and a clear state on every duty.</p>
-              <div class="card-foot"><i aria-hidden="true">→</i>Healthcare · Mobile app</div>
-            </div>
-            <div class="card-vis" aria-hidden="true">
-              <div class="phone"><div class="in">
-                <div class="p-head">On-call duty swap</div>
-                <div class="stepper"><span>Offer</span><span class="on">Bid</span><span>Pick</span><span>Approve</span></div>
-                <div class="duty"><div><b>Night duty</b><small>Ward 3 · 20:00</small></div><em>Place bid</em></div>
-                <div class="duty"><div><b>Weekend duty</b><small>Ward 1 · 08:00</small></div><em class="ghost">Offered</em></div>
-                <div class="duty"><div><b>Late duty</b><small>Ward 2 · 14:00</small></div><em>Place bid</em></div>
-              </div></div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="card-txt">
-              <span class="brand"><b>DS</b>DeSafe</span>
-              <h3>One tap to alert the people who can help.</h3>
-              <p>A protection app for people who work alone. Timed check-ins, one-tap alarms and danger reports alert nearby police, family and friends.</p>
-              <div class="card-foot"><i aria-hidden="true">→</i>Lone-worker safety · Mobile app</div>
-            </div>
-            <div class="card-vis" aria-hidden="true">
-              <div class="phone dark"><div class="in">
-                <div class="alert">Check-in due</div>
-                <div class="timer"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45" /><circle class="fg" cx="50" cy="50" r="45" /></svg><div><strong>04:32</strong><small>until check-in</small></div></div>
-                <div class="hold">Hold to alarm</div>
-              </div></div>
-            </div>
-          </article>
-        </div>
-        <div class="bar" aria-hidden="true"><span id="case-n">01 / 03</span><div><i id="case-bar"></i></div></div>
+        </nav>
       </div>
     </section>
-
-    <footer class="foot">
-      <div><b>Mayank Chauhan</b>UI/UX Designer · Mohali, India</div>
-      <a href="#top" id="to-top">Back to top <span aria-hidden="true">↑</span></a>
-    </footer>
   </main>
-
 
 <script>
 {
@@ -500,111 +348,138 @@
   const root = document.documentElement;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const mix = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   const section = document.getElementById('roll');
   const pin = section.querySelector('.pin');
+  const stage = document.getElementById('stage');
   const col = document.getElementById('col');
   const items = [...col.querySelectorAll('.ri')];
   const fx = section.querySelector('.fx'), ctx = fx.getContext('2d');
   const zones = [...section.querySelectorAll('.rail')];
-  const cases = document.getElementById('work');
-  const track = document.getElementById('track');
-  const caseBar = document.getElementById('case-bar'), caseN = document.getElementById('case-n');
-  const cards = [...track.children];
+  const cs = document.getElementById('work'), csIn = document.getElementById('cs-in');
+  const caseEls = [...csIn.children];
 
   /* ------------------------------------------------------------ layout
-     Items are laid out flat by CSS. We measure where each one sits, then
-     every frame we move it onto a cylinder whose curvature grows as you
-     scroll: flat at rest, a coil once you get going. */
+     One pinned section, three acts driven by scroll:
+       1. the column is laid out flat, then curls onto a cylinder as you read
+       2. the whole roller turns a quarter and rushes toward you; the line
+          rails swing from the sides to the top and bottom
+       3. the problem statements roll past sideways on the turned roller */
   let vw = innerWidth, vh = innerHeight, W = 1, H = 1;
-  let meas = [], colTop = 0, colLeft = 0, yf = 0, Smax = 1, Rcoil = 400, P = 1100;
-  let zone = [];
-  let shift = 0;
+  let meas = [], colTop = 0, yf = 0, Smax = 1, Rcoil = 400, P = 1100;
+  let zoneV = [], zoneH = [], gap0 = 50, h0 = 800;
+  let T = 900, Rc = 600, pitch = 600, Cx = 1, cm = [];
+  const XS = 1.4;                                          // scroll px per px of sideways travel
 
   function layout() {
     vw = innerWidth; vh = innerHeight;
-    const unit = parseFloat(getComputedStyle(document.querySelector('.stage')).width) / 1320;
+    const unit = parseFloat(getComputedStyle(stage).width) / 1320;
     root.style.setProperty('--us', vw <= 720 ? 1 : unit.toFixed(4));
+    stage.style.transform = ''; stage.style.opacity = ''; stage.style.visibility = '';
     items.forEach(el => { el.style.transform = 'none'; });
     const pr = pin.getBoundingClientRect();
     const cr = col.getBoundingClientRect();
-    colTop = cr.top - pr.top; colLeft = cr.left - pr.left;
+    const sr = stage.getBoundingClientRect();
+    colTop = cr.top - pr.top;
     meas = items.map(el => { const r = el.getBoundingClientRect(); return { el, c: r.top - cr.top + r.height / 2, b: r.bottom - cr.top }; });
     yf = vh * 0.5 - colTop;                               // focus line, in column coordinates
     col.style.perspectiveOrigin = `50% ${yf.toFixed(0)}px`;
+    stage.style.transformOrigin = `50% ${(vh * 0.5 - (sr.top - pr.top)).toFixed(0)}px`;
     const lastB = Math.max(...meas.map(m => m.b));
     Smax = Math.max(vh * 0.6, lastB - yf - vh * 0.12);
-    section.style.height = (vh + Smax) + 'px';
     Rcoil = clamp(vh * 0.46, 280, 520);
-    zone = zones.map(z => { const r = z.getBoundingClientRect(); return { x0: r.left - pr.left, x1: r.right - pr.left, y0: r.top - pr.top, y1: r.bottom - pr.top }; });
+
+    // rails: measured on the sides, and a target pair along the top and bottom.
+    // Both live in a frame centred on the screen; the top/bottom pair is written
+    // before the quarter turn, so the frame is vh wide and vw tall.
+    zoneV = zones.map(z => { const r = z.getBoundingClientRect(); return { x0: r.left - pr.left - vw / 2, x1: r.right - pr.left - vw / 2, y0: r.top - pr.top - vh / 2, y1: r.bottom - pr.top - vh / 2 }; });
+    h0 = zoneV[0].y1 - zoneV[0].y0; gap0 = h0 / 16.2;
+    const thick = vw <= 720 ? vh * 0.085 : clamp(vh * 0.15, 70, 170), mg = vh * 0.03;
+    zoneH = [
+      { x0: -vh / 2 + mg, x1: -vh / 2 + mg + thick, y0: -vw / 2, y1: vw / 2 },
+      { x0: vh / 2 - mg - thick, x1: vh / 2 - mg, y0: -vw / 2, y1: vw / 2 },
+    ];
     W = Math.round(pr.width * dpr); H = Math.round(pr.height * dpr);
     if (fx.width !== W || fx.height !== H) { fx.width = W; fx.height = H; }
-    shift = Math.max(0, track.scrollWidth - vw);
-    cases.style.height = (vh + shift + vh * 0.15) + 'px';
+
+    // case statements, on a roller whose axis now stands upright
+    caseEls.forEach(el => { el.style.transform = 'none'; });
+    cm = caseEls.map(el => ({ el, w: el.offsetWidth, h: el.offsetHeight }));
+    Rc = vw <= 720 ? vw * 0.62 : clamp(vw * 0.42, 320, 640);
+    pitch = (cm[0] ? cm[0].w : 600) + (vw <= 720 ? vw * 0.12 : clamp(vw * 0.16, 140, 300));
+    cm.forEach((m, i) => { m.x = i * pitch; });
+    Cx = (cm.length - 1) * pitch;
+    T = vh * 1.1;
+    section.style.height = (vh + Smax + T + Cx * XS + vh * 0.25) + 'px';
   }
 
   /* ------------------------------------------------------------ rails */
-  const sides = ['left', 'right'].map((side, k) => ({ side, seed: k * 97.13, py: 0, target: 0, timer: 1 + k * 1.7, hover: false, hv: 0, my: 0 }));
-  let phase = 0;
+  const sides = ['left', 'right'].map((side, k) => ({ side, seed: k * 97.13, f: 0.45 + Math.random() * 0.35, target: 0.6, timer: 1 + k * 1.7, hover: false, hv: 0, my: 0, z: null }));
+  sides.forEach(r => { r.target = r.f; });
+  let phase = 0, curTh = 0, curZm = 1;
 
-  function drawRails(time, dt, kap, S) {
+  function drawRails(time, dt, kap, S, e, th, zm) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const yfc = vh * 0.5 * dpr, cxs = vw * 0.5 * dpr, Pp = P * dpr;
-    sides.forEach((r, si) => {
-      const z = zone[si]; if (!z) return;
-      const top = z.y0 * dpr, bot = z.y1 * dpr, h = bot - top;
-      if (!r.py) { r.py = top + h * (0.45 + Math.random() * 0.35); r.target = r.py; }
-      r.timer -= dt;
-      if (r.timer <= 0) { r.target = top + h * (0.34 + Math.random() * 0.56); r.timer = 4 + Math.random() * 4; }
-      r.py += (r.target - r.py) * (1 - Math.exp(-dt * 0.8));
-      r.hv += ((r.hover ? 1 : 0) - r.hv) * (1 - Math.exp(-dt * 5));
+    const c = Math.cos(th) * zm * dpr, s = Math.sin(th) * zm * dpr;
+    ctx.setTransform(c, s, -s, c, vw * 0.5 * dpr, vh * 0.5 * dpr);   // draw in a centred, turnable frame
+    const lim = Math.max(vw, vh) * 0.8 / zm;
+    const ft = mix(0.42, 0.2, e), fb = mix(0.12, 0.2, e);
+    const lw0 = Math.max(1.1, h0 * 0.002);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-      const gap = h / 16.2;
-      const off = phase * h - S * dpr;
-      const outer = (r.side === 'left' ? z.x0 : z.x1) * dpr;
-      const inner = (r.side === 'left' ? z.x1 : z.x0) * dpr;
-      const k2 = kap / dpr;                                 // curvature in device px
-      const span = k2 > 1e-7 ? Math.min(Math.PI / 2 / k2, H * 2) : H;
-      const j0 = Math.floor((yfc - span - off) / gap) - 1, j1 = Math.ceil((yfc + span - off) / gap) + 1;
-      const lw = Math.max(1.1 * dpr, h * 0.002);
+    sides.forEach((r, si) => {
+      const zv = zoneV[si], zh = zoneH[si]; if (!zv) return;
+      const z = r.z = { x0: mix(zv.x0, zh.x0, e), x1: mix(zv.x1, zh.x1, e), y0: mix(zv.y0, zh.y0, e), y1: mix(zv.y1, zh.y1, e) };
+      const top = z.y0, bot = z.y1, h = bot - top;
+      r.timer -= dt;
+      if (r.timer <= 0) { r.target = mix(0.34, 0.18, e) + Math.random() * mix(0.56, 0.64, e); r.timer = 4 + Math.random() * 4; }
+      r.f += (r.target - r.f) * (1 - Math.exp(-dt * 0.8));
+      r.hv += ((r.hover ? 1 : 0) - r.hv) * (1 - Math.exp(-dt * 5));
+      const py = top + h * r.f;
+
+      const off = phase * h0 - S;
+      const outer = r.side === 'left' ? z.x0 : z.x1;
+      const inner = r.side === 'left' ? z.x1 : z.x0;
+      const span = kap > 1e-7 ? Math.min(Math.PI / 2 / kap, lim) : lim;
+      const j0 = Math.floor((-span - off) / gap0) - 1, j1 = Math.ceil((span - off) / gap0) + 1;
       const wavy = r.hv > 0.01;
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
       for (let j = j0; j <= j1; j++) {
-        const u = j * gap + off;                               // position along the strip
-        const a = u - yfc;
+        const u = j * gap0 + off;                              // position along the strip, from the centre
         let y, sc = 1, cz = 1;
-        if (k2 > 1e-7) {
-          const ph = a * k2; cz = Math.cos(ph);
+        if (kap > 1e-7) {
+          const ph = u * kap; cz = Math.cos(ph);
           if (cz < 0.04 || Math.abs(ph) > Math.PI / 2) continue;
-          const zz = (cz - 1) / k2; sc = Pp / (Pp - zz);
-          y = yfc + (Math.sin(ph) / k2) * sc;
+          const zz = (cz - 1) / kap; sc = P / (P - zz);
+          y = (Math.sin(ph) / kap) * sc;
         } else y = u;
-        if (y < -gap || y > H + gap) continue;
+        if (Math.abs(y) > lim) continue;
         const rnd = hash(j + r.seed), rnd2 = hash(j * 1.7 + r.seed + 3.3);
-        const fadeTop = smooth(top - h * 0.02, top + h * 0.42, y), fadeBot = smooth(bot + h * 0.02, bot - h * 0.12, y);
-        const patch = Math.exp(-Math.pow((y - r.py) / (h * 0.12), 2));
-        const near = r.hv * Math.exp(-Math.pow((y - r.my) / (h * 0.2), 2));
+        const fadeTop = smooth(top - h * 0.02, top + h * ft, y), fadeBot = smooth(bot + h * 0.02, bot - h * fb, y);
+        const patch = Math.exp(-Math.pow((y - py) / (h * 0.12), 2));
+        const near = r.hv * Math.exp(-Math.pow((y - r.my) / (h0 * 0.2), 2));
         const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * fadeTop * fadeBot * Math.pow(cz, 1.4);
         if (al <= 0.01) continue;
-        const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(yfc, top, y);
-        const xo = cxs + (outer + ins - cxs) * sc, xi = cxs + (inner - cxs) * sc;
-        const yi = y, yo = y + (y - yfc) * 0.16;              // outward fan
+        const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(0, top, y);
+        const xo = (outer + ins) * sc, xi = inner * sc;
+        const yi = y, yo = y * 1.16;                           // outward fan
         const g = ctx.createLinearGradient(xo, yo, xi, yi);
         g.addColorStop(0, `rgba(255,255,255,${al * 0.12})`);
         g.addColorStop(0.45, `rgba(255,255,255,${al * 0.7})`);
         g.addColorStop(1, `rgba(255,255,255,${al})`);
         ctx.strokeStyle = g;
-        ctx.lineWidth = lw * (1 + patch * 0.3) * sc;
+        ctx.lineWidth = lw0 * (1 + patch * 0.3) * sc;
         ctx.beginPath();
-        const segs = wavy ? 26 : 1, amp = h * 0.017 * near;
-        for (let s = 0; s <= segs; s++) {
-          const t = s / segs;
+        const segs = wavy ? 26 : 1, amp = h0 * 0.017 * near;
+        for (let k = 0; k <= segs; k++) {
+          const t = k / segs;
           const wv = amp * Math.sin(t * Math.PI * 4.2 - time * 0.006 + j * 0.9) * Math.sin(Math.PI * t);
-          const px = xo + (xi - xo) * t, py = yo + (yi - yo) * t + wv;
-          s ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+          const px = xo + (xi - xo) * t, pyy = yo + (yi - yo) * t + wv;
+          k ? ctx.lineTo(px, pyy) : ctx.moveTo(px, pyy);
         }
         ctx.stroke();
       }
@@ -613,11 +488,13 @@
 
   addEventListener('pointermove', e => {
     const pr = pin.getBoundingClientRect();
-    const x = e.clientX - pr.left, y = e.clientY - pr.top;
-    sides.forEach((r, i) => {
-      const z = zone[i]; if (!z) return;
+    const X = e.clientX - pr.left - vw / 2, Y = e.clientY - pr.top - vh / 2;
+    const c = Math.cos(curTh), s = Math.sin(curTh);
+    const x = (c * X + s * Y) / curZm, y = (-s * X + c * Y) / curZm;   // into the rails' own frame
+    sides.forEach(r => {
+      const z = r.z; if (!z) return;
       r.hover = x >= z.x0 - 12 && x <= z.x1 + 12 && y >= z.y0 && y <= z.y1;
-      r.my = y * dpr;
+      r.my = y;
     });
   }, { passive: true });
 
@@ -631,10 +508,10 @@
   const go = y => scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   document.getElementById('more').addEventListener('click', e => {
     e.preventDefault();
-    const m = meas.find(m => m.el.classList.contains('tag'));
-    go(section.offsetTop + Math.max(0, m.c - yf - vh * 0.08));
+    const m = meas.find(m => m.el.id === 'about-title');
+    go(section.offsetTop + Math.max(0, m.c - yf - vh * 0.05));
   });
-  document.getElementById('to-top').addEventListener('click', e => { e.preventDefault(); go(0); });
+  caseEls.forEach((el, i) => el.addEventListener('focus', () => go(section.offsetTop + Smax + T + i * pitch * XS)));
   const tog = document.querySelector('.tog');
   tog.addEventListener('click', () => { tog.classList.add('is-manual'); tog.classList.toggle('is-on'); });
 
@@ -650,7 +527,7 @@
     tty = clamp((my - (b.top + b.height / 2)) / (vh / 2), -1, 1) * -8;
   }, { passive: true });
   document.addEventListener('pointerleave', () => { cursor.classList.remove('is-on'); ttx = tty = 0; });
-  document.querySelectorAll('a, button, .badge, .card').forEach(el => {
+  document.querySelectorAll('a, button, .badge').forEach(el => {
     el.addEventListener('pointerenter', () => cursor.classList.add('is-big'));
     el.addEventListener('pointerleave', () => cursor.classList.remove('is-big'));
   });
@@ -667,36 +544,65 @@
     const time = now - t0;
 
     const sr = section.getBoundingClientRect();
-    const S = clamp(-sr.top, 0, Smax);
+    const S = clamp(-sr.top, 0, Smax + T + Cx * XS + vh * 0.25);
     Ss += (S - Ss) * (reduce ? 1 : 1 - Math.exp(-dt * 9));
     const v = (Ss - lastS) / Math.max(dt, 0.001); lastS = Ss;
     velS += (Math.abs(v) - velS) * (1 - Math.exp(-dt * 6));
-    const ramp = smooth(0, vh * 0.6, Ss);
-    const kap = ramp / Rcoil * (1 + Math.min(0.35, velS / 3500));
+    const boost = 1 + Math.min(0.35, velS / 3500);
+
+    // act 1: the coil
+    const kap = smooth(0, vh * 0.6, Ss) / Rcoil * boost;
+    // act 2: the quarter turn and rush forward
+    const t = clamp((Ss - Smax) / T, 0, 1);
+    const e = smooth(0.06, 0.8, t);
+    const th = -Math.PI / 2 * e;
+    const zm = 1 + 0.32 * Math.sin(Math.PI * e);
+    // act 3: sideways
+    const Sx = clamp((Ss - Smax - T) / XS, 0, Cx);
 
     if (sr.bottom > 0) {
-      for (const m of meas) {
-        const a = m.c - Ss - yf;
-        let ty, tz = 0, ph = 0, o = 1;
-        if (kap > 1e-6) {
-          ph = a * kap; const c = Math.cos(ph);
-          if (Math.abs(ph) > Math.PI / 2 || c < 0.03) { m.el.style.opacity = '0'; m.el.style.visibility = 'hidden'; continue; }
-          ty = yf + Math.sin(ph) / kap - m.c; tz = (c - 1) / kap; o = Math.pow(c, 1.6);
-        } else ty = -Ss;
-        m.el.style.visibility = '';
-        m.el.style.opacity = o < 0.999 ? o.toFixed(3) : '';
-        m.el.style.transform = `translate3d(0,${ty.toFixed(1)}px,${tz.toFixed(1)}px) rotateX(${(-ph).toFixed(4)}rad)`;
-      }
-      phase += dt * (reduce ? 0.012 : 0.05);
-      drawRails(reduce ? 0 : time, dt, kap, Ss);
-    }
+      if (t < 0.999) {
+        stage.style.visibility = '';
+        for (const m of meas) {
+          const a = m.c - Ss - yf;
+          let ty, tz = 0, ph = 0, o = 1;
+          if (kap > 1e-6) {
+            ph = a * kap; const c = Math.cos(ph);
+            if (Math.abs(ph) > Math.PI / 2 || c < 0.03) { m.el.style.opacity = '0'; m.el.style.visibility = 'hidden'; continue; }
+            ty = yf + Math.sin(ph) / kap - m.c; tz = (c - 1) / kap; o = Math.pow(c, 1.6);
+          } else ty = -Ss;
+          m.el.style.visibility = '';
+          m.el.style.opacity = o < 0.999 ? o.toFixed(3) : '';
+          m.el.style.transform = `translate3d(0,${ty.toFixed(1)}px,${tz.toFixed(1)}px) rotateX(${(-ph).toFixed(4)}rad)`;
+        }
+        if (t > 0) {
+          stage.style.transform = `rotate(${th.toFixed(4)}rad) scale(${(1 + 1.6 * smooth(0, 0.85, t)).toFixed(4)})`;
+          stage.style.opacity = (1 - smooth(0.04, 0.5, t)).toFixed(3);
+        } else { stage.style.transform = ''; stage.style.opacity = ''; }
+      } else stage.style.visibility = 'hidden';
 
-    const cr = cases.getBoundingClientRect();
-    if (cr.top < vh && cr.bottom > 0) {
-      const p = clamp(-cr.top / Math.max(1, cases.offsetHeight - vh - vh * 0.15), 0, 1);
-      track.style.transform = `translate3d(${(-p * shift).toFixed(1)}px,0,0)`;
-      caseBar.style.transform = `scaleX(${p.toFixed(3)})`;
-      caseN.textContent = '0' + (clamp(Math.round(p * (cards.length - 1)), 0, cards.length - 1) + 1) + ' / 0' + cards.length;
+      phase += dt * (reduce ? 0.012 : 0.05);
+      curTh = th; curZm = zm;
+      const kapR = mix(kap, boost / Rc, e);
+      const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx;
+      drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm);
+
+      // the statements come in from deep behind the screen, then roll sideways
+      const ci = smooth(0.42, 0.88, t);
+      if (ci > 0.001) {
+        cs.style.visibility = 'visible'; cs.style.opacity = ci.toFixed(3);
+        csIn.style.transform = `translate3d(0,0,${(-1500 * (1 - smooth(0.36, 1, t))).toFixed(1)}px)`;
+        const kc = boost / Rc;
+        for (const m of cm) {
+          const ph = (m.x - Sx) * kc, c = Math.cos(ph);
+          if (Math.abs(ph) > Math.PI / 2 || c < 0.03) { m.el.style.visibility = 'hidden'; continue; }
+          const x = Math.sin(ph) / kc, z = (c - 1) / kc;
+          m.el.style.visibility = '';
+          m.el.style.opacity = Math.pow(c, 2.2).toFixed(3);
+          m.el.style.pointerEvents = c > 0.8 && ci > 0.6 ? '' : 'none';
+          m.el.style.transform = `translate3d(${(x - m.w / 2).toFixed(1)}px,${(-m.h / 2).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${ph.toFixed(4)}rad)`;
+        }
+      } else { cs.style.visibility = 'hidden'; cs.style.opacity = '0'; }
     }
 
     if (!reduce) {
