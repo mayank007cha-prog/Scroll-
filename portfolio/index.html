@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with a black-and-white photo sticker, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study problem statements past sideways. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with a black-and-white photo sticker, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study cards with problem statements past sideways, the page a shade lighter. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -185,6 +185,19 @@
   }
   .cs-i:hover span, .cs-i:focus-visible span { background-size: 100% 1px; }
   .cs-i:focus-visible { outline: none; }
+  .cs-i:focus-visible .cs-card { outline: 1px dashed #fff; outline-offset: 6px; }
+  /* a card above each statement: a quiet panel, one line drawing in the journey's style */
+  .cs-card {
+    display: block; width: 100%; aspect-ratio: 16 / 10; margin-bottom: calc(30 * var(--u));
+    border-radius: calc(22 * var(--u)); border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.035);
+    transition: border-color .5s, background .5s;
+  }
+  .cs-i:hover .cs-card { border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.05); }
+  .cs-card .art { width: 100%; height: 100%; aspect-ratio: auto; }
+  .cd { stroke-dasharray: 1; animation: cd 6s linear infinite; }
+  @keyframes cd { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
+  .tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tick 4s ease-out infinite; }
+  @keyframes tick { 0%, 46% { stroke-dashoffset: 1; opacity: 1; } 56%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 
   /* subtle trailing ring; the normal pointer stays */
   .cursor { position: fixed; left: 0; top: 0; z-index: 60; width: 36px; height: 36px; margin: -18px 0 0 -18px; pointer-events: none; opacity: 0; transition: opacity .4s; }
@@ -226,6 +239,7 @@
     .art { width: 100%; }
 
     .cs-i { width: 72vw; font-size: clamp(22px, 6.9vw, 40px); }
+    .cs-card { border-radius: 16px; margin-bottom: 5vw; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; }
@@ -371,9 +385,33 @@
 
         <nav class="cs" id="work" aria-label="Case studies">
           <div class="cs-in" id="cs-in">
-            <a class="cs-i" href="#earthlink"><span>Buying fiber internet meant six <em>slow</em> steps of checkout.</span></a>
-            <a class="cs-i" href="#de-medic"><span>Swapping on-call duties was too <em>complex</em> for senior doctors.</span></a>
-            <a class="cs-i" href="#desafe"><span>People who work alone had no quick way to call for <em>help.</em></span></a>
+            <a class="cs-i" href="#earthlink"><span class="cs-card" aria-hidden="true"><svg class="art" viewBox="0 0 320 200">
+                <path class="st dim thin" d="M88 44 H 232" />
+                <circle class="st" cx="88" cy="44" r="6" /><circle class="st" cx="136" cy="44" r="6" /><circle class="st" cx="184" cy="44" r="6" /><circle class="st" cx="232" cy="44" r="6" />
+                <circle class="act" cy="44" r="6"><animate attributeName="cx" values="88;136;184;232;232;88" keyTimes="0;.2;.4;.6;.92;1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1;.6 0 .4 1;0 0 1 1;.6 0 .4 1" /></circle>
+                <rect class="st" x="88" y="68" width="144" height="100" rx="10" />
+                <path class="st dim" d="M104 88 H 176 M104 104 H 204 M104 120 H 164" />
+                <rect class="st" x="104" y="140" width="112" height="16" rx="8" />
+                <path class="st tick" pathLength="1" d="M206 84 l 5 5 l 10 -10" />
+              </svg></span><span>Buying fiber internet meant six <em>slow</em> steps of checkout.</span></a>
+            <a class="cs-i" href="#de-medic"><span class="cs-card" aria-hidden="true"><svg class="art" viewBox="0 0 320 200">
+                <rect class="st" x="62" y="60" width="82" height="80" rx="10" />
+                <rect class="st" x="176" y="60" width="82" height="80" rx="10" />
+                <path class="st thin" d="M76 80 H 112 M190 80 H 226" />
+                <path class="st dim thin" d="M76 96 H 128 M190 96 H 242" />
+                <circle class="st" cx="84" cy="120" r="7" /><circle class="st" cx="198" cy="120" r="7" />
+                <path id="swp" class="gd" d="M144 84 C 160 62, 160 62, 176 84 L 176 116 C 160 138, 160 138, 144 116 Z" />
+                <circle class="act" r="6"><animateMotion dur="4s" repeatCount="indefinite" calcMode="spline" keyPoints="0;.5;.5;1" keyTimes="0;.4;.5;.9" keySplines=".6 0 .4 1;0 0 1 1;.6 0 .4 1"><mpath href="#swp" /></animateMotion></circle>
+                <path class="st tick" pathLength="1" d="M236 116 l 5 5 l 10 -10" />
+              </svg></span><span>Swapping on-call duties was too <em>complex</em> for senior doctors.</span></a>
+            <a class="cs-i" href="#desafe"><span class="cs-card" aria-hidden="true"><svg class="art" viewBox="0 0 320 200">
+                <circle class="gd" cx="160" cy="100" r="46" />
+                <circle class="st cd" cx="160" cy="100" r="46" pathLength="1" transform="rotate(-90 160 100)" />
+                <path class="st dim thin" d="M124 72 L 92 52 M198 76 L 232 58 M128 130 L 98 152" />
+                <circle class="st" cx="86" cy="48" r="6" /><circle class="st" cx="238" cy="54" r="6" /><circle class="st" cx="92" cy="156" r="6" />
+                <circle class="st halo" cx="160" cy="100" r="16" />
+                <circle class="act core" cx="160" cy="100" r="9" />
+              </svg></span><span>People who work alone had no quick way to call for <em>help.</em></span></a>
           </div>
         </nav>
       </div>
@@ -574,7 +612,7 @@
   });
 
   /* ---------------------------------------------------------------- loop */
-  let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0;
+  let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0; let lastBg = 11;
   function frame(now) {
     const dt = Math.min(64, now - last) / 1000; last = now;
     const time = now - t0;
@@ -625,6 +663,8 @@
 
       // the statements come in from deep behind the screen, then roll sideways
       const ci = smooth(0.42, 0.88, t);
+      const bgv = Math.round(11 + 12 * smooth(0.3, 0.9, t));
+      if (bgv !== lastBg) { document.body.style.backgroundColor = `rgb(${bgv},${bgv},${bgv})`; lastBg = bgv; }
       if (ci > 0.001) {
         cs.style.visibility = 'visible'; cs.style.opacity = ci.toFixed(3);
         csIn.style.transform = `translate3d(0,0,${(-1500 * (1 - smooth(0.36, 1, t))).toFixed(1)}px)`;
