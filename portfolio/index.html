@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with an illustrated character, whose curved line rails appear once you scroll, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study problem statements past sideways. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with an illustrated character, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study problem statements past sideways. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -63,7 +63,7 @@
     position: absolute; left: calc(333 * var(--u)); top: 0; width: calc(647 * var(--u)); height: 100%;
     perspective: 1100px; transform-style: preserve-3d;
   }
-  .headline, .intro, .hello, .journey, .steps, .step { transform-style: preserve-3d; }
+  .headline, .intro, .hello, .journey, .steps { transform-style: preserve-3d; }
   .ri { will-change: transform, opacity; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
   .ln { display: block; overflow: hidden; padding: .1em 0 .12em; margin: -.1em 0 -.12em; }
@@ -108,23 +108,14 @@
   .badge__in { position: relative; width: 100%; height: 100%; opacity: 0; transform: scale(.82) rotate(-6deg); transition: opacity 1s ease .55s, transform 1.4s var(--ease-spring) .55s; perspective: 900px; }
   .is-ready .badge__in { opacity: 1; transform: none; }
   .badge__tilt { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
-  .badge__wiggle { position: absolute; inset: 0; transform-origin: 52% 96%; }
+  .badge__wiggle { position: absolute; inset: 0; }
   .badge img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
   .burst { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .burst line { stroke: #fff; stroke-width: 5.5; stroke-linecap: round; transform-box: fill-box; transform-origin: 100% 100%; opacity: .8; }
-  @keyframes wiggle { 0%, 100% { rotate: 0deg; } 15% { rotate: -5deg; } 35% { rotate: 4deg; } 55% { rotate: -3deg; } 75% { rotate: 2deg; } 90% { rotate: -.5deg; } }
-  @keyframes pop { 0%, 100% { opacity: .5; transform: translate(0,0) scale(.8); } 30% { opacity: 1; transform: translate(-6px,-4px) scale(1.15); } }
-  @media (hover: hover) {
-    .badge:hover .badge__wiggle { animation: wiggle 1.1s ease-in-out infinite; }
-    .badge:hover .burst line { animation: pop 1.1s var(--ease-out) infinite; }
-    .badge:hover .burst line:nth-child(2) { animation-delay: .06s; } .badge:hover .burst line:nth-child(3) { animation-delay: .12s; }
-  }
-  .badge.is-shaking .badge__wiggle { animation: wiggle 1.1s ease-in-out 2; }
-  .badge.is-shaking .burst line { animation: pop 1.1s var(--ease-out) 2; }
 
   .intro { position: absolute; left: calc(5 * var(--u)); top: calc(591 * var(--u)); width: calc(630 * var(--u)); }
-  .hello { margin: 0; font-size: calc(49 * var(--u)); line-height: calc(67 * var(--u)); font-weight: 300; letter-spacing: -.03em; color: var(--mute); }
-  .name { font-weight: 700; color: #fff; letter-spacing: -.03em; }
+  .hello { margin: 0; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 300; letter-spacing: -.035em; color: var(--mute); }
+  .name { font-weight: 700; color: #fff; }
   .desc { margin: calc(32 * var(--u)) 0 0 calc(1 * var(--u)); max-width: calc(640 * var(--u)); font-size: calc(23 * var(--u)); line-height: calc(35 * var(--u)); color: var(--soft); }
   .more { position: relative; display: inline-flex; align-items: center; gap: calc(34 * var(--u)); margin: calc(26 * var(--u)) 0 0 calc(1 * var(--u)); padding: calc(6 * var(--u)) 0; font-size: calc(21 * var(--u)); }
   .more::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #fff; transform: scaleX(0); transform-origin: right; transition: transform .6s var(--ease-out); }
@@ -137,28 +128,14 @@
   .is-ready .fade { opacity: 1; translate: 0 0; }
 
 
-  /* ---- the journey, open in space below the intro: first-fold type sizes only ---- */
-  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1190 * var(--u)); }
-  .j-title { margin: 0; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 400; letter-spacing: -.035em; transform-style: preserve-3d; }
-  .jl { display: block; }
-  .jl--r, .j-title--r { text-align: right; }
-  .j-lead, .j-sub, .s-d { font-size: calc(23 * var(--u)); line-height: calc(35 * var(--u)); }
-  .j-lead { margin-top: calc(46 * var(--u)); color: var(--soft); max-width: calc(470 * var(--u)); }
-  .j-sub { margin: calc(30 * var(--u)) 0 0 auto; color: var(--mute); max-width: calc(420 * var(--u)); text-align: right; }
-  .j-gap { height: calc(170 * var(--u)); }
-  .steps { margin-top: calc(120 * var(--u)); }
-  .step { position: relative; padding-bottom: calc(130 * var(--u)); }
-  .step:last-child { padding-bottom: 0; }
-  .step--r { text-align: right; }
-  .s-t { margin: 0; font-size: calc(49 * var(--u)); line-height: calc(67 * var(--u)); font-weight: 300; letter-spacing: -.03em; color: var(--mute); }
-  .s-t b { display: block; font-weight: 700; color: #fff; }
-  .s-d { margin-top: calc(18 * var(--u)); color: var(--soft); max-width: calc(470 * var(--u)); }
-  .step--r .s-d { margin-left: auto; }
-
-  /* little line animations, open in space and set opposite the words */
-  .gfx { position: absolute; top: calc(-30 * var(--u)); right: calc(20 * var(--u)); width: calc(150 * var(--u)); height: calc(104 * var(--u)); }
-  .step--r .gfx { right: auto; left: calc(10 * var(--u)); }
-  .gfx > .g { position: absolute; left: 50%; top: 50%; translate: -50% -50%; scale: calc(var(--us) * .66); }
+  /* ---- the journey: one line a step, a small moving drawing beside it, sides alternating ---- */
+  .journey { position: absolute; left: calc(5 * var(--u)); right: 0; top: calc(1170 * var(--u)); }
+  .step { display: flex; align-items: center; justify-content: space-between; gap: calc(20 * var(--u)); height: calc(110 * var(--u)); }
+  .step + .step { margin-top: calc(140 * var(--u)); }
+  .s-t { margin: 0; flex: 0 0 auto; white-space: nowrap; font-size: calc(50 * var(--u)); line-height: 1.34; font-weight: 300; letter-spacing: -.035em; color: var(--mute); }
+  .s-t b { font-weight: 700; color: #fff; white-space: nowrap; }
+  .gfx { position: relative; flex: 0 0 calc(110 * var(--u)); height: calc(110 * var(--u)); }
+  .gfx > .g { position: absolute; left: 50%; top: 50%; translate: -50% -50%; scale: calc(var(--us) * var(--k, .66)); }
   .g-curve { width: 170px; display: block; }
   .tog { width: 96px; height: 54px; border-radius: 30px; border: 1.5px solid #fff; position: relative; cursor: pointer; animation: tog 3.2s ease-in-out infinite; background: transparent; padding: 0; display: block; }
   .tog::after { content: ""; position: absolute; top: 5px; left: 5px; width: 41px; height: 41px; border-radius: 50%; background: #fff; animation: knob 3.2s var(--ease-spring) infinite; }
@@ -224,24 +201,18 @@
     .dots { top: 4.1em; }
     .badge { position: relative; left: auto; top: auto; width: 86%; margin: 13vw auto 0; }
     .intro { position: relative; left: auto; top: auto; width: auto; margin-top: 8vw; }
-    .hello { font-size: clamp(30px, 10vw, 52px); line-height: 1.32; }
+    .hello { font-size: clamp(22px, 6.9vw, 40px); }
     .desc { max-width: none; margin-top: 6vw; font-size: clamp(15px, 4.1vw, 19px); line-height: 1.62; }
     .more { margin-top: 5vw; font-size: clamp(15px, 4.2vw, 19px); gap: 18px; }
     .more svg { width: 16px; height: 16px; }
 
-    .journey { position: relative; left: auto; top: auto; margin-top: 30vw; }
-    .j-title { font-size: clamp(22px, 6.9vw, 40px); }
-    .j-lead, .j-sub, .s-d { font-size: clamp(15px, 4.1vw, 19px); line-height: 1.62; }
-    .j-lead { margin-top: 6vw; max-width: 92%; }
-    .j-sub { margin-top: 5vw; max-width: 84%; }
-    .j-gap { height: 24vw; }
-    .steps { margin-top: 16vw; }
-    .step { padding-bottom: 17vw; }
-    .gfx { top: -6vw; right: 0; width: 70px; height: 50px; }
-    .step--r .gfx { left: 0; }
-    .gfx > .g { scale: .36; }
-    .s-t { font-size: clamp(30px, 10vw, 52px); line-height: 1.32; }
-    .s-d { margin-top: 3vw; max-width: 94%; }
+    .journey { position: relative; left: auto; top: auto; margin-top: 24vw; }
+    .step { flex-direction: column-reverse; align-items: flex-start; justify-content: flex-start; gap: 2vw; height: auto; }
+    .step--r { flex-direction: column; align-items: flex-end; text-align: right; }
+    .step + .step { margin-top: 14vw; }
+    .s-t { white-space: normal; font-size: clamp(22px, 6.9vw, 40px); }
+    .gfx { flex: 0 0 auto; width: 90px; height: 64px; }
+    .gfx > .g { scale: calc(var(--k, .66) * .55); }
 
     .cs-i { width: 72vw; font-size: clamp(22px, 6.9vw, 40px); }
   }
@@ -296,41 +267,30 @@
               </a>
             </div>
 
-            <div class="journey" id="about">
-              <h2 class="j-title" id="about-title"><span class="jl ri">A curious mind,</span><span class="jl jl--r ri">shaped by many <span class="it">places.</span></span></h2>
-              <p class="j-lead ri">I grew up an Air Force kid and changed six or seven schools before I turned 18.</p>
-              <p class="j-sub ri">Meeting people from so many backgrounds taught me to observe first and design for everyone.</p>
-              <div class="j-gap"></div>
-              <h2 class="j-title j-title--r ri">How I got <span class="it">here.</span></h2>
+            <div class="journey" id="about" aria-label="My journey">
               <div class="steps">
-                <article class="step">
-                  <div class="gfx ri" aria-hidden="true"><div class="g">
-                    <svg class="g-curve" viewBox="0 0 160 110">
-                      <path id="kp" d="M16 84 C 44 80, 52 26, 80 24 S 118 78, 146 52" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round" />
-                      <rect x="11" y="79" width="10" height="10" transform="rotate(45 16 84)" fill="none" stroke="#fff" stroke-width="1.5" />
-                      <rect x="75" y="19" width="10" height="10" transform="rotate(45 80 24)" fill="none" stroke="#fff" stroke-width="1.5" />
-                      <rect x="141" y="47" width="10" height="10" transform="rotate(45 146 52)" fill="none" stroke="#fff" stroke-width="1.5" />
-                      <circle r="7" fill="#fff"><animateMotion dur="3.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
-                    </svg>
-                  </div></div>
-                  <h3 class="s-t ri">I studied <b>Animation</b></h3>
-                  <p class="s-d ri">Rigging, lighting, rotoscoping. Huge effort for a few seconds, more art than problem solving.</p>
-                </article>
-                <article class="step step--r">
-                  <div class="gfx ri"><div class="g"><button class="tog" type="button" aria-label="Toggle switch"></button></div></div>
-                  <h3 class="s-t ri">then found <b>Micro-interactions</b></h3>
-                  <p class="s-d ri">Animation that solves problems. A UI/UX subject in my final year sealed it.</p>
-                </article>
-                <article class="step">
-                  <div class="gfx ri" aria-hidden="true"><div class="g"><div class="layers"><i></i><i></i><i></i></div></div></div>
-                  <h3 class="s-t ri">went back for <b>UI/UX</b></h3>
-                  <p class="s-d ri">A Master’s in the layers under a screen: research, structure, then the interface.</p>
-                </article>
-                <article class="step step--r">
-                  <div class="gfx ri" aria-hidden="true"><div class="g"><div class="orbit"><div class="ring"><b></b><b></b><b></b></div><div class="core"></div></div></div></div>
-                  <h3 class="s-t ri">and now at <b>DigiMantra</b></h3>
-                  <p class="s-d ri">3.5+ years on EarthLink, DE Medic and DeSafe, from Mohali.</p>
-                </article>
+                <div class="step ri">
+                  <p class="s-t">I studied <b>Animation</b></p>
+                  <div class="gfx" aria-hidden="true"><div class="g" style="--k:.6"><svg class="g-curve" viewBox="0 0 160 110">
+                    <path id="kp" d="M16 84 C 44 80, 52 26, 80 24 S 118 78, 146 52" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round" />
+                    <rect x="11" y="79" width="10" height="10" transform="rotate(45 16 84)" fill="none" stroke="#fff" stroke-width="1.5" />
+                    <rect x="75" y="19" width="10" height="10" transform="rotate(45 80 24)" fill="none" stroke="#fff" stroke-width="1.5" />
+                    <rect x="141" y="47" width="10" height="10" transform="rotate(45 146 52)" fill="none" stroke="#fff" stroke-width="1.5" />
+                    <circle r="7" fill="#fff"><animateMotion dur="3.2s" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="spline" keySplines=".6 0 .4 1;.6 0 .4 1"><mpath href="#kp" /></animateMotion></circle>
+                  </svg></div></div>
+                </div>
+                <div class="step step--r ri">
+                  <div class="gfx"><div class="g" style="--k:.92"><button class="tog" type="button" aria-label="Toggle switch"></button></div></div>
+                  <p class="s-t">then <b>Micro-interactions</b></p>
+                </div>
+                <div class="step ri">
+                  <p class="s-t">learned <b>UI/UX</b></p>
+                  <div class="gfx" aria-hidden="true"><div class="g" style="--k:.72"><div class="layers"><i></i><i></i><i></i></div></div></div>
+                </div>
+                <div class="step step--r ri">
+                  <div class="gfx" aria-hidden="true"><div class="g" style="--k:.68"><div class="orbit"><div class="ring"><b></b><b></b><b></b></div><div class="core"></div></div></div></div>
+                  <p class="s-t">now at <b>DigiMantra</b></p>
+                </div>
               </div>
             </div>
           </div>
@@ -513,8 +473,8 @@
   const go = y => scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   document.getElementById('more').addEventListener('click', e => {
     e.preventDefault();
-    const m = meas.find(m => m.el.parentElement.id === 'about-title');
-    go(section.offsetTop + Math.max(0, m.c - yf - vh * 0.05));
+    const m = meas.find(m => m.el.classList.contains('step'));
+    go(section.offsetTop + Math.max(0, m.c - yf + vh * 0.12));
   });
   caseEls.forEach((el, i) => el.addEventListener('focus', () => go(section.offsetTop + Smax + T + i * pitch * XS)));
   const tog = document.querySelector('.tog');
@@ -532,15 +492,10 @@
     tty = clamp((my - (b.top + b.height / 2)) / (vh / 2), -1, 1) * -8;
   }, { passive: true });
   document.addEventListener('pointerleave', () => { cursor.classList.remove('is-on'); ttx = tty = 0; });
-  document.querySelectorAll('a, button, .badge').forEach(el => {
+  document.querySelectorAll('a, button').forEach(el => {
     el.addEventListener('pointerenter', () => cursor.classList.add('is-big'));
     el.addEventListener('pointerleave', () => cursor.classList.remove('is-big'));
   });
-  badge.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse') return;
-    badge.classList.remove('is-shaking'); void badge.offsetWidth; badge.classList.add('is-shaking');
-  });
-  badge.addEventListener('animationend', e => { if (e.animationName === 'wiggle') badge.classList.remove('is-shaking'); });
 
   /* ---------------------------------------------------------------- loop */
   let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0;
@@ -590,9 +545,7 @@
       curTh = th; curZm = zm;
       const kapR = mix(kap, boost / Rc, e);
       const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx;
-      const vis = Math.max(smooth(vh * 0.03, vh * 0.45, Ss), e);   // no rails on the first fold
-      if (vis > 0.002) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, vis);
-      else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
+      drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, 1);
 
       // the statements come in from deep behind the screen, then roll sideways
       const ci = smooth(0.42, 0.88, t);
