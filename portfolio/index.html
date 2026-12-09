@@ -44,6 +44,11 @@
     --sp-1: calc(8 * var(--u)); --sp-2: calc(16 * var(--u)); --sp-3: calc(24 * var(--u));
     --sp-4: calc(40 * var(--u)); --sp-5: calc(64 * var(--u)); --sp-6: calc(104 * var(--u));
     --edge: clamp(18px, 2.2vw, 36px);                /* the fixed chrome's inset from the screen edge */
+    --frame-pad: calc(19 * var(--u));                /* the content's inset in its column; chrome text sits on the same edges */
+    --frame-w: calc(638 * var(--u) + var(--frame-pad) * 2);   /* the content's width (headline edge to edge) plus that inset */
+    --frame-x: calc(3.5 * var(--u));                 /* the content sits 3.5 right of the screen's centre line */
+    --hdr-h: max(48px, calc(60 * var(--u)));
+    --fade: calc(var(--edge) + var(--hdr-h));        /* content is gone by here, so it never runs under the header */
 
     /* shape */
     --r-1: calc(12 * var(--u)); --r-2: calc(24 * var(--u)); --r-round: 999px;
@@ -120,19 +125,22 @@
 
   /* ================================================================ CHROME: name and sections on top, place and a cue below */
   .chrome {
-    position: fixed; left: var(--edge); right: var(--edge); z-index: 60;
+    position: fixed; left: calc(50% + var(--frame-x)); width: var(--frame-w); translate: -50% 0; z-index: 60; padding: 0 var(--frame-pad);
     display: flex; align-items: center; justify-content: space-between; pointer-events: none;
     opacity: 0; transition: opacity var(--dur-3) ease .5s;
   }
   .is-ready .chrome { opacity: 1; }
   .chrome > * { pointer-events: auto; }
-  .chrome--top { top: var(--edge); }
+  .chrome--top {
+    top: var(--edge); height: var(--hdr-h); border-radius: var(--r-round); pointer-events: auto;
+    background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+    border: 1px solid rgba(255,255,255,.1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -18px rgba(0,0,0,.7);
+    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  }
   .chrome--bottom { bottom: var(--edge); color: var(--ink-3); pointer-events: none; }
   .mag { display: inline-flex; align-items: center; transition: translate var(--dur-2) var(--ease-out); }
   .brand { font-weight: var(--wt-bold); }
-  .brand .mag { gap: .55em; }
-  .brand i { width: .5em; height: .5em; border-radius: 50%; background: var(--ink-1); animation: blink 2.4s ease-in-out infinite; }
-  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
   .menu { display: flex; gap: 2.2em; }
   .menu a { position: relative; color: var(--ink-2); transition: color var(--dur-1); }
   .menu a::before {
@@ -156,14 +164,18 @@
 
   /* ================================================================ ONE ROLLING SECTION */
   .roll { position: relative; }
-  .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; }
+  .pin {
+    position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip;
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--fade) + 4px), #000 calc(var(--fade) + 60px), #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to bottom, transparent calc(var(--fade) + 4px), #000 calc(var(--fade) + 60px), #000 calc(100% - 40px), transparent);
+  }
   .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.8s ease .1s; }
   .is-ready .fx { opacity: 1; }
   .stage { position: relative; width: calc(1320 * var(--u)); height: calc(1095 * var(--u)); margin: 0 auto; }
   .rail { position: absolute; top: calc(15 * var(--u)); width: calc(195 * var(--u)); height: calc(1070 * var(--u)); pointer-events: none; }
   .rail--left { left: 0; } .rail--right { right: 0; }
   .col {
-    position: absolute; left: calc(326 * var(--u)); top: 0; width: calc(669 * var(--u)); height: 100%;
+    position: absolute; left: calc(326 * var(--u)); top: calc(48 * var(--u)); width: calc(669 * var(--u)); height: 100%;
     perspective: 1100px; transform-style: preserve-3d;
   }
   .headline, .intro, .hello, .journey { transform-style: preserve-3d; }
@@ -331,11 +343,12 @@
       --fs-1: clamp(20px, 5.8vw, 34px); --fs-2: clamp(16px, 4.3vw, 20px); --fs-3: clamp(13px, 3.5vw, 15px);
       --sp-1: 2vw; --sp-2: 4vw; --sp-3: 6vw; --sp-4: 9vw; --sp-5: 15vw; --sp-6: 24vw;
       --r-2: 16px;
+      --frame-pad: 4vw; --frame-w: calc(68vw + var(--frame-pad) * 2); --frame-x: 0px; --hdr-h: 48px;
     }
-    .stage { width: 100%; height: auto; padding: calc(var(--edge) * 2 + 40px) 0 0; }
+    .stage { width: 100%; height: auto; padding: calc(var(--fade) + 72px) 0 0; }
     .rail { top: calc(var(--edge) * 2 + 24px); height: calc(100vh - var(--edge) * 4 - 48px); height: calc(100svh - var(--edge) * 4 - 48px); width: 8vw; }
     .rail--left { left: 2vw; } .rail--right { right: 2vw; }
-    .col { position: relative; left: auto; top: auto; width: auto; height: auto; margin: 0 16vw; }   /* 6vw of air between the content and each line rail */
+    .col { position: relative; left: auto; top: auto; width: auto; height: auto; margin: 0 16vw; }   /* 68vw wide, with 6vw of air to each line rail */
     .headline { position: relative; top: auto; left: auto; width: auto; }
     .badge { position: relative; left: auto; top: auto; width: 54%; margin: var(--sp-4) 0 0 auto; }
     .intro { position: relative; left: auto; top: auto; width: auto; margin-top: calc(-3.48 * var(--fs-1)); }
@@ -373,7 +386,7 @@
   <div class="cursor" aria-hidden="true"><i></i><b class="t-3">View</b></div>
 
   <header class="chrome chrome--top">
-    <a class="brand t-3" href="#roll" data-go="top" data-magnet><span class="mag"><i></i>Mayank</span></a>
+    <a class="brand t-3" href="#roll" data-go="top" data-magnet><span class="mag">Mayank</span></a>
     <nav class="menu t-3" aria-label="Sections">
       <a href="#about" data-go="about" data-magnet><span class="mag"><span class="swap"><span data-t="About">About</span></span></span></a>
       <a href="#work" data-go="work" data-magnet><span class="mag"><span class="swap"><span data-t="Work">Work</span></span></span></a>
