@@ -123,7 +123,7 @@
   .loader__bar i { display: block; height: 100%; background: var(--ink-1); transform-origin: 0 50%; animation: load 1.1s var(--ease-io) forwards; }
   @keyframes load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-  /* ================================================================ CHROME: name and sections on top, place and a cue below */
+  /* ================================================================ CHROME: name and sections in a floating bar */
   .chrome {
     position: fixed; left: calc(50% + var(--frame-x)); width: var(--frame-w); translate: -50% 0; z-index: 60; padding: 0 var(--frame-pad);
     display: flex; align-items: center; justify-content: space-between; pointer-events: none;
@@ -141,7 +141,6 @@
   }
   /* hidden while scrolling down, back on the way up */
   .chrome--top.is-hidden { translate: -50% calc(-100% - var(--edge) - 12px); opacity: 0; }
-  .chrome--bottom { bottom: var(--edge); color: var(--ink-3); pointer-events: none; }
   .mag { display: inline-flex; align-items: center; transition: translate var(--dur-2) var(--ease-out); }
   .brand { font-weight: var(--wt-bold); }
   .menu { display: flex; gap: 2.2em; }
@@ -157,13 +156,6 @@
   .swap > span { position: relative; display: inline-block; transition: transform var(--dur-2) var(--ease-out); }
   .swap > span::after { content: attr(data-t); position: absolute; left: 0; top: 100%; }
   a:hover .swap > span, a:focus-visible .swap > span { transform: translateY(-100%); }
-  .count { font-variant-numeric: tabular-nums; }
-  .count b { font-weight: var(--wt-regular); color: var(--ink-1); }
-  .cue { display: inline-flex; align-items: center; gap: .9em; transition: opacity var(--dur-2); }
-  .cue i { position: relative; width: 2.6em; height: 1px; background: var(--line); overflow: hidden; }
-  .cue i::after { content: ""; position: absolute; inset: 0; background: var(--ink-1); animation: cue 2s var(--ease-io) infinite; }
-  @keyframes cue { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-  .is-scrolled .cue { opacity: 0; }
 
   /* ================================================================ ONE ROLLING SECTION */
   .roll { position: relative; }
@@ -376,7 +368,6 @@
     .cs-i { width: 72vw; }
     .cs-card { margin-bottom: var(--sp-3); }
     .menu { gap: 1.8em; }
-    .count { visibility: hidden; }                        /* the left rail runs there on a phone */
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; }
@@ -398,10 +389,6 @@
       <a href="#work" data-go="work" data-magnet><span class="mag"><span class="swap"><span data-t="Work">Work</span></span></span></a>
     </nav>
   </header>
-  <div class="chrome chrome--bottom t-3" aria-hidden="true">
-    <span class="count"><b id="act">01</b> / 03</span>
-    <span class="cue">Scroll<i></i></span>
-  </div>
 
   <main>
     <!-- ======== ONE SECTION: hero + journey on a roller, which then turns and opens on the case studies -->
@@ -727,7 +714,6 @@
     if (header.matches(':focus-within') || (fine && pointerIn && my < hb + 32)) { hide = false; run = 0; }   // reach for it: it stays till you scroll on
     if (hide !== hdrHidden) { hdrHidden = hide; header.classList.toggle('is-hidden', hide); pin.classList.toggle('is-open', hide); }
   }
-  const actEl = document.getElementById('act');
   const tog = document.querySelector('.art-btn');
   tog.addEventListener('click', () => {
     const on = tog.classList.contains('is-manual') ? !tog.classList.contains('is-on') : true;   // first tap turns it on
@@ -773,7 +759,7 @@
   });
 
   /* ---------------------------------------------------------------- loop */
-  let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0; let lastBg = 11, lastAct = 1, wasScrolled = false;
+  let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0; let lastBg = 11, lastAct = 1;
   function frame(now) {
     const dt = Math.min(64, now - last) / 1000; last = now;
     const time = now - t0;
@@ -820,11 +806,9 @@
 
       const act = t > 0.45 ? 3 : Ss > aboutS - vh * 0.35 ? 2 : 1;
       if (act !== lastAct) {
-        lastAct = act; actEl.textContent = '0' + act;
+        lastAct = act;
         menuLinks.forEach(a => a.classList.toggle('is-on', (a.dataset.go === 'about' && act === 2) || (a.dataset.go === 'work' && act === 3)));
       }
-      const scrolled = Ss > 24;
-      if (scrolled !== wasScrolled) { wasScrolled = scrolled; root.classList.toggle('is-scrolled', scrolled); }
 
       phase += dt * (reduce ? 0.012 : 0.05);
       curTh = th; curZm = zm;
