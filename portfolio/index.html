@@ -538,21 +538,17 @@
 
         let [xo, yo, xi, yi] = own(zv, r.side, y, rnd2);
         if (si === 1 && p > 0) {
-          // crossing over: the head of the rail leads, each line turns end over end as it goes, and the body sways like a snake
+          // crossing over: every line stays flat and only slides along x; the head of the rail leads and the body sways like a snake
           const yy = clamp((y - top) / h, 0, 1);
           const q = smooth(0, 1, p * 1.7 - yy * 0.7);
           if (q > 0) {
-            const [lo, lyo, li, lyi] = own(zoneL, 'left', y, rnd2);
-            const c0x = (xo + xi) / 2, c0y = (yo + yi) / 2, c1x = (lo + li) / 2, c1y = (lyo + lyi) / 2;
-            const l0 = Math.hypot(xi - xo, yi - yo) / 2, l1 = Math.hypot(li - lo, lyi - lyo) / 2;
-            let a0 = Math.atan2(yi - yo, xi - xo); if (a0 < 0) a0 += Math.PI * 2;
-            const a1 = Math.atan2(lyi - lyo, li - lo);
+            const [lo, , li] = own(zoneL, 'left', y, rnd2);
+            const c0 = (xo + xi) / 2, c1 = (lo + li) / 2;
+            const k = mix(1, Math.abs(li - lo) / Math.max(1, Math.abs(xi - xo)), q);   // length eases to the left panel's width, still flat
             const sway = Math.sin(Math.PI * q);
-            const cx = mix(c0x, c1x, q) + vw * 0.045 * sway * Math.sin(yy * Math.PI * 2.2 - time * 0.003);
-            const cy = mix(c0y, c1y, q) - h0 * 0.03 * sway;
-            const l = mix(l0, l1, q) * (1 - 0.25 * sway), a = mix(a0, a1, q);
-            xo = cx - Math.cos(a) * l; yo = cy - Math.sin(a) * l;
-            xi = cx + Math.cos(a) * l; yi = cy + Math.sin(a) * l;
+            const dx = mix(0, c1 - c0, q) + vw * 0.045 * sway * Math.sin(yy * Math.PI * 2.2 - time * 0.003);
+            const cx = c0 + dx;
+            xo = cx + (xo - c0) * k; xi = cx + (xi - c0) * k;
           }
         }
         xo *= sc; xi *= sc;
