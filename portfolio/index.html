@@ -466,22 +466,26 @@
     zoneV = zones.map(z => { const r = z.getBoundingClientRect(); return { x0: r.left - pr.left - vw / 2, x1: r.right - pr.left - vw / 2, y0: r.top - pr.top - vh / 2, y1: r.bottom - pr.top - vh / 2 }; });
     h0 = zoneV[0].y1 - zoneV[0].y0; gap0 = h0 / 16.2;
     const railW = zoneV[0].x1 - zoneV[0].x0;
-    zoneL = { x0: zoneV[0].x0, x1: zoneV[0].x0 + railW * (mob ? 1.5 : 2.2), y0: zoneV[0].y0, y1: zoneV[0].y1 };
+    zoneL = { ...zoneV[0] };                               // the right rail lands exactly where the left one stood
     W = Math.round(pr.width * dpr); H = Math.round(pr.height * dpr);
     if (fx.width !== W || fx.height !== H) { fx.width = W; fx.height = H; }
 
     // case studies: one column on the right, read top to bottom
-    caseEls.forEach(el => { el.style.transform = 'none'; });
-    cm = caseEls.map(el => ({ el, w: el.offsetWidth, h: el.offsetHeight }));
-    const left = zoneL.x1 + (mob ? vw * 0.04 : vw * 0.05), right = vw / 2 - (mob ? vw * 0.05 : vw * 0.06);
+    const left = zoneL.x1 + (mob ? vw * 0.05 : vw * 0.06), right = vw / 2 - (mob ? vw * 0.05 : vw * 0.06);
     cardsX = (left + right) / 2;
+    // cards take the room the rail leaves: as wide as fits, short enough to sit whole on screen
+    let cw = Math.min(right - left, mob ? vw : 1.6 * vh * 0.56);
+    caseEls.forEach(el => { el.style.transform = 'none'; el.style.width = cw + 'px'; });
+    const tallest = () => Math.max(...caseEls.map(el => el.offsetHeight));
+    for (let k = 0; k < 6 && tallest() > vh * 0.8; k++) { cw *= 0.92; caseEls.forEach(el => { el.style.width = cw + 'px'; }); }
+    cm = caseEls.map(el => ({ el, w: el.offsetWidth, h: el.offsetHeight }));
     const gap = mob ? vh * 0.16 : vh * 0.26;
     let y = 0; cm.forEach(m => { m.y = y; y += m.h + gap; });
     HOLD = vh * 0.35;
-    cY0 = vh * 0.62;                                      // the first card waits this far below the centre
+    travel = vh * 0.6;                                    // scroll it takes the rail to cross
+    cY0 = vh * 0.5 + cm[0].h / 2 + travel * 0.85;          // the first card rises only once the rail has gone by
     const lc = cm[cm.length - 1];
     Cend = cY0 + lc.y + lc.h / 2;
-    travel = vh * 0.9;                                    // scroll it takes the rail to cross
     section.style.height = (vh + Smax + HOLD + Cend + vh * 0.2) + 'px';
   }
   const cardAt = i => section.offsetTop + Smax + HOLD + cY0 + cm[i].y + cm[i].h / 2;
@@ -510,7 +514,8 @@
       r.f += (r.target - r.f) * (1 - Math.exp(-dt * 0.8));
       r.hv += ((r.hover ? 1 : 0) - r.hv) * (1 - Math.exp(-dt * 5));
       const py = top + h * r.f;
-      const off = phase * h0 - S;
+      const Sr = si === 1 && S > Smax ? Smax + Math.max(0, S - Smax - HOLD - travel) : S;
+      const off = phase * h0 - Sr;
       const span = kap > 1e-7 ? Math.min(Math.PI / 2 / kap, lim) : lim;
       const j0 = Math.floor((-span - off) / gap0) - 1, j1 = Math.ceil((span - off) / gap0) + 1;
       const own = (z, side, y, rnd2) => {                    // a line's two ends in a given zone
@@ -538,17 +543,17 @@
 
         let [xo, yo, xi, yi] = own(zv, r.side, y, rnd2);
         if (si === 1 && p > 0) {
-          // crossing over: every line stays flat and only slides along x; the head of the rail leads and the body sways like a snake
+          // crossing over like a snake: the bottom line is the head and sets off first; every line above takes the same
+          // S-shaped path a beat later, flat and at full width, and the body lands level where the left rail stood
           const yy = clamp((y - top) / h, 0, 1);
-          const q = smooth(0, 1, p * 1.7 - yy * 0.7);
+          const L = 0.75;
+          const q = clamp(p * (1 + L) - (1 - yy) * L, 0, 1);
           if (q > 0) {
             const [lo, , li] = own(zoneL, 'left', y, rnd2);
-            const c0 = (xo + xi) / 2, c1 = (lo + li) / 2;
-            const k = mix(1, Math.abs(li - lo) / Math.max(1, Math.abs(xi - xo)), q);   // length eases to the left panel's width, still flat
-            const sway = Math.sin(Math.PI * q);
-            const dx = mix(0, c1 - c0, q) + vw * 0.045 * sway * Math.sin(yy * Math.PI * 2.2 - time * 0.003);
-            const cx = c0 + dx;
-            xo = cx + (xo - c0) * k; xi = cx + (xi - c0) * k;
+            const e = q * q * (3 - 2 * q);
+            const dx = ((lo + li) - (xo + xi)) / 2 * e;
+            const dy = h0 * 0.09 * Math.sin(Math.PI * 2 * e);    // dips, then rises, then settles
+            xo += dx; xi += dx; yo += dy; yi += dy;
           }
         }
         xo *= sc; xi *= sc;
