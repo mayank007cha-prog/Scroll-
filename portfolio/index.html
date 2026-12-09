@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rushes forward to roll three case study cards with problem statements past sideways, the page a shade lighter. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, it bends only while moving and comes to rest flat on the current role, then the right rail snakes across to the left and three case study cards with problem statements come up one after another on the right, the page a shade lighter. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -192,7 +192,7 @@
   .cs { position: absolute; inset: 0; perspective: 1200px; pointer-events: none; opacity: 0; visibility: hidden; }
   .cs-in { position: absolute; inset: 0; transform-style: preserve-3d; }
   .cs-i {
-    position: absolute; left: 50%; top: 50%; width: calc(560 * var(--u));
+    position: absolute; left: 50%; top: 50%; width: min(calc(560 * var(--u)), 36vw);
     font-size: calc(42 * var(--u)); line-height: 1.34; font-weight: 400; letter-spacing: -.035em;
     pointer-events: auto; will-change: transform, opacity; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   }
@@ -256,7 +256,7 @@
 
     .next { position: relative; left: auto; top: auto; margin: 14vw 0 0 34%; font-size: clamp(20px, 5.6vw, 30px); }
 
-    .cs-i { width: 72vw; font-size: clamp(20px, 5.9vw, 34px); }
+    .cs-i { width: 70vw; font-size: clamp(20px, 5.9vw, 34px); }
     .cs-card { border-radius: 16px; margin-bottom: 5vw; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -431,92 +431,96 @@
   const caseEls = [...csIn.children];
 
   /* ------------------------------------------------------------ layout
-     One pinned section, three acts driven by scroll:
-       1. the column is laid out flat, then curls onto a cylinder as you read
-       2. the whole roller turns a quarter and rushes toward you; the line
-          rails swing from the sides to the top and bottom
-       3. the problem statements roll past sideways on the turned roller */
+     One pinned section, read top to bottom:
+       1. the journey scrolls up; it bends onto a roller only while it moves
+          and lies flat whenever you stop. It stops on "now at DigiMantra".
+       2. a short hold there, then the journey carries on up and fades, the
+          right line rail snakes across to the left side of the screen
+       3. the case study cards come up on the right, one after another */
   let vw = innerWidth, vh = innerHeight, W = 1, H = 1;
   let meas = [], colTop = 0, yf = 0, Smax = 1, Rcoil = 400, P = 1100;
-  let zoneV = [], zoneH = [], gap0 = 50, h0 = 800;
-  let T = 900, Rc = 600, pitch = 600, Cx = 1, cm = [];
-  const XS = 1.4;                                          // scroll px per px of sideways travel
+  let zoneV = [], zoneL = null, gap0 = 50, h0 = 800;
+  let HOLD = 200, cm = [], cY0 = 500, Cend = 1, cardsX = 0, travel = 600;
 
   function layout() {
     vw = innerWidth; vh = innerHeight;
+    const mob = vw <= 720;
     const unit = parseFloat(getComputedStyle(stage).width) / 1320;
-    root.style.setProperty('--us', vw <= 720 ? 1 : unit.toFixed(4));
-    stage.style.transform = ''; stage.style.opacity = ''; stage.style.visibility = '';
-    items.forEach(el => { el.style.transform = 'none'; });
+    root.style.setProperty('--us', mob ? 1 : unit.toFixed(4));
+    stage.style.opacity = ''; stage.style.visibility = '';
+    items.forEach(el => { el.style.transform = 'none'; el.style.opacity = ''; el.style.visibility = ''; });
     const pr = pin.getBoundingClientRect();
     const cr = col.getBoundingClientRect();
-    const sr = stage.getBoundingClientRect();
     colTop = cr.top - pr.top;
-    meas = items.map(el => { const r = el.getBoundingClientRect(); return { el, c: r.top - cr.top + r.height / 2, b: r.bottom - cr.top }; });
+    meas = items.map(el => { const r = el.getBoundingClientRect(); return { el, c: r.top - cr.top + r.height / 2, t: r.top - cr.top, b: r.bottom - cr.top }; });
     yf = vh * 0.5 - colTop;                               // focus line, in column coordinates
     col.style.perspectiveOrigin = `50% ${yf.toFixed(0)}px`;
-    stage.style.transformOrigin = `50% ${(vh * 0.5 - (sr.top - pr.top)).toFixed(0)}px`;
-    const lastB = Math.max(...meas.map(m => m.b));
-    Smax = Math.max(vh * 0.6, lastB - yf - vh * 0.12);
+    // the journey comes to rest with its last row (now at DigiMantra and the way on) centred
+    const last = col.querySelector('.step--ph');
+    const endM = meas.filter(m => last.contains(m.el) || m.el.classList.contains('next'));
+    const eTop = Math.min(...endM.map(m => m.t)), eBot = Math.max(...endM.map(m => m.b));
+    Smax = Math.max(0, (eTop + eBot) / 2 - yf);
     Rcoil = clamp(vh * 0.46, 280, 520);
 
-    // rails: measured on the sides, and a target pair along the top and bottom.
-    // Both live in a frame centred on the screen; the top/bottom pair is written
-    // before the quarter turn, so the frame is vh wide and vw tall.
+    // rails, in a frame centred on the screen
     zoneV = zones.map(z => { const r = z.getBoundingClientRect(); return { x0: r.left - pr.left - vw / 2, x1: r.right - pr.left - vw / 2, y0: r.top - pr.top - vh / 2, y1: r.bottom - pr.top - vh / 2 }; });
     h0 = zoneV[0].y1 - zoneV[0].y0; gap0 = h0 / 16.2;
-    const thick = vw <= 720 ? vh * 0.085 : clamp(vh * 0.15, 70, 170), mg = vh * 0.03;
-    zoneH = [
-      { x0: -vh / 2 + mg, x1: -vh / 2 + mg + thick, y0: -vw / 2, y1: vw / 2 },
-      { x0: vh / 2 - mg - thick, x1: vh / 2 - mg, y0: -vw / 2, y1: vw / 2 },
-    ];
+    const railW = zoneV[0].x1 - zoneV[0].x0;
+    zoneL = { x0: zoneV[0].x0, x1: zoneV[0].x0 + railW * (mob ? 1.5 : 2.2), y0: zoneV[0].y0, y1: zoneV[0].y1 };
     W = Math.round(pr.width * dpr); H = Math.round(pr.height * dpr);
     if (fx.width !== W || fx.height !== H) { fx.width = W; fx.height = H; }
 
-    // case statements, on a roller whose axis now stands upright
+    // case studies: one column on the right, read top to bottom
     caseEls.forEach(el => { el.style.transform = 'none'; });
     cm = caseEls.map(el => ({ el, w: el.offsetWidth, h: el.offsetHeight }));
-    Rc = vw <= 720 ? vw * 0.62 : clamp(vw * 0.42, 320, 640);
-    pitch = (cm[0] ? cm[0].w : 600) + (vw <= 720 ? vw * 0.12 : clamp(vw * 0.16, 140, 300));
-    cm.forEach((m, i) => { m.x = i * pitch; });
-    Cx = (cm.length - 1) * pitch;
-    T = vh * 1.1;
-    section.style.height = (vh + Smax + T + Cx * XS + vh * 0.25) + 'px';
+    const left = zoneL.x1 + (mob ? vw * 0.04 : vw * 0.05), right = vw / 2 - (mob ? vw * 0.05 : vw * 0.06);
+    cardsX = (left + right) / 2;
+    const gap = mob ? vh * 0.16 : vh * 0.26;
+    let y = 0; cm.forEach(m => { m.y = y; y += m.h + gap; });
+    HOLD = vh * 0.35;
+    cY0 = vh * 0.62;                                      // the first card waits this far below the centre
+    const lc = cm[cm.length - 1];
+    Cend = cY0 + lc.y + lc.h / 2;
+    travel = vh * 0.9;                                    // scroll it takes the rail to cross
+    section.style.height = (vh + Smax + HOLD + Cend + vh * 0.2) + 'px';
   }
+  const cardAt = i => section.offsetTop + Smax + HOLD + cY0 + cm[i].y + cm[i].h / 2;
 
   /* ------------------------------------------------------------ rails */
   const sides = ['left', 'right'].map((side, k) => ({ side, seed: k * 97.13, f: 0.45 + Math.random() * 0.35, target: 0.6, timer: 1 + k * 1.7, hover: false, hv: 0, my: 0, z: null }));
   sides.forEach(r => { r.target = r.f; });
-  let phase = 0, curTh = 0, curZm = 1;
+  let phase = 0;
 
-  function drawRails(time, dt, kap, S, e, th, zm, vis) {
+  function drawRails(time, dt, kap, S, p) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const c = Math.cos(th) * zm * dpr, s = Math.sin(th) * zm * dpr;
-    ctx.setTransform(c, s, -s, c, vw * 0.5 * dpr, vh * 0.5 * dpr);   // draw in a centred, turnable frame
-    const lim = Math.max(vw, vh) * 0.8 / zm;
-    const ft = mix(0.42, 0.2, e), fb = mix(0.12, 0.2, e);
+    ctx.setTransform(dpr, 0, 0, dpr, vw * 0.5 * dpr, vh * 0.5 * dpr);   // centred frame
+    const lim = Math.max(vw, vh) * 0.8;
     const lw0 = Math.max(1.1, h0 * 0.002);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
     sides.forEach((r, si) => {
-      const zv = zoneV[si], zh = zoneH[si]; if (!zv) return;
-      const z = r.z = { x0: mix(zv.x0, zh.x0, e), x1: mix(zv.x1, zh.x1, e), y0: mix(zv.y0, zh.y0, e), y1: mix(zv.y1, zh.y1, e) };
-      const top = z.y0, bot = z.y1, h = bot - top;
+      const zv = zoneV[si]; if (!zv) return;
+      const vis = si === 0 ? 1 - smooth(0, 0.5, p) : 1;      // the left rail gives way to the one coming across
+      if (vis <= 0.005) return;
+      r.z = si === 1 && p > 0.6 ? zoneL : zv;
+      const top = zv.y0, bot = zv.y1, h = bot - top;
       r.timer -= dt;
-      if (r.timer <= 0) { r.target = mix(0.34, 0.18, e) + Math.random() * mix(0.56, 0.64, e); r.timer = 4 + Math.random() * 4; }
+      if (r.timer <= 0) { r.target = 0.34 + Math.random() * 0.56; r.timer = 4 + Math.random() * 4; }
       r.f += (r.target - r.f) * (1 - Math.exp(-dt * 0.8));
       r.hv += ((r.hover ? 1 : 0) - r.hv) * (1 - Math.exp(-dt * 5));
       const py = top + h * r.f;
-
       const off = phase * h0 - S;
-      const outer = r.side === 'left' ? z.x0 : z.x1;
-      const inner = r.side === 'left' ? z.x1 : z.x0;
       const span = kap > 1e-7 ? Math.min(Math.PI / 2 / kap, lim) : lim;
       const j0 = Math.floor((-span - off) / gap0) - 1, j1 = Math.ceil((span - off) / gap0) + 1;
+      const own = (z, side, y, rnd2) => {                    // a line's two ends in a given zone
+        const outer = side === 'left' ? z.x0 : z.x1, inner = side === 'left' ? z.x1 : z.x0;
+        const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(0, top, y);
+        return [outer + ins, y * 1.16, inner, y];             // outer end fans out a little
+      };
 
       for (let j = j0; j <= j1; j++) {
-        const u = j * gap0 + off;                              // position along the strip, from the centre
+        const u = j * gap0 + off;
         let y, sc = 1, cz = 1;
         if (kap > 1e-7) {
           const ph = u * kap; cz = Math.cos(ph);
@@ -526,14 +530,32 @@
         } else y = u;
         if (Math.abs(y) > lim) continue;
         const rnd = hash(j + r.seed), rnd2 = hash(j * 1.7 + r.seed + 3.3);
-        const fadeTop = smooth(top - h * 0.02, top + h * ft, y), fadeBot = smooth(bot + h * 0.02, bot - h * fb, y);
+        const fadeTop = smooth(top - h * 0.02, top + h * 0.42, y), fadeBot = smooth(bot + h * 0.02, bot - h * 0.12, y);
         const patch = Math.exp(-Math.pow((y - py) / (h * 0.12), 2));
         const near = r.hv * Math.exp(-Math.pow((y - r.my) / (h0 * 0.2), 2));
         const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * fadeTop * fadeBot * Math.pow(cz, 1.4) * vis;
         if (al <= 0.01) continue;
-        const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(0, top, y);
-        const xo = (outer + ins) * sc, xi = inner * sc;
-        const yi = y, yo = y * 1.16;                           // outward fan
+
+        let [xo, yo, xi, yi] = own(zv, r.side, y, rnd2);
+        if (si === 1 && p > 0) {
+          // crossing over: the head of the rail leads, each line turns end over end as it goes, and the body sways like a snake
+          const yy = clamp((y - top) / h, 0, 1);
+          const q = smooth(0, 1, p * 1.7 - yy * 0.7);
+          if (q > 0) {
+            const [lo, lyo, li, lyi] = own(zoneL, 'left', y, rnd2);
+            const c0x = (xo + xi) / 2, c0y = (yo + yi) / 2, c1x = (lo + li) / 2, c1y = (lyo + lyi) / 2;
+            const l0 = Math.hypot(xi - xo, yi - yo) / 2, l1 = Math.hypot(li - lo, lyi - lyo) / 2;
+            let a0 = Math.atan2(yi - yo, xi - xo); if (a0 < 0) a0 += Math.PI * 2;
+            const a1 = Math.atan2(lyi - lyo, li - lo);
+            const sway = Math.sin(Math.PI * q);
+            const cx = mix(c0x, c1x, q) + vw * 0.045 * sway * Math.sin(yy * Math.PI * 2.2 - time * 0.003);
+            const cy = mix(c0y, c1y, q) - h0 * 0.03 * sway;
+            const l = mix(l0, l1, q) * (1 - 0.25 * sway), a = mix(a0, a1, q);
+            xo = cx - Math.cos(a) * l; yo = cy - Math.sin(a) * l;
+            xi = cx + Math.cos(a) * l; yi = cy + Math.sin(a) * l;
+          }
+        }
+        xo *= sc; xi *= sc;
         const g = ctx.createLinearGradient(xo, yo, xi, yi);
         g.addColorStop(0, `rgba(255,255,255,${al * 0.12})`);
         g.addColorStop(0.45, `rgba(255,255,255,${al * 0.7})`);
@@ -541,11 +563,12 @@
         ctx.strokeStyle = g;
         ctx.lineWidth = lw0 * (1 + patch * 0.3) * sc;
         ctx.beginPath();
-        const amp = Math.min(h0 * 0.03, Math.abs(inner - outer) * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
+        const len = Math.hypot(xi - xo, yi - yo), nx = len ? -(yi - yo) / len : 0, ny = len ? (xi - xo) / len : 1;
+        const amp = Math.min(h0 * 0.03, len * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
         for (let k = 0; k <= segs; k++) {
           const t = k / segs;
           const wv = amp * Math.sin(Math.PI * t) * (0.75 * Math.sin(time * 0.0011 + j * 0.45) + 0.25 * Math.sin(t * Math.PI * 2 - time * 0.002 + j));
-          const px = xo + (xi - xo) * t, pyy = yo + (yi - yo) * t + wv;
+          const px = xo + (xi - xo) * t + nx * wv, pyy = yo + (yi - yo) * t + ny * wv;
           k ? ctx.lineTo(px, pyy) : ctx.moveTo(px, pyy);
         }
         ctx.stroke();
@@ -555,9 +578,7 @@
 
   addEventListener('pointermove', e => {
     const pr = pin.getBoundingClientRect();
-    const X = e.clientX - pr.left - vw / 2, Y = e.clientY - pr.top - vh / 2;
-    const c = Math.cos(curTh), s = Math.sin(curTh);
-    const x = (c * X + s * Y) / curZm, y = (-s * X + c * Y) / curZm;   // into the rails' own frame
+    const x = e.clientX - pr.left - vw / 2, y = e.clientY - pr.top - vh / 2;
     sides.forEach(r => {
       const z = r.z; if (!z) return;
       r.hover = x >= z.x0 - 12 && x <= z.x1 + 12 && y >= z.y0 && y <= z.y1;
@@ -573,8 +594,8 @@
   addEventListener('load', layout);
 
   const go = y => scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
-  caseEls.forEach((el, i) => el.addEventListener('focus', () => go(section.offsetTop + Smax + T + i * pitch * XS)));
-  document.querySelector('.next').addEventListener('click', e => { e.preventDefault(); go(section.offsetTop + Smax + T); });
+  caseEls.forEach((el, i) => el.addEventListener('focus', () => go(cardAt(i))));
+  document.querySelector('.next').addEventListener('click', e => { e.preventDefault(); go(cardAt(0)); });
   const tog = document.querySelector('.art-btn');
   tog.addEventListener('click', () => {
     const on = tog.classList.contains('is-manual') ? !tog.classList.contains('is-on') : true;   // first tap turns it on
@@ -599,71 +620,64 @@
   });
 
   /* ---------------------------------------------------------------- loop */
-  let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0; let lastBg = 11;
+  let last = performance.now(), t0 = last, Ss = 0, lastJ = 0, vel = 0, lastBg = 11;
   function frame(now) {
     const dt = Math.min(64, now - last) / 1000; last = now;
     const time = now - t0;
 
     const sr = section.getBoundingClientRect();
-    const S = clamp(-sr.top, 0, Smax + T + Cx * XS + vh * 0.25);
+    const S = clamp(-sr.top, 0, Smax + HOLD + Cend + vh * 0.2);
     Ss += (S - Ss) * (reduce ? 1 : 1 - Math.exp(-dt * 9));
-    const v = (Ss - lastS) / Math.max(dt, 0.001); lastS = Ss;
-    velS += (Math.abs(v) - velS) * (1 - Math.exp(-dt * 6));
-    const boost = 1 + Math.min(0.35, velS / 3500);
-
-    // act 1: the coil
-    const kap = smooth(0, vh * 0.6, Ss) / Rcoil * boost;
-    // act 2: the quarter turn and rush forward
-    const t = clamp((Ss - Smax) / T, 0, 1);
-    const e = smooth(0.06, 0.8, t);
-    const th = -Math.PI / 2 * e;
-    const zm = 1 + 0.32 * Math.sin(Math.PI * e);
-    // act 3: sideways
-    const Sx = clamp((Ss - Smax - T) / XS, 0, Cx);
+    // how far the content has actually moved: it rests during the hold on DigiMantra
+    const Sc = Math.max(0, Ss - Smax - HOLD);
+    const J = Math.min(Ss, Smax) + Sc;
+    const v = Math.abs(J - lastJ) / Math.max(dt, 0.001); lastJ = J;
+    vel += (v - vel) * (1 - Math.exp(-dt * 7));
+    // the bend comes only from movement: flat whenever the page is still
+    const kap = reduce ? 0 : smooth(60, 2400, vel) * 0.95 / Rcoil;
+    const p = smooth(vh * 0.04, travel, Sc);              // the rail's crossing
 
     if (sr.bottom > 0) {
-      if (t < 0.999) {
+      const jo = 1 - smooth(0, vh * 0.55, Sc);            // the journey fades as it leaves
+      if (jo > 0.002) {
         stage.style.visibility = '';
+        stage.style.opacity = jo < 0.999 ? jo.toFixed(3) : '';
         for (const m of meas) {
-          const a = m.c - Ss - yf;
+          const a = m.c - J - yf;
           let ty, tz = 0, ph = 0, o = 1;
           if (kap > 1e-6) {
             ph = a * kap; const c = Math.cos(ph);
             if (Math.abs(ph) > Math.PI / 2 || c < 0.03) { m.el.style.opacity = '0'; m.el.style.visibility = 'hidden'; continue; }
             ty = yf + Math.sin(ph) / kap - m.c; tz = (c - 1) / kap; o = Math.pow(c, 1.6);
-          } else ty = -Ss;
+          } else ty = -J;
           m.el.style.visibility = '';
           m.el.style.opacity = o < 0.999 ? o.toFixed(3) : '';
           m.el.style.transform = `translate3d(0,${ty.toFixed(1)}px,${tz.toFixed(1)}px) rotateX(${(-ph).toFixed(4)}rad)`;
         }
-        if (t > 0) {
-          stage.style.transform = `rotate(${th.toFixed(4)}rad) scale(${(1 + 1.6 * smooth(0, 0.85, t)).toFixed(4)})`;
-          stage.style.opacity = (1 - smooth(0.04, 0.5, t)).toFixed(3);
-        } else { stage.style.transform = ''; stage.style.opacity = ''; }
       } else stage.style.visibility = 'hidden';
 
       phase += dt * (reduce ? 0.012 : 0.05);
-      curTh = th; curZm = zm;
-      const kapR = mix(kap, boost / Rc, e);
-      const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx;
-      drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, 1);
+      drawRails(reduce ? 0 : time, dt, kap, J, p);
 
-      // the statements come in from deep behind the screen, then roll sideways
-      const ci = smooth(0.42, 0.88, t);
-      const bgv = Math.round(11 + 12 * smooth(0.3, 0.9, t));
+      const bgv = Math.round(11 + 12 * smooth(0.15, 0.9, p));
       if (bgv !== lastBg) { document.body.style.backgroundColor = `rgb(${bgv},${bgv},${bgv})`; lastBg = bgv; }
-      if (ci > 0.001) {
-        cs.style.visibility = 'visible'; cs.style.opacity = ci.toFixed(3);
-        csIn.style.transform = `translate3d(0,0,${(-1500 * (1 - smooth(0.36, 1, t))).toFixed(1)}px)`;
-        const kc = boost / Rc;
+
+      // the case study cards, coming up the right side one after another
+      if (Sc > 0.5) {
+        cs.style.visibility = 'visible'; cs.style.opacity = '1';
         for (const m of cm) {
-          const ph = (m.x - Sx) * kc, c = Math.cos(ph);
-          if (Math.abs(ph) > Math.PI / 2 || c < 0.03) { m.el.style.visibility = 'hidden'; continue; }
-          const x = Math.sin(ph) / kc, z = (c - 1) / kc;
+          const yc = cY0 + m.y + m.h / 2 - Sc;             // card centre, from the screen centre
+          if (Math.abs(yc) > vh / 2 + m.h) { m.el.style.visibility = 'hidden'; continue; }
+          let yy = yc, z = 0, ph = 0, o = 1;
+          if (kap > 1e-6) {
+            ph = yc * kap; const c = Math.cos(ph);
+            if (Math.abs(ph) > Math.PI / 2 || c < 0.03) { m.el.style.visibility = 'hidden'; continue; }
+            yy = Math.sin(ph) / kap; z = (c - 1) / kap; o = Math.pow(c, 1.6);
+          }
           m.el.style.visibility = '';
-          m.el.style.opacity = Math.pow(c, 2.2).toFixed(3);
-          m.el.style.pointerEvents = c > 0.8 && ci > 0.6 ? '' : 'none';
-          m.el.style.transform = `translate3d(${(x - m.w / 2).toFixed(1)}px,${(-m.h / 2).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${ph.toFixed(4)}rad)`;
+          m.el.style.opacity = o < 0.999 ? o.toFixed(3) : '';
+          m.el.style.pointerEvents = o > 0.8 ? '' : 'none';
+          m.el.style.transform = `translate3d(${(cardsX - m.w / 2).toFixed(1)}px,${(yy - m.h / 2).toFixed(1)}px,${z.toFixed(1)}px) rotateX(${(-ph).toFixed(4)}rad)`;
         }
       } else { cs.style.visibility = 'hidden'; cs.style.opacity = '0'; }
     }
