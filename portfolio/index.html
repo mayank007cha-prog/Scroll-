@@ -133,11 +133,14 @@
   .chrome > * { pointer-events: auto; }
   .chrome--top {
     top: var(--edge); height: var(--hdr-h); border-radius: var(--r-round); pointer-events: auto;
-    background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
-    border: 1px solid rgba(255,255,255,.1);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -18px rgba(0,0,0,.7);
-    -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+    background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01));
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px -22px rgba(0,0,0,.6);
+    -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%);
+    transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out);
   }
+  /* hidden while scrolling down, back on the way up */
+  .chrome--top.is-hidden { translate: -50% calc(-100% - var(--edge) - 12px); opacity: 0; }
   .chrome--bottom { bottom: var(--edge); color: var(--ink-3); pointer-events: none; }
   .mag { display: inline-flex; align-items: center; transition: translate var(--dur-2) var(--ease-out); }
   .brand { font-weight: var(--wt-bold); }
@@ -164,11 +167,14 @@
 
   /* ================================================================ ONE ROLLING SECTION */
   .roll { position: relative; }
+  @property --veil { syntax: "<length>"; inherits: false; initial-value: 0px; }
   .pin {
     position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip;
-    -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--fade) + 4px), #000 calc(var(--fade) + 60px), #000 calc(100% - 40px), transparent);
-    mask-image: linear-gradient(to bottom, transparent calc(var(--fade) + 4px), #000 calc(var(--fade) + 60px), #000 calc(100% - 40px), transparent);
+    --veil: var(--fade); transition: --veil var(--dur-2) var(--ease-out);
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--veil) + 4px), #000 calc(var(--veil) + 60px), #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to bottom, transparent calc(var(--veil) + 4px), #000 calc(var(--veil) + 60px), #000 calc(100% - 40px), transparent);
   }
+  .pin.is-open { --veil: 0px; }
   .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.8s ease .1s; }
   .is-ready .fx { opacity: 1; }
   .stage { position: relative; width: calc(1320 * var(--u)); height: calc(1095 * var(--u)); margin: 0 auto; }
@@ -709,6 +715,18 @@
   document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(where[a.dataset.go]()); }));
   caseEls.forEach((el, i) => el.addEventListener('focus', () => go(section.offsetTop + Smax + T + i * pitch * XS)));
   const menuLinks = [...document.querySelectorAll('.menu a')];
+  const header = document.querySelector('.chrome--top');
+  let lastY = scrollY, dir = 0, run = 0, hdrHidden = false;
+  function headerFollow() {
+    const y = scrollY, dy = y - lastY; lastY = y;
+    if (dy) { const d = Math.sign(dy); if (d !== dir) { dir = d; run = 0; } run += Math.abs(dy); }
+    const hb = header.offsetTop + header.offsetHeight;
+    let hide = hdrHidden;
+    if (y < 60) hide = false;                                       // always there at the top
+    else if (run > 10) hide = dir > 0;                              // down hides it, up brings it back
+    if (header.matches(':focus-within') || (fine && pointerIn && my < hb + 32)) { hide = false; run = 0; }   // reach for it: it stays till you scroll on
+    if (hide !== hdrHidden) { hdrHidden = hide; header.classList.toggle('is-hidden', hide); pin.classList.toggle('is-open', hide); }
+  }
   const actEl = document.getElementById('act');
   const tog = document.querySelector('.art-btn');
   tog.addEventListener('click', () => {
@@ -731,15 +749,15 @@
   const badge = document.getElementById('badge'), tilt = document.getElementById('tilt');
   const cursor = document.querySelector('.cursor');
   const spot = document.querySelector('.spot');
-  let mx = vw / 2, my = vh / 2, cxr = mx, cyr = my, sxr = mx, syr = my, ttx = 0, tty = 0, rx = 0, ry = 0;
+  let mx = vw / 2, my = vh / 2, pointerIn = false, cxr = mx, cyr = my, sxr = mx, syr = my, ttx = 0, tty = 0, rx = 0, ry = 0;
   addEventListener('pointermove', e => {
-    mx = e.clientX; my = e.clientY;
+    mx = e.clientX; my = e.clientY; pointerIn = true;
     if (fine && e.pointerType === 'mouse') { cursor.classList.add('is-on'); spot.classList.add('is-on'); }
     const b = badge.getBoundingClientRect();
     ttx = clamp((mx - (b.left + b.width / 2)) / (vw / 2), -1, 1) * 5;
     tty = clamp((my - (b.top + b.height / 2)) / (vh / 2), -1, 1) * -4;
   }, { passive: true });
-  document.addEventListener('mouseout', e => { if (!e.relatedTarget) { cursor.classList.remove('is-on'); spot.classList.remove('is-on'); ttx = tty = 0; } });
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget) { pointerIn = false; cursor.classList.remove('is-on'); spot.classList.remove('is-on'); ttx = tty = 0; } });
   document.querySelectorAll('a, button').forEach(el => {
     const cls = el.classList.contains('cs-i') ? 'is-view' : 'is-big';
     el.addEventListener('pointerenter', () => cursor.classList.add(cls));
@@ -761,6 +779,7 @@
     const time = now - t0;
 
     if (pin.scrollTop || pin.scrollLeft) { pin.scrollTop = 0; pin.scrollLeft = 0; }   // the browser must never scroll the pinned frame itself
+    headerFollow();
     const sr = section.getBoundingClientRect();
     const S = clamp(-sr.top, 0, Smax + T + Cx * XS + vh * 0.25);
     Ss += (S - Ss) * (reduce ? 1 : 1 - Math.exp(-dt * 9));
