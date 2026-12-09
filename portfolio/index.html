@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. A short dot loader, a minimal header, a pointer spotlight and a three-size type system. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. A floating glass header, a pointer spotlight and a three-size type system. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -105,23 +105,6 @@
     0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); }
     40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); }
   }
-
-  /* ================================================================ LOADER: the dots wave while the page gets ready, then lift */
-  .loader {
-    position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg);
-    transition: transform 1.1s var(--ease-io), visibility 0s 1.1s;
-    animation: loader-gone 0s 5s forwards;                       /* never stays up, whatever happens */
-  }
-  .loader.is-done { transform: translateY(-100%); visibility: hidden; }
-  @keyframes loader-gone { to { visibility: hidden; } }
-  .loader__mark { display: flex; gap: 9px; }
-  .loader__mark i { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-1); animation: hop 1.1s ease-in-out infinite; }
-  .loader__mark i:nth-child(2) { animation-delay: .1s; } .loader__mark i:nth-child(3) { animation-delay: .2s; }
-  .loader__mark i:nth-child(4) { animation-delay: .3s; } .loader__mark i:nth-child(5) { animation-delay: .4s; }
-  @keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: 1; } 30% { transform: translateY(-10px); opacity: .4; } }
-  .loader__bar { position: absolute; left: var(--edge); right: var(--edge); bottom: var(--edge); height: 1px; background: var(--line); }
-  .loader__bar i { display: block; height: 100%; background: var(--ink-1); transform-origin: 0 50%; animation: load 1.1s var(--ease-io) forwards; }
-  @keyframes load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   /* ================================================================ CHROME: name and sections in a floating bar */
   .chrome {
@@ -371,7 +354,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; }
-    .loader { display: none; }
     .ln > span, .badge__in, .dot i, .dots i, .fx, .chrome { transition-duration: .01s !important; transition-delay: 0s !important; }
   }
 </style>
@@ -379,7 +361,6 @@
 <body>
   <div class="ambient" aria-hidden="true"><div class="spot"></div></div>
   <div class="grain" aria-hidden="true"></div>
-  <div class="loader" aria-hidden="true"><div class="loader__mark"><i></i><i></i><i></i><i></i><i></i></div><div class="loader__bar"><i></i></div></div>
   <div class="cursor" aria-hidden="true"><i></i><b class="t-3">View</b></div>
 
   <header class="chrome chrome--top">
@@ -687,12 +668,8 @@
   }, { passive: true });
 
   /* ------------------------------------------------------- intro + links */
-  const loader = document.querySelector('.loader');
-  const fontsIn = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-  Promise.all([fontsIn, new Promise(r => setTimeout(r, reduce ? 0 : 1150))]).then(() => requestAnimationFrame(() => {
-    layout(); root.classList.add('is-ready');
-    if (loader) { loader.classList.add('is-done'); setTimeout(() => loader.remove(), 1300); }
-  }));
+  (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 900))]) : Promise.resolve())
+    .then(() => requestAnimationFrame(() => { layout(); root.classList.add('is-ready'); }));
   layout();
   addEventListener('resize', layout);
   addEventListener('load', layout);
