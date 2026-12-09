@@ -50,7 +50,7 @@
   }
   main { position: relative; z-index: 1; }
   .it { font-style: italic; font-weight: 300; }
-  .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+  .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; }
 
   /* ===================================================== ONE ROLLING SECTION */
   .roll { position: relative; }
@@ -86,7 +86,7 @@
     animation: shine 6s ease-in-out 2.4s infinite;
   }
   @keyframes shine { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
-  .dot { position: absolute; left: auto; right: 11.545em; top: .479em; width: .4em; height: .4em; }
+  .dot { position: absolute; left: 0; top: .479em; width: .4em; height: .4em; }
   .dot i { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; scale: 0; transition: scale 1s var(--ease-spring) 1.1s; }
   .is-ready .dot i { scale: 1; animation: bounce 1s 2s infinite; }
   @keyframes bounce {
@@ -94,7 +94,7 @@
     50% { translate: 0 -.55em; animation-timing-function: cubic-bezier(.65, 0, .8, .4); }
     100% { translate: 0 0; }
   }
-  .dots { position: absolute; left: auto; right: 10.239em; top: 2.257em; display: flex; gap: .143em; }
+  .dots { position: absolute; left: 0; top: 2.257em; display: flex; gap: .143em; }
   .dots i { display: block; width: .32em; height: .32em; border-radius: 50%; background: #fff; transform: scale(0); transition: transform .8s var(--ease-spring); }
   .dots i:nth-child(1) { transition-delay: 1.05s; } .dots i:nth-child(2) { transition-delay: 1.12s; }
   .dots i:nth-child(3) { transition-delay: 1.19s; } .dots i:nth-child(4) { transition-delay: 1.26s; }
@@ -471,19 +471,20 @@
     if (fx.width !== W || fx.height !== H) { fx.width = W; fx.height = H; }
 
     // case studies: one column on the right, read top to bottom
-    const left = zoneL.x1 + (mob ? vw * 0.05 : vw * 0.06), right = vw / 2 - (mob ? vw * 0.05 : vw * 0.06);
-    cardsX = (left + right) / 2;
-    // cards take the room the rail leaves: as wide as fits, short enough to sit whole on screen
-    let cw = Math.min(right - left, mob ? vw : 1.6 * vh * 0.56);
+    const left = zoneL.x1 + (zoneL.x0 + vw / 2), right = zoneV[1].x1;   // the same air beside the rail as it has from the screen edge
+    // cards take the room between the rails, short enough to sit whole on screen with air above and below
+    const u = col.offsetWidth / 669;                       // the design unit: the column is 669u wide on desktop
+    let cw = Math.min(right - left, mob ? vw : Math.min(1.6 * vh * 0.5, 760 * u));
     caseEls.forEach(el => { el.style.transform = 'none'; el.style.width = cw + 'px'; });
     const tallest = () => Math.max(...caseEls.map(el => el.offsetHeight));
-    for (let k = 0; k < 6 && tallest() > vh * 0.8; k++) { cw *= 0.92; caseEls.forEach(el => { el.style.width = cw + 'px'; }); }
+    for (let k = 0; k < 8 && tallest() > vh * 0.68; k++) { cw *= 0.92; caseEls.forEach(el => { el.style.width = cw + 'px'; }); }
     cm = caseEls.map(el => ({ el, w: el.offsetWidth, h: el.offsetHeight }));
-    const gap = mob ? vh * 0.16 : vh * 0.26;
+    cardsX = right - cw / 2;                               // right edge on the right rail's outer edge
+    const gap = mob ? vh * 0.2 : vh * 0.3;
     let y = 0; cm.forEach(m => { m.y = y; y += m.h + gap; });
     HOLD = vh * 0.35;
-    travel = vh * 0.6;                                    // scroll it takes the rail to cross
-    cY0 = vh * 0.5 + cm[0].h / 2 + travel * 0.85;          // the first card rises only once the rail has gone by
+    travel = vh * 1.05;                                   // scroll it takes the rail to cross: slow and even
+    cY0 = vh * 0.5 + cm[0].h / 2 + travel * 0.8;          // the first card rises only once the rail has gone by
     const lc = cm[cm.length - 1];
     Cend = cY0 + lc.y + lc.h / 2;
     section.style.height = (vh + Smax + HOLD + Cend + vh * 0.2) + 'px';
@@ -546,11 +547,11 @@
           // crossing over like a snake: the bottom line is the head and sets off first; every line above takes the same
           // S-shaped path a beat later, flat and at full width, and the body lands level where the left rail stood
           const yy = clamp((y - top) / h, 0, 1);
-          const L = 0.75;
+          const L = 0.9;
           const q = clamp(p * (1 + L) - (1 - yy) * L, 0, 1);
           if (q > 0) {
             const [lo, , li] = own(zoneL, 'left', y, rnd2);
-            const e = q * q * (3 - 2 * q);
+            const e = q * q * q * (q * (q * 6 - 15) + 10);       // smootherstep: no snap at either end
             const dx = ((lo + li) - (xo + xi)) / 2 * e;
             const dy = h0 * 0.09 * Math.sin(Math.PI * 2 * e);    // dips, then rises, then settles
             xo += dx; xi += dx; yo += dy; yi += dy;
@@ -621,11 +622,12 @@
   });
 
   /* ---------------------------------------------------------------- loop */
-  let last = performance.now(), t0 = last, Ss = 0, lastJ = 0, vel = 0, lastBg = 11;
+  let last = performance.now(), t0 = last, pS = 0, Ss = 0, lastJ = 0, vel = 0, lastBg = 11;
   function frame(now) {
     const dt = Math.min(64, now - last) / 1000; last = now;
     const time = now - t0;
 
+    if (pin.scrollTop || pin.scrollLeft) { pin.scrollTop = 0; pin.scrollLeft = 0; }
     const sr = section.getBoundingClientRect();
     const S = clamp(-sr.top, 0, Smax + HOLD + Cend + vh * 0.2);
     Ss += (S - Ss) * (reduce ? 1 : 1 - Math.exp(-dt * 9));
@@ -636,7 +638,9 @@
     vel += (v - vel) * (1 - Math.exp(-dt * 7));
     // the bend comes only from movement: flat whenever the page is still
     const kap = reduce ? 0 : smooth(60, 2400, vel) * 0.95 / Rcoil;
-    const p = smooth(vh * 0.04, travel, Sc);              // the rail's crossing
+    const pT = clamp((Sc - vh * 0.04) / (travel - vh * 0.04), 0, 1);
+    pS += (pT - pS) * (reduce ? 1 : 1 - Math.exp(-dt * 2.6));
+    const p = pS < 1e-4 ? 0 : pS > 0.9999 ? 1 : pS;   // the rail's crossing
 
     if (sr.bottom > 0) {
       const jo = 1 - smooth(0, vh * 0.55, Sc);            // the journey fades as it leaves
