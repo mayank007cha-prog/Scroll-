@@ -314,30 +314,37 @@
   }
   .cs-i:hover .cs-card { border-color: var(--line-2); }
 
-  /* ---- the opening: the lines meet in the middle, a seam of light, then the paper unwraps ---- */
-  .seam {
-    position: absolute; left: 0; top: 50%; width: 100%; height: 2px; margin-top: -1px; border-radius: 2px; pointer-events: none;
-    background: var(--paper); opacity: 0; transform: scaleX(0); visibility: hidden;
-    box-shadow: 0 0 16px 1px rgba(255,255,255,.5), 0 0 70px 10px rgba(255,255,255,.12);
-  }
+  /* ---- the opening: the lines swirl into a ring, then the dark tears open onto paper ---- */
   .lit {
     position: absolute; inset: 0; visibility: hidden; color: var(--paper-ink); overflow: hidden;
-    background: radial-gradient(75% 65% at 50% 42%, #f1f1ee 0%, var(--paper) 55%, #dcdcd8 100%);
-    clip-path: inset(50% 50% 50% 50%);
+    background: radial-gradient(62% 58% at 50% 46%, #f3f3f0 0%, var(--paper) 100%), var(--paper);
+    clip-path: polygon(50% 50%, 50% 50%, 50% 50%);
   }
+  .tear { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+  /* the statement sits in the same frame as everything above */
   .lit-t {
-    position: absolute; left: 50%; top: 50%; width: calc(1000 * var(--u)); margin: 0; text-align: center; font-weight: var(--wt-regular);
-    translate: -50% -50%; will-change: transform, opacity;
+    position: absolute; left: calc(50% + var(--frame-x)); top: 50%; width: calc(var(--frame-w) - 2 * var(--frame-pad)); margin: 0;
+    font-weight: var(--wt-regular); translate: -50% -50%; will-change: transform; text-wrap: pretty;
   }
   .lit-t em { font-style: italic; font-weight: var(--wt-light); letter-spacing: -.02em; }
-  .lit-t .w { opacity: .14; }
-  /* interaction concepts: three phone-sized screens, waiting for their videos */
-  .phones { position: absolute; left: 50%; top: 50%; display: flex; gap: var(--ph-gap); translate: -50% -50%; --ph-gap: clamp(16px, 4.5vw, 80px); }
+  .lit-t .w { color: #bebeba; }
+
+  /* ---- interaction concepts: one screen and a short note at a time, on the same paper ---- */
+  .ideas { position: relative; background: var(--paper); color: var(--paper-ink); padding: var(--sp-5) 0 var(--sp-6); overflow: hidden; overflow: clip; }
+  .ideas-in { position: relative; left: var(--frame-x); width: calc(var(--frame-w) - 2 * var(--frame-pad)); margin: 0 auto; }
+  .idea { display: grid; grid-template-columns: 46% minmax(0, 1fr); column-gap: 8%; align-items: center; }
+  .idea + .idea { margin-top: var(--sp-6); }
+  .idea:nth-child(even) { grid-template-columns: minmax(0, 1fr) 46%; }
+  .idea:nth-child(even) .idea-ph { order: 2; }
+  .idea-ph, .idea-tx > * { opacity: 0; will-change: transform, opacity; }
+  .idea-n { margin: 0 0 var(--sp-2); color: rgba(12,12,12,.42); font-variant-numeric: tabular-nums; }
+  .idea-h { margin: 0; font-weight: var(--wt-regular); }
+  .idea-d { margin: var(--sp-2) 0 0; color: rgba(12,12,12,.58); text-wrap: pretty; }
   .phone {
-    position: relative; width: min(calc(66vh * 9 / 19.5), calc((100vw - 2 * var(--edge) - 2 * var(--ph-gap)) / 3)); aspect-ratio: 9 / 19.5;
+    position: relative; display: block; width: 100%; aspect-ratio: 9 / 19.5;
     border-radius: calc(var(--r-2) * 2); background: linear-gradient(155deg, #1d1d1d 0%, #0e0e0e 55%, #070707 100%);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 2px 0 rgba(255,255,255,.4), 0 60px 90px -50px rgba(0,0,0,.55), 0 20px 40px -30px rgba(0,0,0,.35);
-    opacity: 0; will-change: transform, opacity; transition: translate var(--dur-2) var(--ease-out);
+    transition: translate var(--dur-2) var(--ease-out);
   }
   .phone::before {                                            /* the camera island */
     content: ""; position: absolute; left: 50%; top: 3.2%; width: 30%; height: 3.4%; translate: -50% 0; border-radius: var(--r-round);
@@ -347,7 +354,7 @@
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: linear-gradient(125deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 38%);
   }
-  .phone:hover { translate: 0 -10px; }
+  .idea-ph:hover .phone { translate: 0 -10px; }
 
   /* ================================================================ CURSOR: a ring that grows on links and says View on the cases */
   .cursor { position: fixed; left: 0; top: 0; z-index: 70; width: 40px; height: 40px; margin: -20px 0 0 -20px; pointer-events: none; opacity: 0; transition: opacity var(--dur-1); mix-blend-mode: difference; }
@@ -394,8 +401,10 @@
     .next { position: relative; left: auto; top: auto; margin: var(--sp-6) 0 0 34%; }
 
     .cs-i { width: 72vw; }
-    .lit-t { width: 84vw; }
     .phone { border-radius: 18px; }
+    .idea, .idea:nth-child(even) { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-3); }
+    .idea-ph { width: 62%; }
+    .idea:nth-child(even) .idea-ph { order: 0; margin-left: auto; }
     .cs-card { margin-bottom: var(--sp-3); }
     .menu { gap: 1.8em; }
   }
@@ -555,11 +564,27 @@
           </div>
         </section>
 
-        <div class="seam" aria-hidden="true"></div>
         <div class="lit" id="lit">
-          <p class="lit-t t-1" id="lit-t">My mind never really <em>switches off.</em> It keeps finding problems and small things that could work better, because that is what excites me.</p>
-          <div class="phones" aria-hidden="true"><span class="phone"></span><span class="phone"></span><span class="phone"></span></div>
+          <p class="lit-t t-1" id="lit-t">My mind never <em>switches off.</em> It keeps finding problems to solve and things to improve. I love that.</p>
         </div>
+        <canvas class="tear" aria-hidden="true"></canvas>
+      </div>
+    </section>
+
+    <section class="ideas" id="ideas" aria-label="Interaction concepts">
+      <div class="ideas-in">
+        <article class="idea">
+          <div class="idea-ph"><span class="phone" aria-hidden="true"></span></div>
+          <div class="idea-tx"><p class="idea-n t-3">01</p><h3 class="idea-h t-2">Interaction concept</h3><p class="idea-d t-3">A short note on the idea: the problem it solves and how it feels to use.</p></div>
+        </article>
+        <article class="idea">
+          <div class="idea-ph"><span class="phone" aria-hidden="true"></span></div>
+          <div class="idea-tx"><p class="idea-n t-3">02</p><h3 class="idea-h t-2">Interaction concept</h3><p class="idea-d t-3">What sparked it, what it changes for people, and the one detail that makes it work.</p></div>
+        </article>
+        <article class="idea">
+          <div class="idea-ph"><span class="phone" aria-hidden="true"></span></div>
+          <div class="idea-tx"><p class="idea-n t-3">03</p><h3 class="idea-h t-2">Interaction concept</h3><p class="idea-d t-3">The moment it improves, the motion behind it, and why it feels natural in the hand.</p></div>
+        </article>
       </div>
     </section>
   </main>
@@ -585,8 +610,9 @@
   const zones = [...section.querySelectorAll('.rail')];
   const cs = document.getElementById('work'), csIn = document.getElementById('cs-in');
   const caseEls = [...csIn.children];
-  const seam = section.querySelector('.seam'), lit = document.getElementById('lit'), litT = document.getElementById('lit-t');
-  const phones = [...lit.querySelectorAll('.phone')];
+  const lit = document.getElementById('lit'), litT = document.getElementById('lit-t');
+  const tearC = section.querySelector('.tear'), tc = tearC.getContext('2d');
+  const ideaEls = [...document.querySelectorAll('.idea')].map(el => ({ el, ph: el.querySelector('.idea-ph'), tx: el.querySelector('.idea-tx'), parts: [...el.querySelector('.idea-tx').children] }));
   // the statement fills in word by word as you scroll
   const words = [];
   (function wrap(node) {
@@ -609,14 +635,17 @@
        2. the whole roller turns a quarter and rushes toward you; the line
           rails swing from the sides to the top and bottom
        3. the problem statements roll past sideways on the turned roller
-       4. the rails close in on the middle, a seam of light, and the paper
-          unwraps from the centre with a statement that fills in word by word
-       5. three phone screens rise onto the paper */
+       4. the rails close in and swirl into a ring; the dark tears open from
+          the centre, its edges curling back onto a paper with a statement
+          that darkens word by word
+       then the page scrolls on to the interaction concepts on that paper */
   let vw = innerWidth, vh = innerHeight, W = 1, H = 1;
   let meas = [], colTop = 0, yf = 0, Smax = 1, Rcoil = 400, P = 1100;
   let zoneV = [], zoneH = [], gap0 = 50, h0 = 800;
   let T = 900, Rc = 600, pitch = 600, Cx = 1, cm = [], aboutS = 0;
-  let hThick = 120, hMg = 20, S3 = 1, S4 = 1, A4 = 1, B4 = 1, C4 = 1, D4 = 1, total = 1;
+  let hThick = 120, hMg = 20, S3 = 1, S4 = 1, A4 = 1, B4 = 1, C4 = 1, total = 1;
+  let ringR = 300, ringL = 120, holeMax = 1200, curlMax = 60, hdrC = null;
+  const inPoly = (x, y, P) => { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], c = P[j]; if ((a[1] > y) !== (c[1] > y) && x < (c[0] - a[0]) * (y - a[1]) / (c[1] - a[1]) + a[0]) o = !o; } return o; };
   const XS = 1.4;                                          // scroll px per px of sideways travel
 
   function layout() {
@@ -660,8 +689,12 @@
     Cx = (cm.length - 1) * pitch;
     T = vh * 1.1;
     S3 = Smax + T + Cx * XS; S4 = S3 + vh * 0.25;
-    A4 = vh * 0.8; B4 = vh * 1.0; C4 = vh * 1.1; D4 = vh * 1.4;
-    total = S4 + A4 + B4 + C4 + D4 + vh * 0.3;
+    A4 = vh * 1.0; B4 = vh * 1.3; C4 = vh * 1.1;
+    total = S4 + A4 + B4 + C4 + vh * 0.35;
+    ringR = Math.min(vw, vh) * 0.36; ringL = Math.min(hThick, ringR * 0.42);
+    holeMax = Math.hypot(vw, vh) / 2 / 0.68 + 60; curlMax = Math.min(vw, vh) * 0.065;
+    if (tearC.width !== W || tearC.height !== H) { tearC.width = W; tearC.height = H; }
+    hdrC = null;
     section.style.height = (vh + total) + 'px';
   }
 
@@ -670,11 +703,13 @@
   sides.forEach(r => { r.target = r.f; });
   let phase = 0, curTh = 0, curZm = 1;
 
-  function drawRails(time, dt, kap, S, e, th, zm, vis, conv) {
+  function drawRails(time, dt, kap, S, e, th, zm, vis, conv, rg) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const c = Math.cos(th) * zm * dpr, s = Math.sin(th) * zm * dpr;
-    ctx.setTransform(c, s, -s, c, vw * 0.5 * dpr, vh * 0.5 * dpr);   // draw in a centred, turnable frame
+    const cth = Math.cos(th) * zm, sth = Math.sin(th) * zm, c = cth * dpr, s = sth * dpr;
+    const ring = !!rg && rg.m > 0.0005, m = ring ? rg.m : 0;     // m: how far the two bands have bent into one ring
+    if (ring) ctx.setTransform(dpr, 0, 0, dpr, vw * 0.5 * dpr, vh * 0.5 * dpr);   // points are placed on screen by hand
+    else ctx.setTransform(c, s, -s, c, vw * 0.5 * dpr, vh * 0.5 * dpr);   // draw in a centred, turnable frame
     const lim = Math.max(vw, vh) * 0.8 / zm;
     const ft = mix(0.42, 0.2, e), fb = mix(0.12, 0.2, e);
     const lw0 = Math.max(1.1, h0 * 0.002);
@@ -699,10 +734,10 @@
 
       for (let j = j0; j <= j1; j++) {
         const u = j * gap0 + off;                              // position along the strip, from the centre
-        let y, sc = 1, cz = 1;
+        let y, sc = 1, cz = 1, ph = 0;
         if (kap > 1e-7) {
-          const ph = u * kap; cz = Math.cos(ph);
-          if (cz < 0.04 || Math.abs(ph) > Math.PI / 2) continue;
+          ph = u * kap; cz = Math.cos(ph);
+          if (cz < 0.04 * (1 - m) || Math.abs(ph) > Math.PI / 2) continue;
           const zz = (cz - 1) / kap; sc = P / (P - zz);
           y = (Math.sin(ph) / kap) * sc;
         } else y = u;
@@ -711,11 +746,40 @@
         const fadeTop = smooth(top - h * 0.02, top + h * ft, y), fadeBot = smooth(bot + h * 0.02, bot - h * fb, y);
         const patch = Math.exp(-Math.pow((y - py) / (h * 0.12), 2));
         const near = r.hv * Math.exp(-Math.pow((y - r.my) / (h0 * 0.2), 2));
-        const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * fadeTop * fadeBot * Math.pow(cz, 1.4) * vis;
+        const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * mix(fadeTop * fadeBot, 1, m) * mix(Math.pow(cz, 1.4), 1, m) * vis;
         if (al <= 0.01) continue;
         const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(0, top, y);
         const xo = (outer + ins) * sc, xi = inner * sc;
         const yi = y, yo = y * 1.16;                           // outward fan
+        const amp = Math.min(h0 * 0.03, Math.abs(inner - outer) * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
+        if (ring) {
+          // the same stroke on the band and on the ring, mixed: each band bends round into half of one circle
+          const sg = si ? -1 : 1, Ro = rg.R + rg.L + rg.push, Ri = rg.R + rg.push;
+          const cp = Math.cos(rg.psi), sp = Math.sin(rg.psi), sph = Math.sin(ph), cph = Math.cos(ph);
+          const pt = (t, wv) => {
+            const fxx = xo + (xi - xo) * t, fyy = yo + (yi - yo) * t + wv;
+            const ax = cth * fxx - sth * fyy, ay = sth * fxx + cth * fyy;
+            const rad = Ro + (Ri - Ro) * t, bx = rad * sph + cph * wv, by = sg * (rad * cph - sph * wv);
+            const qx = bx * cp - by * sp, qy = bx * sp + by * cp;
+            return [ax + (qx - ax) * m, ay + (qy - ay) * m];
+          };
+          const p0 = pt(0, 0), p1 = pt(1, 0);
+          const gr = ctx.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
+          gr.addColorStop(0, `rgba(255,255,255,${al * 0.12})`);
+          gr.addColorStop(0.45, `rgba(255,255,255,${al * 0.7})`);
+          gr.addColorStop(1, `rgba(255,255,255,${al})`);
+          ctx.strokeStyle = gr;
+          ctx.lineWidth = lw0 * (1 + patch * 0.3) * mix(sc, 1, m);
+          ctx.beginPath();
+          for (let k = 0; k <= segs; k++) {
+            const t = k / segs;
+            const wv = amp * Math.sin(Math.PI * t) * (0.75 * Math.sin(time * 0.0011 + j * 0.45) + 0.25 * Math.sin(t * Math.PI * 2 - time * 0.002 + j));
+            const q = pt(t, wv);
+            k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+          }
+          ctx.stroke();
+          continue;
+        }
         const g = ctx.createLinearGradient(xo, yo, xi, yi);
         g.addColorStop(0, `rgba(255,255,255,${al * 0.12})`);
         g.addColorStop(0.45, `rgba(255,255,255,${al * 0.7})`);
@@ -723,7 +787,6 @@
         ctx.strokeStyle = g;
         ctx.lineWidth = lw0 * (1 + patch * 0.3) * sc;
         ctx.beginPath();
-        const amp = Math.min(h0 * 0.03, Math.abs(inner - outer) * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
         for (let k = 0; k <= segs; k++) {
           const t = k / segs;
           const wv = amp * Math.sin(Math.PI * t) * (0.75 * Math.sin(time * 0.0011 + j * 0.45) + 0.25 * Math.sin(t * Math.PI * 2 - time * 0.002 + j));
@@ -733,6 +796,87 @@
         ctx.stroke();
       }
     });
+  }
+
+  /* ------------------------------------------------------------ the tear
+     A jagged hole with a handful of corners. Along each edge the dark is torn
+     back: a ragged white fringe, a curl of paper rolled outward, and the soft
+     shadow that curl throws onto the paper below. */
+  const NV = 9, KJ = 12;
+  const hv = [...Array(NV)].map((_, i) => ({
+    a: (i + (hash(i * 7.1 + 2) - 0.5) * 0.5) / NV * Math.PI * 2 - Math.PI / 2,
+    f: 0.84 + hash(i * 3.3 + 1) * 0.26, cs: 0.045 + hash(i * 5.7 + 4) * 0.05,
+    pk: 0.7 + hash(i * 9.1 + 6) * 0.7, bow: (hash(i * 2.3 + 8) - 0.5) * 0.06,
+  }));
+  function holeAt(R) {
+    const V = hv.map(v => [Math.cos(v.a) * R * v.f, Math.sin(v.a) * R * v.f]);
+    const J = Math.min(R * 0.018, 6), pts = [], edges = [];
+    for (let i = 0; i < NV; i++) {
+      const A = V[i], B = V[(i + 1) % NV], dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy) || 1;
+      let nx = dy / len, ny = -dx / len;
+      if (nx * (A[0] + B[0]) + ny * (A[1] + B[1]) < 0) { nx = -nx; ny = -ny; }   // outward, away from the centre
+      const bow = hv[i].bow * R, ed = { A, B, nx, ny, bow, i, pts: [] };
+      for (let k = 0; k < KJ; k++) {
+        const t = k / KJ, o = bow * Math.sin(Math.PI * t) + (k ? (hash(i * 13.7 + k * 1.31 + 9) - 0.5) * 2 * J : 0);
+        const p = [A[0] + dx * t + nx * o, A[1] + dy * t + ny * o];
+        pts.push(p); ed.pts.push(p);
+      }
+      edges.push(ed);
+    }
+    return { pts, edges };
+  }
+  function drawTear(R) {
+    tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, W, H);
+    tc.setTransform(dpr, 0, 0, dpr, vw * 0.5 * dpr, vh * 0.5 * dpr);
+    const { pts, edges } = holeAt(R);
+    const F = Math.min(R * 0.035, 10) + 1, w0 = Math.min(1, R / 40), J = Math.min(R * 0.018, 6);
+    // the paper is shaded where a curl hangs over it
+    edges.forEach(ed => {
+      const w = Math.min(R * hv[ed.i].cs, curlMax) * w0; if (w < 0.5) return;
+      const mx0 = (ed.A[0] + ed.B[0]) / 2, my0 = (ed.A[1] + ed.B[1]) / 2;
+      const g = tc.createLinearGradient(mx0, my0, mx0 - ed.nx * w, my0 - ed.ny * w);
+      g.addColorStop(0, 'rgba(0,0,0,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      tc.fillStyle = g; tc.beginPath();
+      for (let k = 0; k <= 16; k++) {
+        const t = 0.04 + 0.92 * k / 16, o = ed.bow * Math.sin(Math.PI * t);
+        const x = ed.A[0] + (ed.B[0] - ed.A[0]) * t + ed.nx * o, y = ed.A[1] + (ed.B[1] - ed.A[1]) * t + ed.ny * o;
+        k ? tc.lineTo(x, y) : tc.moveTo(x, y);
+      }
+      for (let k = 16; k >= 0; k--) {
+        const t = 0.04 + 0.92 * k / 16, o = ed.bow * Math.sin(Math.PI * t) - w * 1.0 * Math.pow(Math.sin(Math.PI * k / 16), 0.6);
+        tc.lineTo(ed.A[0] + (ed.B[0] - ed.A[0]) * t + ed.nx * o, ed.A[1] + (ed.B[1] - ed.A[1]) * t + ed.ny * o);
+      }
+      tc.fill();
+    });
+    // a ragged fringe of torn fibres all the way round
+    tc.beginPath();
+    edges.forEach(ed => ed.pts.forEach((p, k) => {
+      const q = ed.pts[k + 1] || edges[(ed.i + 1) % NV].pts[0];
+      const f1 = F * (0.25 + 0.75 * Math.pow(hash(ed.i * 17.3 + k * 2.7 + 3), 2)), f2 = F * (0.2 + 1.1 * Math.pow(hash(ed.i * 11.9 + k * 3.1 + 5), 3));
+      const x1 = p[0] + ed.nx * f1, y1 = p[1] + ed.ny * f1, x2 = (p[0] + q[0]) / 2 + ed.nx * f2, y2 = (p[1] + q[1]) / 2 + ed.ny * f2;
+      (ed.i || k) ? tc.lineTo(x1, y1) : tc.moveTo(x1, y1); tc.lineTo(x2, y2);
+    }));
+    tc.closePath();
+    pts.forEach((p, k) => k ? tc.lineTo(p[0], p[1]) : tc.moveTo(p[0], p[1]));
+    tc.closePath();
+    tc.fillStyle = '#e4e4e0'; tc.fill('evenodd');
+    // the curls: the torn dark rolled back, its pale underside catching the light; each is rooted just inside the ragged edge
+    edges.forEach(ed => {
+      const v = hv[ed.i], w = Math.min(R * v.cs, curlMax) * w0; if (w < 0.6) return;
+      const base = k => { const t = 0.07 + 0.86 * k / 18, o = ed.bow * Math.sin(Math.PI * t) - J; return [ed.A[0] + (ed.B[0] - ed.A[0]) * t + ed.nx * o, ed.A[1] + (ed.B[1] - ed.A[1]) * t + ed.ny * o]; };
+      const prof = k => Math.pow(Math.sin(Math.PI * Math.pow(k / 18, v.pk)), 0.38);
+      const m0 = base(9), g = tc.createLinearGradient(m0[0], m0[1], m0[0] + ed.nx * w, m0[1] + ed.ny * w);
+      g.addColorStop(0, '#9b9b97'); g.addColorStop(0.14, '#e9e9e6'); g.addColorStop(0.38, '#fcfcfa');
+      g.addColorStop(0.68, '#d9d9d5'); g.addColorStop(0.9, '#a9a9a5'); g.addColorStop(1, '#7d7d79');
+      tc.fillStyle = g; tc.beginPath();
+      for (let k = 0; k <= 18; k++) { const b0 = base(k); k ? tc.lineTo(b0[0], b0[1]) : tc.moveTo(b0[0], b0[1]); }
+      for (let k = 18; k >= 0; k--) { const b0 = base(k), d = w * prof(k); tc.lineTo(b0[0] + ed.nx * d, b0[1] + ed.ny * d); }
+      tc.closePath(); tc.fill();
+      tc.strokeStyle = 'rgba(0,0,0,0.18)'; tc.lineWidth = 1; tc.beginPath();
+      for (let k = 0; k <= 18; k++) { const b0 = base(k), d = w * prof(k); k ? tc.lineTo(b0[0] + ed.nx * d, b0[1] + ed.ny * d) : tc.moveTo(b0[0] + ed.nx * d, b0[1] + ed.ny * d); }
+      tc.stroke();
+    });
+    return pts;
   }
 
   addEventListener('pointermove', e => {
@@ -817,6 +961,29 @@
 
   /* ---------------------------------------------------------------- loop */
   let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0; let lastBg = 11, lastAct = 1;
+  function setBg(v) {            // the page's own colour follows the scene, and is paper once the tear has opened
+    if (v === lastBg) return; lastBg = v;
+    document.body.style.backgroundColor = v < 0 ? 'var(--paper)' : `rgb(${v},${v},${v})`;
+  }
+  function setLight(on) { if (on !== header.classList.contains('is-light')) header.classList.toggle('is-light', on); }
+  // the concepts come in one after another as they scroll up into view
+  function ideasFollow() {
+    for (const d of ideaEls) {
+      const r = d.el.getBoundingClientRect();
+      if (r.top > vh + 40 || r.bottom < -40) continue;
+      if (reduce) { d.ph.style.opacity = '1'; d.parts.forEach(p => { p.style.opacity = '1'; }); continue; }
+      const p = clamp((vh - r.top) / (vh * 0.65), 0, 1), ep = 1 - Math.pow(1 - p, 3);
+      const drift = (r.top + r.height / 2 - vh / 2) * -0.05;
+      d.ph.style.opacity = smooth(0, 0.3, p).toFixed(3);
+      d.ph.style.transform = `translate3d(0,${((1 - ep) * vh * 0.22 + drift).toFixed(1)}px,0) scale(${(0.94 + 0.06 * ep).toFixed(4)})`;
+      const rt = d.tx.getBoundingClientRect();
+      d.parts.forEach((el, k) => {
+        const q = clamp((vh - rt.top - k * vh * 0.04) / (vh * 0.35), 0, 1), eq = 1 - Math.pow(1 - q, 3);
+        el.style.opacity = eq.toFixed(3);
+        el.style.transform = `translate3d(0,${((1 - eq) * 32).toFixed(1)}px,0)`;
+      });
+    }
+  }
   function frame(now) {
     const dt = Math.min(64, now - last) / 1000; last = now;
     const time = now - t0;
@@ -839,9 +1006,9 @@
     const zm = 1 + 0.32 * Math.sin(Math.PI * e);
     // act 3: sideways
     const Sx = clamp((Ss - Smax - T) / XS, 0, Cx);
-    // act 4: close in (a), unwrap (b), fill the words (c); act 5: phones (d)
+    // act 4: close in and swirl into a ring (a), tear open (b), darken the words (cF)
     const a = clamp((Ss - S4) / A4, 0, 1), b = clamp((Ss - S4 - A4) / B4, 0, 1);
-    const cF = clamp((Ss - S4 - A4 - B4) / C4, 0, 1), dP = clamp((Ss - S4 - A4 - B4 - C4) / D4, 0, 1);
+    const cF = clamp((Ss - S4 - A4 - B4 * 0.8) / C4, 0, 1);
 
     if (sr.bottom > 0) {
       if (t < 0.999) {
@@ -873,51 +1040,46 @@
       phase += dt * (reduce ? 0.012 : 0.05);
       curTh = th; curZm = zm;
       const kapR = mix(kap, boost / Rc, e);
-      const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx + Math.max(0, Ss - S3) * 0.5;   // the lines keep streaming as they close in
-      // the two bands slide to the middle and nearly touch; then ride the edges of the opening out of view
+      // the lines keep streaming as they close in, then ease to a stop as the ring forms
+      const Ls = A4 * 0.5, xs = clamp((Ss - S4) / Ls, 0, 1);
+      const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx + 0.5 * (clamp(Ss - S3, 0, S4 - S3) + Ls * (xs - xs * xs / 2));
+      // the two bands slide in to the ring's radius, then bend round into one circle that slowly turns
       const cOuter = vh / 2 - hMg - hThick / 2;
-      let cT = mix(cOuter, hThick / 2 + 5, eio(a));
-      const halfH = b > 0 ? Math.max(1, vh / 2 * eio(b)) : 0;
-      if (b > 0) cT = Math.max(cT, halfH + hThick / 2 + 6);
-      const visR = 1 - smooth(0.5, 0.92, b);
-      if (visR > 0.001) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, visR, (cOuter - cT) * e);
+      const cT = mix(cOuter, ringR + ringL / 2, eio(clamp(a / 0.5, 0, 1)));
+      const mR = eio(smooth(0.3, 1, a));
+      const R = b > 0 ? holeMax * Math.pow(b, 1.6) : 0;             // the tear: slow to start, then it rips
+      const push = Math.max(0, R * 1.05 + curlMax * 0.6 - ringR);
+      const visR = 1 - smooth(0.3, 0.75, b);
+      if (visR > 0.001) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, visR, (cOuter - cT) * e,
+        { m: mR, R: ringR, L: ringL, push, psi: Math.max(0, Ss - S4) / vh * 0.5 });
       else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
 
-      // where the bright ends meet, a seam of light draws out from the centre
-      const so = smooth(0.45, 0.7, a) * (1 - smooth(0.02, 0.25, b));
-      if (so > 0.001) {
-        seam.style.visibility = 'visible'; seam.style.opacity = so.toFixed(3);
-        seam.style.transform = `scaleX(${(0.72 * smooth(0.5, 1, a) + 0.28 * smooth(0, 0.4, b)).toFixed(4)})`;
-      } else if (seam.style.visibility !== 'hidden') { seam.style.visibility = 'hidden'; seam.style.opacity = '0'; }
-
-      // the paper unwraps from the seam
+      // the paper underneath, seen through the tear
+      if (!hdrC) hdrC = [header.offsetLeft - vw / 2, header.offsetTop + header.offsetHeight / 2 - vh / 2];   // its left is its centre: it is shifted back by half its width
+      let onPaper = b >= 1;
+      if (b > 0 && b < 1) {
+        lit.style.visibility = 'visible'; tearC.style.visibility = 'visible';
+        const pts = drawTear(R);
+        onPaper = inPoly(hdrC[0], hdrC[1], pts);
+        lit.style.clipPath = `polygon(${pts.map(p => `${(p[0] + vw / 2).toFixed(1)}px ${(p[1] + vh / 2).toFixed(1)}px`).join(',')})`;
+      } else if (b >= 1) {
+        if (lit.style.clipPath !== 'none') { lit.style.visibility = 'visible'; lit.style.clipPath = 'none'; tearC.style.visibility = 'hidden'; tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, W, H); }
+      } else if (lit.style.visibility !== 'hidden') { lit.style.visibility = 'hidden'; lit.style.clipPath = ''; tearC.style.visibility = 'hidden'; tc.setTransform(1, 0, 0, 1, 0, 0); tc.clearRect(0, 0, W, H); }
       if (b > 0) {
-        lit.style.visibility = 'visible';
-        const Wd = vw * (0.72 + 0.28 * smooth(0, 0.45, b)), ix = (vw - Wd) / 2, iy = Math.max(0, vh / 2 - halfH);
-        const rr = Math.min(halfH, 36) * (1 - smooth(0.55, 1, b));
-        lit.style.clipPath = b >= 1 ? 'none' : `inset(${iy.toFixed(1)}px ${ix.toFixed(1)}px ${iy.toFixed(1)}px ${ix.toFixed(1)}px round ${rr.toFixed(1)}px)`;
-        const tIn = smooth(0.5, 0.95, b), tOut = smooth(0, 0.45, dP);
-        litT.style.opacity = (tIn * (1 - tOut)).toFixed(3);
-        litT.style.transform = `translate3d(0,${((1 - tIn) * 40 - tOut * vh * 0.22).toFixed(1)}px,0)`;
+        const tIn = smooth(0.3, 0.85, b);
+        litT.style.transform = `translate3d(0,${((1 - tIn) * 28).toFixed(1)}px,0) scale(${(1.04 - 0.04 * tIn).toFixed(4)})`;
         const n = words.length, kW = 2.5;
         words.forEach((w, i) => {
           const v = Math.round(clamp((cF * (n + kW) - i) / kW, 0, 1) * 100) / 100;
-          if (v !== w.v) { w.v = v; w.el.style.opacity = (0.14 + 0.86 * v).toFixed(2); }
+          if (v !== w.v) { w.v = v; const c = Math.round(190 - 178 * v); w.el.style.color = `rgb(${c},${c},${Math.round(186 - 174 * v)})`; }
         });
-        phones.forEach((p, i) => {
-          const q = smooth(0, 1, (dP - 0.12 - i * 0.12) / 0.6);   // each screen rises from below the fold, one after another
-          p.style.opacity = q > 0.001 ? '1' : '0';
-          p.style.transform = `translate3d(0,${((1 - q) * vh * 0.95).toFixed(1)}px,0) scale(${(0.96 + 0.04 * q).toFixed(4)})`;
-        });
-      } else if (lit.style.visibility !== 'hidden') { lit.style.visibility = 'hidden'; lit.style.clipPath = ''; }
-      const light = b > 0.78;
-      if (light !== header.classList.contains('is-light')) header.classList.toggle('is-light', light);
+      }
+      setLight(onPaper);
       pin.classList.toggle('is-bare', a > 0.6);
 
       // the statements come in from deep behind the screen, then roll sideways
       const ci = smooth(0.42, 0.88, t);
-      const bgv = Math.round(11 + 12 * smooth(0.3, 0.9, t));
-      if (bgv !== lastBg) { document.body.style.backgroundColor = `rgb(${bgv},${bgv},${bgv})`; lastBg = bgv; }
+      setBg(b >= 1 ? -1 : Math.round(11 + 12 * smooth(0.3, 0.9, t)));
       const csOut = 1 - smooth(0, 0.55, a);
       if (ci * csOut > 0.001) {
         cs.style.visibility = 'visible'; cs.style.opacity = (ci * csOut).toFixed(3);
@@ -934,6 +1096,9 @@
         }
       } else { cs.style.visibility = 'hidden'; cs.style.opacity = '0'; }
     }
+
+    else { setBg(-1); setLight(true); }       // scrolled past the pinned part: on the paper
+    ideasFollow();
 
     if (!reduce) {
       rx += (ttx - rx) * 0.08; ry += (tty - ry) * 0.08;
