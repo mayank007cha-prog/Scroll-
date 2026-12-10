@@ -166,7 +166,7 @@
   .ln > span { display: inline-block; vertical-align: top; transform: translate3d(0, 115%, 0); transition: transform 1.25s var(--ease-out) var(--d, 0s); }
   .is-ready .ln > span { transform: none; }
 
-  /* ---- hero: the headline with a dot and four dots on its left edge ---- */
+  /* ---- hero: the headline with a dot and three dots on its left edge ---- */
   .headline { position: absolute; top: calc(170 * var(--u)); left: calc(19 * var(--u)); width: 14.5em; height: 2.6em; font-weight: var(--wt-regular); }
   .headline .ln { position: absolute; right: 0; top: 0; white-space: nowrap; }
   .headline .ln--2 { top: 1.24em; }
@@ -190,10 +190,10 @@
   .dots { position: absolute; left: 0; top: 1.669em; display: flex; gap: .143em; }
   .dots i { display: block; width: .32em; height: .32em; border-radius: 50%; background: var(--ink-1); transform: scale(0); transition: transform .8s var(--ease-spring); }
   .dots i:nth-child(1) { transition-delay: 1.05s; } .dots i:nth-child(2) { transition-delay: 1.12s; }
-  .dots i:nth-child(3) { transition-delay: 1.19s; } .dots i:nth-child(4) { transition-delay: 1.26s; }
+  .dots i:nth-child(3) { transition-delay: 1.19s; }
   .is-ready .dots i { transform: scale(1); animation: wave 1.6s ease-in-out infinite; }
   .is-ready .dots i:nth-child(1) { animation-delay: 2.2s; } .is-ready .dots i:nth-child(2) { animation-delay: 2.32s; }
-  .is-ready .dots i:nth-child(3) { animation-delay: 2.44s; } .is-ready .dots i:nth-child(4) { animation-delay: 2.56s; }
+  .is-ready .dots i:nth-child(3) { animation-delay: 2.44s; }
   @keyframes wave { 0%, 60%, 100% { translate: 0 0; opacity: 1; } 30% { translate: 0 -.28em; opacity: .45; } }
 
   /* the photo sticker, with a soft light behind it */
@@ -384,7 +384,7 @@
               <span class="ln ri" style="--d:.15s" aria-hidden="true"><span>from making things move</span></span>
               <span class="ln ln--2 ri" style="--d:.33s" aria-hidden="true"><span>to making things <strong class="work">Work</strong></span></span>
               <span class="dot ri" aria-hidden="true"><i></i></span>
-              <span class="dots ri" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="dots ri" aria-hidden="true"><i></i><i></i><i></i></span>
             </h1>
             <figure class="badge glow ri" id="badge">
               <div class="badge__in">
