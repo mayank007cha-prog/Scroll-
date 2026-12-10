@@ -27,6 +27,8 @@
     --line-2: rgba(255,255,255,.32);
     --surface: rgba(255,255,255,.028);
     --light: rgba(255,255,255,.07);
+    --paper: #e7e7e4;                    /* the whitish grey the lines open onto */
+    --paper-ink: #0c0c0c;
 
     /* unit: the desktop board is 1320 wide and 1120 tall, scaled to fit the screen */
     --u: clamp(0.5px, min(1px, calc((100vw - 48px) / 1320), calc(100vh / 1120)), 1px);
@@ -120,8 +122,15 @@
     border: 1px solid rgba(255,255,255,.08);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px -22px rgba(0,0,0,.6);
     -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%);
-    transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out);
+    color: var(--ink-1);
+    transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out), color var(--dur-2), background-color var(--dur-2), border-color var(--dur-2), box-shadow var(--dur-2);
   }
+  .chrome--top.is-light {
+    color: var(--paper-ink); background: linear-gradient(180deg, rgba(0,0,0,.035), rgba(0,0,0,.012));
+    border-color: rgba(0,0,0,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 18px 40px -24px rgba(0,0,0,.25);
+  }
+  .chrome--top.is-light .menu a { color: rgba(12,12,12,.5); }
+  .chrome--top.is-light .menu a:hover, .chrome--top.is-light .menu a.is-on { color: var(--paper-ink); }
   /* hidden while scrolling down, back on the way up */
   .chrome--top.is-hidden { translate: -50% calc(-100% - var(--edge) - 12px); opacity: 0; }
   .mag { display: inline-flex; align-items: center; transition: translate var(--dur-2) var(--ease-out); }
@@ -130,7 +139,7 @@
   .menu a { position: relative; color: var(--ink-2); transition: color var(--dur-1); }
   .menu a::before {
     content: ""; position: absolute; left: -.9em; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
-    background: var(--ink-1); transform: scale(0); transition: transform var(--dur-2) var(--ease-spring);
+    background: currentColor; transform: scale(0); transition: transform var(--dur-2) var(--ease-spring);
   }
   .menu a:hover, .menu a.is-on { color: var(--ink-1); }
   .menu a.is-on::before { transform: scale(1); }
@@ -150,6 +159,7 @@
     mask-image: linear-gradient(to bottom, transparent calc(var(--veil) + 4px), #000 calc(var(--veil) + 60px), #000 calc(100% - 40px), transparent);
   }
   .pin.is-open { --veil: 0px; }
+  .pin.is-bare { -webkit-mask-image: none; mask-image: none; }
   .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.8s ease .1s; }
   .is-ready .fx { opacity: 1; }
   .stage { position: relative; width: calc(1320 * var(--u)); height: calc(1095 * var(--u)); margin: 0 auto; }
@@ -304,8 +314,43 @@
   }
   .cs-i:hover .cs-card { border-color: var(--line-2); }
 
+  /* ---- the opening: the lines meet in the middle, a seam of light, then the paper unwraps ---- */
+  .seam {
+    position: absolute; left: 0; top: 50%; width: 100%; height: 2px; margin-top: -1px; border-radius: 2px; pointer-events: none;
+    background: var(--paper); opacity: 0; transform: scaleX(0); visibility: hidden;
+    box-shadow: 0 0 16px 1px rgba(255,255,255,.5), 0 0 70px 10px rgba(255,255,255,.12);
+  }
+  .lit {
+    position: absolute; inset: 0; visibility: hidden; color: var(--paper-ink); overflow: hidden;
+    background: radial-gradient(75% 65% at 50% 42%, #f1f1ee 0%, var(--paper) 55%, #dcdcd8 100%);
+    clip-path: inset(50% 50% 50% 50%);
+  }
+  .lit-t {
+    position: absolute; left: 50%; top: 50%; width: calc(1000 * var(--u)); margin: 0; text-align: center; font-weight: var(--wt-regular);
+    translate: -50% -50%; will-change: transform, opacity;
+  }
+  .lit-t em { font-style: italic; font-weight: var(--wt-light); letter-spacing: -.02em; }
+  .lit-t .w { opacity: .14; }
+  /* interaction concepts: three phone-sized screens, waiting for their videos */
+  .phones { position: absolute; left: 50%; top: 50%; display: flex; gap: var(--ph-gap); translate: -50% -50%; --ph-gap: clamp(16px, 4.5vw, 80px); }
+  .phone {
+    position: relative; width: min(calc(66vh * 9 / 19.5), calc((100vw - 2 * var(--edge) - 2 * var(--ph-gap)) / 3)); aspect-ratio: 9 / 19.5;
+    border-radius: calc(var(--r-2) * 2); background: linear-gradient(155deg, #1d1d1d 0%, #0e0e0e 55%, #070707 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 2px 0 rgba(255,255,255,.4), 0 60px 90px -50px rgba(0,0,0,.55), 0 20px 40px -30px rgba(0,0,0,.35);
+    opacity: 0; will-change: transform, opacity; transition: translate var(--dur-2) var(--ease-out);
+  }
+  .phone::before {                                            /* the camera island */
+    content: ""; position: absolute; left: 50%; top: 3.2%; width: 30%; height: 3.4%; translate: -50% 0; border-radius: var(--r-round);
+    background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  .phone::after {                                             /* a soft sheen across the glass */
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(125deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 38%);
+  }
+  .phone:hover { translate: 0 -10px; }
+
   /* ================================================================ CURSOR: a ring that grows on links and says View on the cases */
-  .cursor { position: fixed; left: 0; top: 0; z-index: 70; width: 40px; height: 40px; margin: -20px 0 0 -20px; pointer-events: none; opacity: 0; transition: opacity var(--dur-1); }
+  .cursor { position: fixed; left: 0; top: 0; z-index: 70; width: 40px; height: 40px; margin: -20px 0 0 -20px; pointer-events: none; opacity: 0; transition: opacity var(--dur-1); mix-blend-mode: difference; }
   .cursor i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); transition: transform .55s var(--ease-out), background-color .4s, border-color .4s; }
   .cursor b { position: absolute; inset: 0; display: grid; place-items: center; font-weight: var(--wt-bold); color: var(--bg); opacity: 0; transform: scale(.5); transition: opacity var(--dur-1), transform .55s var(--ease-out); }
   .cursor.is-on { opacity: 1; }
@@ -349,6 +394,8 @@
     .next { position: relative; left: auto; top: auto; margin: var(--sp-6) 0 0 34%; }
 
     .cs-i { width: 72vw; }
+    .lit-t { width: 84vw; }
+    .phone { border-radius: 18px; }
     .cs-card { margin-bottom: var(--sp-3); }
     .menu { gap: 1.8em; }
   }
@@ -507,6 +554,12 @@
             <a class="cs-i t-1" href="#desafe"><span class="cs-card" aria-hidden="true"></span><span class="cs-t">People who work alone had no quick way to call for <em>help.</em></span></a>
           </div>
         </section>
+
+        <div class="seam" aria-hidden="true"></div>
+        <div class="lit" id="lit">
+          <p class="lit-t t-1" id="lit-t">My mind never really <em>switches off.</em> It keeps finding problems and small things that could work better, because that is what excites me.</p>
+          <div class="phones" aria-hidden="true"><span class="phone"></span><span class="phone"></span><span class="phone"></span></div>
+        </div>
       </div>
     </section>
   </main>
@@ -520,6 +573,7 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const mix = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const eio = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   const section = document.getElementById('roll');
@@ -531,17 +585,38 @@
   const zones = [...section.querySelectorAll('.rail')];
   const cs = document.getElementById('work'), csIn = document.getElementById('cs-in');
   const caseEls = [...csIn.children];
+  const seam = section.querySelector('.seam'), lit = document.getElementById('lit'), litT = document.getElementById('lit-t');
+  const phones = [...lit.querySelectorAll('.phone')];
+  // the statement fills in word by word as you scroll
+  const words = [];
+  (function wrap(node) {
+    [...node.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const f = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(p => {
+          if (!p) return;
+          if (/^\s+$/.test(p)) { f.appendChild(document.createTextNode(p)); return; }
+          const w = document.createElement('span'); w.className = 'w'; w.textContent = p; words.push({ el: w, v: -1 }); f.appendChild(w);
+        });
+        n.replaceWith(f);
+      } else if (n.nodeType === 1) wrap(n);
+    });
+  })(litT);
 
   /* ------------------------------------------------------------ layout
      One pinned section, three acts driven by scroll:
        1. the column is laid out flat, then curls onto a cylinder as you read
        2. the whole roller turns a quarter and rushes toward you; the line
           rails swing from the sides to the top and bottom
-       3. the problem statements roll past sideways on the turned roller */
+       3. the problem statements roll past sideways on the turned roller
+       4. the rails close in on the middle, a seam of light, and the paper
+          unwraps from the centre with a statement that fills in word by word
+       5. three phone screens rise onto the paper */
   let vw = innerWidth, vh = innerHeight, W = 1, H = 1;
   let meas = [], colTop = 0, yf = 0, Smax = 1, Rcoil = 400, P = 1100;
   let zoneV = [], zoneH = [], gap0 = 50, h0 = 800;
   let T = 900, Rc = 600, pitch = 600, Cx = 1, cm = [], aboutS = 0;
+  let hThick = 120, hMg = 20, S3 = 1, S4 = 1, A4 = 1, B4 = 1, C4 = 1, D4 = 1, total = 1;
   const XS = 1.4;                                          // scroll px per px of sideways travel
 
   function layout() {
@@ -568,6 +643,7 @@
     zoneV = zones.map(z => { const r = z.getBoundingClientRect(); return { x0: r.left - pr.left - vw / 2, x1: r.right - pr.left - vw / 2, y0: r.top - pr.top - vh / 2, y1: r.bottom - pr.top - vh / 2 }; });
     h0 = zoneV[0].y1 - zoneV[0].y0; gap0 = h0 / 16.2;
     const thick = vw <= 720 ? vh * 0.085 : clamp(vh * 0.15, 70, 170), mg = vh * 0.03;
+    hThick = thick; hMg = mg;
     zoneH = [
       { x0: -vh / 2 + mg, x1: -vh / 2 + mg + thick, y0: -vw / 2, y1: vw / 2 },
       { x0: vh / 2 - mg - thick, x1: vh / 2 - mg, y0: -vw / 2, y1: vw / 2 },
@@ -583,7 +659,10 @@
     cm.forEach((m, i) => { m.x = i * pitch; });
     Cx = (cm.length - 1) * pitch;
     T = vh * 1.1;
-    section.style.height = (vh + Smax + T + Cx * XS + vh * 0.25) + 'px';
+    S3 = Smax + T + Cx * XS; S4 = S3 + vh * 0.25;
+    A4 = vh * 0.8; B4 = vh * 1.0; C4 = vh * 1.1; D4 = vh * 1.4;
+    total = S4 + A4 + B4 + C4 + D4 + vh * 0.3;
+    section.style.height = (vh + total) + 'px';
   }
 
   /* ------------------------------------------------------------ rails */
@@ -591,7 +670,7 @@
   sides.forEach(r => { r.target = r.f; });
   let phase = 0, curTh = 0, curZm = 1;
 
-  function drawRails(time, dt, kap, S, e, th, zm, vis) {
+  function drawRails(time, dt, kap, S, e, th, zm, vis, conv) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const c = Math.cos(th) * zm * dpr, s = Math.sin(th) * zm * dpr;
@@ -603,7 +682,8 @@
 
     sides.forEach((r, si) => {
       const zv = zoneV[si], zh = zoneH[si]; if (!zv) return;
-      const z = r.z = { x0: mix(zv.x0, zh.x0, e), x1: mix(zv.x1, zh.x1, e), y0: mix(zv.y0, zh.y0, e), y1: mix(zv.y1, zh.y1, e) };
+      const cv = si ? -conv : conv;                          // frame x runs bottom to top once turned
+      const z = r.z = { x0: mix(zv.x0, zh.x0 + cv, e), x1: mix(zv.x1, zh.x1 + cv, e), y0: mix(zv.y0, zh.y0, e), y1: mix(zv.y1, zh.y1, e) };
       const top = z.y0, bot = z.y1, h = bot - top;
       r.timer -= dt;
       if (r.timer <= 0) { r.target = mix(0.34, 0.18, e) + Math.random() * mix(0.56, 0.64, e); r.timer = 4 + Math.random() * 4; }
@@ -744,7 +824,7 @@
     if (pin.scrollTop || pin.scrollLeft) { pin.scrollTop = 0; pin.scrollLeft = 0; }   // the browser must never scroll the pinned frame itself
     headerFollow();
     const sr = section.getBoundingClientRect();
-    const S = clamp(-sr.top, 0, Smax + T + Cx * XS + vh * 0.25);
+    const S = clamp(-sr.top, 0, total);
     Ss += (S - Ss) * (reduce ? 1 : 1 - Math.exp(-dt * 9));
     const v = (Ss - lastS) / Math.max(dt, 0.001); lastS = Ss;
     velS += (Math.abs(v) - velS) * (1 - Math.exp(-dt * 6));
@@ -759,6 +839,9 @@
     const zm = 1 + 0.32 * Math.sin(Math.PI * e);
     // act 3: sideways
     const Sx = clamp((Ss - Smax - T) / XS, 0, Cx);
+    // act 4: close in (a), unwrap (b), fill the words (c); act 5: phones (d)
+    const a = clamp((Ss - S4) / A4, 0, 1), b = clamp((Ss - S4 - A4) / B4, 0, 1);
+    const cF = clamp((Ss - S4 - A4 - B4) / C4, 0, 1), dP = clamp((Ss - S4 - A4 - B4 - C4) / D4, 0, 1);
 
     if (sr.bottom > 0) {
       if (t < 0.999) {
@@ -781,7 +864,7 @@
         } else { stage.style.transform = ''; stage.style.opacity = ''; }
       } else stage.style.visibility = 'hidden';
 
-      const act = t > 0.45 ? 3 : Ss > aboutS - vh * 0.35 ? 2 : 1;
+      const act = a > 0.5 ? 4 : t > 0.45 ? 3 : Ss > aboutS - vh * 0.35 ? 2 : 1;
       if (act !== lastAct) {
         lastAct = act;
         menuLinks.forEach(a => a.classList.toggle('is-on', (a.dataset.go === 'about' && act === 2) || (a.dataset.go === 'work' && act === 3)));
@@ -790,16 +873,55 @@
       phase += dt * (reduce ? 0.012 : 0.05);
       curTh = th; curZm = zm;
       const kapR = mix(kap, boost / Rc, e);
-      const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx;
-      drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, 1);
+      const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx + Math.max(0, Ss - S3) * 0.5;   // the lines keep streaming as they close in
+      // the two bands slide to the middle and nearly touch; then ride the edges of the opening out of view
+      const cOuter = vh / 2 - hMg - hThick / 2;
+      let cT = mix(cOuter, hThick / 2 + 5, eio(a));
+      const halfH = b > 0 ? Math.max(1, vh / 2 * eio(b)) : 0;
+      if (b > 0) cT = Math.max(cT, halfH + hThick / 2 + 6);
+      const visR = 1 - smooth(0.5, 0.92, b);
+      if (visR > 0.001) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, visR, (cOuter - cT) * e);
+      else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
+
+      // where the bright ends meet, a seam of light draws out from the centre
+      const so = smooth(0.45, 0.7, a) * (1 - smooth(0.02, 0.25, b));
+      if (so > 0.001) {
+        seam.style.visibility = 'visible'; seam.style.opacity = so.toFixed(3);
+        seam.style.transform = `scaleX(${(0.72 * smooth(0.5, 1, a) + 0.28 * smooth(0, 0.4, b)).toFixed(4)})`;
+      } else if (seam.style.visibility !== 'hidden') { seam.style.visibility = 'hidden'; seam.style.opacity = '0'; }
+
+      // the paper unwraps from the seam
+      if (b > 0) {
+        lit.style.visibility = 'visible';
+        const Wd = vw * (0.72 + 0.28 * smooth(0, 0.45, b)), ix = (vw - Wd) / 2, iy = Math.max(0, vh / 2 - halfH);
+        const rr = Math.min(halfH, 36) * (1 - smooth(0.55, 1, b));
+        lit.style.clipPath = b >= 1 ? 'none' : `inset(${iy.toFixed(1)}px ${ix.toFixed(1)}px ${iy.toFixed(1)}px ${ix.toFixed(1)}px round ${rr.toFixed(1)}px)`;
+        const tIn = smooth(0.5, 0.95, b), tOut = smooth(0, 0.45, dP);
+        litT.style.opacity = (tIn * (1 - tOut)).toFixed(3);
+        litT.style.transform = `translate3d(0,${((1 - tIn) * 40 - tOut * vh * 0.22).toFixed(1)}px,0)`;
+        const n = words.length, kW = 2.5;
+        words.forEach((w, i) => {
+          const v = Math.round(clamp((cF * (n + kW) - i) / kW, 0, 1) * 100) / 100;
+          if (v !== w.v) { w.v = v; w.el.style.opacity = (0.14 + 0.86 * v).toFixed(2); }
+        });
+        phones.forEach((p, i) => {
+          const q = smooth(0, 1, (dP - 0.12 - i * 0.12) / 0.6);   // each screen rises from below the fold, one after another
+          p.style.opacity = q > 0.001 ? '1' : '0';
+          p.style.transform = `translate3d(0,${((1 - q) * vh * 0.95).toFixed(1)}px,0) scale(${(0.96 + 0.04 * q).toFixed(4)})`;
+        });
+      } else if (lit.style.visibility !== 'hidden') { lit.style.visibility = 'hidden'; lit.style.clipPath = ''; }
+      const light = b > 0.78;
+      if (light !== header.classList.contains('is-light')) header.classList.toggle('is-light', light);
+      pin.classList.toggle('is-bare', a > 0.6);
 
       // the statements come in from deep behind the screen, then roll sideways
       const ci = smooth(0.42, 0.88, t);
       const bgv = Math.round(11 + 12 * smooth(0.3, 0.9, t));
       if (bgv !== lastBg) { document.body.style.backgroundColor = `rgb(${bgv},${bgv},${bgv})`; lastBg = bgv; }
-      if (ci > 0.001) {
-        cs.style.visibility = 'visible'; cs.style.opacity = ci.toFixed(3);
-        csIn.style.transform = `translate3d(0,0,${(-1500 * (1 - smooth(0.36, 1, t))).toFixed(1)}px)`;
+      const csOut = 1 - smooth(0, 0.55, a);
+      if (ci * csOut > 0.001) {
+        cs.style.visibility = 'visible'; cs.style.opacity = (ci * csOut).toFixed(3);
+        csIn.style.transform = `translate3d(0,0,${(-1500 * (1 - smooth(0.36, 1, t)) - 700 * (1 - csOut)).toFixed(1)}px)`;
         const kc = boost / Rc;
         for (const m of cm) {
           const ph = (m.x - Sx) * kc, c = Math.cos(ph);
@@ -807,7 +929,7 @@
           const x = Math.sin(ph) / kc, z = (c - 1) / kc;
           m.el.style.visibility = '';
           m.el.style.opacity = Math.pow(c, 2.2).toFixed(3);
-          m.el.style.pointerEvents = c > 0.8 && ci > 0.6 ? '' : 'none';
+          m.el.style.pointerEvents = c > 0.8 && ci * csOut > 0.6 ? '' : 'none';
           m.el.style.transform = `translate3d(${(x - m.w / 2).toFixed(1)}px,${(-m.h / 2).toFixed(1)}px,${z.toFixed(1)}px) rotateY(${ph.toFixed(4)}rad)`;
         }
       } else { cs.style.visibility = 'hidden'; cs.style.opacity = '0'; }
