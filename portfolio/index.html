@@ -691,7 +691,7 @@
     S3 = Smax + T + Cx * XS; S4 = S3 + vh * 0.25;
     A4 = vh * 1.3; B4 = vh * 1.3; C4 = vh * 1.1;
     total = S4 + A4 + B4 + C4 + vh * 0.35;
-    ringR = Math.min(vw, vh) * 0.36; ringL = Math.min(hThick, ringR * 0.42);
+    ringR = Math.min(vw, vh) * 0.3; ringL = Math.min(hThick, ringR * 0.42);
     holeMax = Math.hypot(vw, vh) / 2 / 0.68 + 60; curlMax = Math.min(vw, vh) * 0.065;
     if (tearC.width !== W || tearC.height !== H) { tearC.width = W; tearC.height = H; }
     hdrC = null;
@@ -760,17 +760,22 @@
         const yi = y, yo = y * 1.16;                           // outward fan
         const amp = Math.min(h0 * 0.03, Math.abs(inner - outer) * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
         if (ring) {
-          // the same stroke on the band and on the ring, mixed: each band bends round into half of one circle
-          const sg = si ? -1 : 1, Ro = rg.Ro, Ri = rg.Ri;
-          const sph = Math.sin(ph), cph = Math.cos(ph);
+          // Each band bends like a ribbon round its own centre line (radius Rb), curling up at both ends
+          // until the two halves close into one circle. Strokes keep their order, so nothing crosses.
+          const sg = si ? -1 : 1, Ro = rg.Ro, Ri = rg.Ri, Rb = rg.Rb, kb = m / Rb;   // sg: screen side, bottom +1, top -1
           const pt = (t, wv) => {
-            const fxx = xo + (xi - xo) * t, fyy = yo + (yi - yo) * t + wv;
-            const ax = cth * fxx - sth * fyy, ay = sth * fxx + cth * fyy;
-            // on the ring the wave narrows toward the centre, and the inner ends lead the turn: a gentle clockwise swirl
-            const rad = Ro + (Ri - Ro) * t, wr = wv * rad / Ro, bx = rad * sph + cph * wr, by = sg * (rad * cph - sph * wr);
-            const rot = rg.psi + rg.tw * (1 - rad / Ro), cp = Math.cos(rot), sp = Math.sin(rot);
-            const qx = bx * cp - by * sp, qy = bx * sp + by * cp;
-            return [ax + (qx - ax) * m, ay + (qy - ay) * m];
+            const fxx = xo + (xi - xo) * t;
+            const s0 = yo + (yi - yo) * t + wv, r0 = -sg * fxx;          // on the straight band: along x, and out from the middle
+            const rad = Ro + (Ri - Ro) * t;
+            const s1 = ph * Rb + wv * Rb / Ro;                           // on the ring: even spacing; the wave narrows inward
+            const sA = s0 + (s1 - s0) * m, r = r0 + (rad - r0) * m, al = sA * kb;
+            let x = sA, y = r;
+            if (Math.abs(al) > 1e-6) { const sn = Math.sin(al), cs = Math.cos(al); x = sn / kb + (r - Rb) * sn; y = Rb - (1 - cs) / kb + (r - Rb) * cs; }
+            // once closed the ring turns as one, and as it draws in the inner ends lead: a gentle clockwise swirl
+            const rot = rg.psi + rg.tw * (1 - rad / Ro), sy = sg * y;
+            if (!rot) return [x, sy];
+            const cp = Math.cos(rot), sp = Math.sin(rot);
+            return [x * cp - sy * sp, x * sp + sy * cp];
           };
           const p0 = pt(0, 0), p1 = pt(1, 0);
           const gr = ctx.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
@@ -1053,8 +1058,9 @@
       const mR = eio(smooth(0.25, 0.65, a));                         // bands bent into one ring
       const kR = eio(smooth(0.55, 0.85, a));                         // the ring draws its lines in to the centre
       const vz = smooth(0.8, 1, a);                                  // then the swirl is drawn into the point and is gone before the tear
-      phase += dt * (reduce ? 0.012 : 0.05) * (1 - mR);              // on the ring the strokes stop sliding ...
-      if (!reduce) spin += dt * (0.22 + Math.min(1, velS / 1800)) * mR;   // ... and the whole ring turns, always clockwise
+      phase += dt * (reduce ? 0.012 : 0.05) * (1 - smooth(0, 0.25, a));   // the strokes stop sliding before the bend ...
+      if (!reduce) spin = (spin + dt * (0.22 + Math.min(1, velS / 1800)) * clamp((mR - 0.97) / 0.03, 0, 1)) % (Math.PI * 2);   // ... and the closed ring turns, always clockwise
+      const spinD = (spin > Math.PI ? spin - Math.PI * 2 : spin) * smooth(0.5, 1, mR);   // unwound again as it opens back out
       curTh = th; curZm = zm;
       const kapR = mix(kap, boost / Rc, e);
       // the lines keep streaming as they close in, then ease to a stop as the ring forms
@@ -1066,10 +1072,10 @@
       const R = b > 0 ? holeMax * Math.pow(b, 1.6) : 0;             // the tear: slow to start, then it rips
       // the strokes reach in until they touch the centre; the tear then pushes them back as they fade
       const Ri = Math.max(mix(ringR, 2, kR), b > 0 ? R * 1.1 + curlMax * 0.5 : 0);
-      const Ro = Math.max(mix(mix(ringR + ringL, ringR * (vw <= 720 ? 0.8 : 0.62), kR), ringR * 0.3, vz), Ri + ringL * 0.4);   // and the swirl gathers in, small
+      const Ro = Math.max(mix(mix(ringR + ringL, Math.min(vw, vh) * (vw <= 720 ? 0.29 : 0.223), kR), ringR * 0.36, vz), Ri + ringL * 0.4);   // and the swirl gathers in, small
       const visR = (1 - smooth(0.35, 1, vz)) * (b > 0 ? 0 : 1);
       if (visR > 0.001) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, visR, (cOuter - cT) * e,
-        { m: mR, Ro, Ri, psi: spin, tw: 0.7 * kR, fade: 0.6 * kR + 0.9 * vz });
+        { m: mR, Ro, Ri, Rb: ringR + ringL / 2, psi: spinD, tw: 0.7 * kR, fade: 0.6 * kR + 0.9 * vz });
       else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
 
       // the paper underneath, seen through the tear
