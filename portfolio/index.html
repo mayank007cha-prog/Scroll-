@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. Behind it, a multiplane world of torn dark paper hills and hanging clouds moves with each scroll act; the line rails swirl into a ring and the dark tears open onto white paper, a designer's canvas with selectable phone frames, prototype links and a dot grid under the cursor, ending on the same hills cut clean in white. A floating glass header, an onion-skin cursor and a three-size type system. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. The line rails swirl into a ring and the dark tears open onto white paper, a designer's canvas with selectable phone frames, prototype links and a dot grid under the cursor. A floating glass header, a pointer spotlight, an onion-skin cursor and a three-size type system. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,8 +14,6 @@
   /* VOICE    quiet, confident, monochrome studio portfolio
      IDEA     a scroll of paper on a roller: flat at rest, it coils as you read on
      PICTURE  black-and-white photo stickers of Mayank, then the journey rolling past
-     WORLD    behind it all, dark paper torn into hills and clouds on multiplane layers, an animator's set;
-              the tear opens onto white paper, a designer's canvas, and the page ends on the same hills cut clean
      SYSTEM   one family, three sizes, one spacing scale; black and white, with light as the only accent */
 
   /* ================================================================ DESIGN SYSTEM */
@@ -94,12 +92,7 @@
     animation: drift 32s var(--ease-io) infinite alternate;
   }
   @keyframes drift { from { transform: translate(-24vw, 20vh); } to { transform: translate(26vw, -18vh); } }
-  /* the world: dark paper torn into hills and a hanging bank of cloud, each on its own plane.
-     The spotlight sits behind it, so the pointer backlights the torn edges; the vignette sits in front */
-  .world { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
-  .world::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 34% at 50% 86%, rgba(255,255,255,.04), transparent 70%); }
-  .world::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 52%, rgba(0,0,0,.62) 100%); }
-  .wp { position: absolute; left: 0; top: 0; display: block; opacity: 0; will-change: transform, opacity; }
+  .ambient::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 52%, rgba(0,0,0,.62) 100%); }
   .spot {
     position: absolute; left: 0; top: 0; width: 1000px; height: 1000px; margin: -500px 0 0 -500px; border-radius: 50%;
     background: radial-gradient(closest-side, rgba(255,255,255,.055), transparent); opacity: 0; transition: opacity 1s;
@@ -337,10 +330,7 @@
   .lit-t .w { color: #bebeba; }
 
   /* ---- interaction concepts: one screen and a short note at a time, on the same paper ---- */
-  .ideas { position: relative; background: var(--paper); color: var(--paper-ink); padding: var(--sp-5) 0 0; overflow: hidden; overflow: clip; }
-  /* the end of the page: the hills from the start, now cut clean in white paper */
-  .coda { position: relative; height: 40vh; height: 40svh; margin-top: var(--sp-6); pointer-events: none; }
-  .coda canvas { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
+  .ideas { position: relative; background: var(--paper); color: var(--paper-ink); padding: var(--sp-5) 0 var(--sp-6); overflow: hidden; overflow: clip; }
   .ideas-in { position: relative; left: var(--frame-x); width: calc(var(--frame-w) - 2 * var(--frame-pad)); margin: 0 auto; }
   .idea { display: grid; grid-template-columns: 46% minmax(0, 1fr); column-gap: 8%; align-items: center; }
   .idea + .idea { margin-top: var(--sp-6); }
@@ -461,7 +451,6 @@
 </head>
 <body>
   <div class="ambient" aria-hidden="true"><div class="spot"></div></div>
-  <div class="world" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"><i></i><b class="t-3">View</b></div>
   <div class="ghosts" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -635,7 +624,6 @@
           <div class="idea-tx"><p class="idea-n t-3">03</p><h3 class="idea-h t-2">Interaction concept</h3><p class="idea-d t-3">The moment it improves, the motion behind it, and why it feels natural in the hand.</p></div>
         </article>
       </div>
-      <div class="coda" aria-hidden="true"></div>
     </section>
   </main>
 
@@ -746,7 +734,6 @@
     if (tearC.width !== W || tearC.height !== H) { tearC.width = W; tearC.height = H; }
     hdrC = null;
     section.style.height = (vh + total) + 'px';
-    queueWorld();
   }
 
   /* ------------------------------------------------------------ rails */
@@ -946,202 +933,6 @@
       tc.stroke();
     });
     return pts;
-  }
-
-  /* ------------------------------------------------------------ the world
-     A multiplane scene behind everything, as an animation camera would shoot it:
-     dark paper torn into hills and a hanging bank of cloud, each on its own plane.
-     As you read the camera sinks a little; on the turn it trucks in and the near
-     planes slide past; it pans with the cases, and lifts away before the tear.
-     The pointer pans it a touch, and the spotlight behind backlights the edges. */
-  const world = document.querySelector('.world');
-  const vn = (x, s) => { const i = Math.floor(x), f = x - i; return mix(hash(i + s * 57.31), hash(i + 1 + s * 57.31), f * f * (3 - 2 * f)) * 2 - 1; };
-  // back to front. hills: c/s their height at the centre and at the edges; clouds: x, y, w where they hang (m: on a phone)
-  const WL = [
-    { k: 'cloud', d: 0.13, x: -0.06, y: 0.045, w: 0.3, m: [-0.3, 0.075, 0.8], tone: [22, 15], rim: 0.1, seed: 5 },
-    { k: 'cloud', d: 0.15, x: 0.74, y: 0.015, w: 0.33, m: [0.55, 0.02, 0.8], tone: [22, 15], rim: 0.1, seed: 8 },
-    { k: 'hill', d: 0.24, c: 0.12, s: 0.29, amp: 0.08, f: 0.26, oct: 3, ridged: 1, tone: [18, 25], rim: 0.08, seed: 11 },
-    { k: 'cloud', d: 0.3, x: -0.1, y: 0.115, w: 0.22, m: [-0.25, 0.12, 0.6], tone: [12, 9], rim: 0.12, seed: 13 },
-    { k: 'cloud', d: 0.34, x: 0.85, y: 0.095, w: 0.23, m: [0.72, 0.115, 0.55], tone: [12, 9], rim: 0.12, seed: 17 },
-    { k: 'hill', d: 0.52, c: 0.075, s: 0.2, amp: 0.045, f: 0.17, oct: 2, ridged: 0, tone: [12, 16], rim: 0.1, seed: 23 },
-    { k: 'hill', d: 1, c: 0.03, s: 0.125, amp: 0.03, f: 0.13, oct: 2, ridged: 0, tone: [7, 8], rim: 0.13, seed: 37 },
-  ];
-  const planes = WL.map((L, i) => { const c = document.createElement('canvas'); c.className = 'wp'; world.appendChild(c); return { L, i, el: c, g: c.getContext('2d'), x0: 0, y0: 0, w: 1, h: 1, ph: hash(i * 9.7 + 1) * 6.28, sw: 0.00018 + hash(i * 4.3 + 2) * 0.00012 }; });
-  let wBuilt = false, wW = 0, wH = 0, wTimer = 0, wT0 = 0, wpx = 0, wpy = 0;
-  const PANK = 0.16;
-  // the torn edge itself: small bites and a fibrous jitter
-  const jag = (x, s) => vn(x / 29, s + 3) * 2.2 + vn(x / 8.5, s + 4) * 1.1 + (hash(Math.round(x / 2) * 1.37 + s) - 0.5) * 1.2;
-  function ridge(L, x, VW, HH) {                // a hill's height at screen x, above the screen's foot
-    const q = Math.min(1.5, Math.abs(x / VW * 2 - 1));
-    let h = mix(L.c, L.s, Math.pow(q, 2.4)) * HH, big = 0, a = 1, n = 0, fx = x / (Math.max(VW, 1000) * L.f);
-    for (let o = 0; o < L.oct; o++) { const v = vn(fx, L.seed + o * 7.7); big += (L.ridged ? Math.pow(1 - Math.abs(v), 1.6) * 2 - 1 : v) * a; n += a; fx *= 2.13; a *= 0.42; }
-    return Math.max(0, h + big / n * L.amp * HH + jag(x, L.seed));
-  }
-  // paint one torn piece: pts run along the lit edge, then the body closes round behind it
-  function tornPiece(g, L, edge, close, up, halo, k0) {
-    g.save();
-    g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = halo; g.shadowOffsetY = up ? -3 : 5;
-    let y0 = Infinity, y1 = -Infinity; edge.forEach(p => { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }); close.forEach(p => { y1 = Math.max(y1, p[1]); });
-    const gr = g.createLinearGradient(0, y0, 0, y1);
-    gr.addColorStop(0, `rgb(${L.tone[0]},${L.tone[0]},${L.tone[0]})`); gr.addColorStop(1, `rgb(${L.tone[1]},${L.tone[1]},${L.tone[1]})`);
-    g.fillStyle = gr; g.beginPath();
-    edge.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
-    close.forEach(p => g.lineTo(p[0], p[1]));
-    g.closePath(); g.fill(); g.restore();
-    // the torn core: a pale band of fibre just inside the edge, wider in places
-    for (const [k, al] of [[2.6, L.rim * 0.3], [1, L.rim]]) {
-      g.fillStyle = `rgba(255,255,255,${al.toFixed(3)})`; g.beginPath();
-      edge.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
-      for (let i = edge.length - 1; i >= 0; i--) {
-        const p = edge[i], tk = (0.4 + 2 * Math.max(0, vn((p[0] + k0) / 23, L.seed + 6) + 0.2) + hash(i * 0.91 + L.seed) * 0.5) * k * (0.55 + 0.6 * L.d);
-        g.lineTo(p[0] + p[2] * tk, p[1] + p[3] * tk);
-      }
-      g.closePath(); g.fill();
-    }
-    // loose fibres standing off the edge
-    g.strokeStyle = `rgba(255,255,255,${(L.rim * 0.8).toFixed(3)})`; g.lineWidth = 0.6; g.beginPath();
-    edge.forEach((p, i) => {
-      if (hash(i * 3.7 + L.seed * 1.1) < 0.87) return;
-      const ang = Math.atan2(-p[3], -p[2]) + (hash(i * 1.3 + L.seed) - 0.5) * 1.5, len = 0.8 + hash(i * 2.1 + L.seed) * (1.4 + 2.6 * L.d);
-      g.moveTo(p[0] - p[2] * 0.6, p[1] - p[3] * 0.6); g.lineTo(p[0] + Math.cos(ang) * len, p[1] + Math.sin(ang) * len);
-    });
-    g.stroke();
-  }
-  function buildWorld() {
-    wBuilt = true; wW = vw; wH = vh;
-    const VW = vw, VH = vh, mob = VW <= 720, HH = Math.min(VH, Math.max(VW * 0.9, VH * 0.45));
-    planes.forEach(P => {
-      const L = P.L, wd = Math.min(dpr, L.d >= 0.5 ? 2 : 1.5), g = P.g, c = P.el;
-      const halo = 30 * L.d + 14;
-      let pts = [], close = [], w, h, up = true;
-      if (L.k === 'hill') {
-        const pm = 30 + 30 * L.d, pan = L.d < 0.9 ? Math.max(Cx, 600) * PANK * L.d : 0;
-        const x0 = -pm, padB = VH * 0.14; w = Math.ceil(VW + pm * 2 + pan);
-        const step = 2, n = Math.ceil(w / step) + 1, hs = [];
-        let hmax = 0;
-        for (let i = 0; i < n; i++) { hs.push(ridge(L, x0 + i * step, VW, HH)); hmax = Math.max(hmax, hs[i]); }
-        h = Math.ceil(hmax + halo + 6 + padB);
-        const foot = h - padB;
-        for (let i = 0; i < n; i++) pts.push([i * step, foot - hs[i], 0, 1]);
-        close = [[w, h], [0, h]];
-        P.x0 = x0; P.y0 = VH - foot;
-      } else {
-        // a cloud: round lobes on a flat-ish base, the biggest in the middle
-        const [fx, fy, fw] = mob ? L.m : [L.x, L.y, L.w];
-        const cw = fw * VW, ch = cw * 0.4, pad = halo + 8;
-        w = Math.ceil(cw + pad * 2); h = Math.ceil(ch + pad * 2);
-        const nl = 3 + Math.floor(hash(L.seed * 1.7) * 3), lobes = [];
-        for (let k = 0; k < nl; k++) {
-          const u = (k + 0.5) / nl, r = ch * (0.28 + 0.34 * Math.sin(Math.PI * u)) * (0.85 + 0.3 * hash(k * 4.1 + L.seed));
-          lobes.push([pad + cw * (0.1 + 0.8 * u + (hash(k * 2.3 + L.seed) - 0.5) * 0.07), pad + ch * 0.74 - r * 0.3, r]);
-        }
-        const base = pad + ch * 0.8, xl = Math.min(...lobes.map(l => l[0] - l[2])), xr = Math.max(...lobes.map(l => l[0] + l[2]));
-        const step = 2, n = Math.max(8, Math.ceil((xr - xl) / step));
-        const bot = [];
-        for (let i = 0; i <= n; i++) {
-          const x = xl + (xr - xl) * i / n;
-          let top = Infinity, lo = -Infinity;
-          lobes.forEach(l => { const dx = x - l[0]; if (Math.abs(dx) <= l[2]) { const sq = Math.sqrt(l[2] * l[2] - dx * dx); top = Math.min(top, l[1] - sq); lo = Math.max(lo, l[1] + sq * 0.42); } });
-          if (top === Infinity) continue;
-          const jt = jag(x * 0.8, L.seed);
-          pts.push([x, top - jt, 0, 1]);
-          bot.push([x, Math.min(base + vn(x / 40, L.seed + 2) * 1.5, lo) + jt * 0.4]);
-        }
-        // the lit edge's normals point inward; on a cloud that is down, except where a lobe turns
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
-          pts[i][2] = -ty / l; pts[i][3] = tx / l;
-        }
-        close = bot.reverse();
-        P.x0 = fx * VW - pad; P.y0 = fy * VH - pad;
-      }
-      c.width = Math.round(w * wd); c.height = Math.round(h * wd);
-      c.style.width = w + 'px'; c.style.height = h + 'px';
-      P.w = w; P.h = h;
-      g.setTransform(wd, 0, 0, wd, 0, 0); g.clearRect(0, 0, w, h);
-      tornPiece(g, L, pts, close, up, halo, P.x0);
-      const ox = VW / 2 - P.x0, oy = VH * 0.52 - P.y0;          // the camera trucks in toward the middle of the screen
-      c.style.transformOrigin = `${ox.toFixed(0)}px ${oy.toFixed(0)}px`;
-    });
-    if (!wT0) wT0 = performance.now();
-  }
-  // the coda: the same ridges without the tear, cut clean, lit from the front
-  const coda = document.querySelector('.coda');
-  const CL = [
-    { d: 0.3, c: 0.5, s: 0.86, amp: 0.2, f: 0.26, oct: 2, ridged: 1, tone: ['#dcdcd8', '#e2e2de'], seed: 11 },
-    { d: 0.6, c: 0.3, s: 0.62, amp: 0.13, f: 0.17, oct: 2, ridged: 0, tone: ['#e7e7e3', '#ebebe8'], seed: 23 },
-    { d: 1, c: 0.13, s: 0.4, amp: 0.09, f: 0.13, oct: 2, ridged: 0, tone: ['#f3f3f0', '#f6f6f3'], seed: 37 },
-  ];
-  const codaP = coda ? CL.map(L => { const c = document.createElement('canvas'); coda.appendChild(c); return { L, el: c, g: c.getContext('2d'), x0: 0, y0: 0 }; }) : [];
-  let codaW = 0, codaH = 0;
-  function buildCoda() {
-    if (!coda) return;
-    const VW = vw, Hc = coda.offsetHeight; if (!Hc || (Math.abs(VW - codaW) < 2 && Math.abs(Hc - codaH) < 2)) return;
-    codaW = VW; codaH = Hc;
-    codaP.forEach(P => {
-      const L = P.L, wd = Math.min(dpr, 2), pm = 20 + 30 * L.d, w = Math.ceil(VW + pm * 2), lift = 90 * L.d + 30, h = Math.ceil(Hc + lift);
-      const step = 3, n = Math.ceil(w / step) + 1, hs = [];
-      for (let i = 0; i < n; i++) {
-        const x = -pm + i * step, q = Math.min(1.5, Math.abs(x / VW * 2 - 1));
-        let v = mix(L.c, VW <= 720 ? mix(L.c, L.s, 0.4) : L.s, Math.pow(q, 2.4)), big = 0, a = 1, nn = 0, fx = x / (Math.max(VW, 1000) * L.f);
-        for (let o = 0; o < L.oct; o++) { const s = vn(fx, L.seed + o * 7.7); big += (L.ridged ? Math.pow(1 - Math.abs(s), 1.6) * 2 - 1 : s) * a; nn += a; fx *= 2.13; a *= 0.42; }
-        hs.push(clamp((v + big / nn * L.amp) * Hc, 0, Hc + lift - 12));
-      }
-      const c = P.el, g = P.g; c.width = Math.round(w * wd); c.height = Math.round(h * wd); c.style.width = w + 'px'; c.style.height = h + 'px';
-      g.setTransform(wd, 0, 0, wd, 0, 0); g.clearRect(0, 0, w, h);
-      const ey = i => h - hs[i];
-      g.save(); g.shadowColor = 'rgba(0,0,0,.13)'; g.shadowBlur = 26 + 20 * L.d; g.shadowOffsetY = -2;
-      const gr = g.createLinearGradient(0, h - Hc, 0, h); gr.addColorStop(0, L.tone[0]); gr.addColorStop(1, L.tone[1]);
-      g.fillStyle = gr; g.beginPath(); g.moveTo(0, h);
-      for (let i = 0; i < n; i++) g.lineTo(i * step, ey(i));
-      g.lineTo(w, h); g.closePath(); g.fill(); g.restore();
-      // a cut edge catches the light as one clean line
-      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.2; g.beginPath();
-      for (let i = 0; i < n; i++) i ? g.lineTo(i * step, ey(i) + 0.8) : g.moveTo(0, ey(0) + 0.8);
-      g.stroke();
-      P.x0 = -pm; P.y0 = Hc - h;
-    });
-  }
-  function codaFollow() {
-    if (!coda || !codaH) return;
-    const r = coda.getBoundingClientRect(); if (r.top > vh || r.bottom < 0) return;
-    const p = reduce ? 1 : clamp((vh - r.top) / r.height, 0, 1), ep = 1 - Math.pow(1 - p, 3);
-    codaP.forEach(P => {
-      const d = P.L.d, x = fine && !reduce ? -wpx * d * 14 : 0;
-      P.el.style.transform = `translate3d(${(P.x0 + x).toFixed(1)}px,${(P.y0 + (1 - ep) * (30 + 110 * d)).toFixed(1)}px,0)`;
-    });
-  }
-  function queueWorld() {
-    if (wBuilt && Math.abs(vw - wW) < 2 && Math.abs(vh - wH) / wH < 0.15) { buildCoda(); return; }   // the address bar coming and going is not a new world
-    clearTimeout(wTimer); wTimer = setTimeout(() => { buildWorld(); buildCoda(); }, wBuilt ? 160 : 0);
-  }
-  function worldFollow(now, dt, Ss, t, Sx, a, b, past) {
-    const hide = past || b >= 1;
-    if (hide !== (world.style.visibility === 'hidden')) world.style.visibility = hide ? 'hidden' : '';
-    if (fine && pointerIn && !reduce) { wpx += ((mx / vw) * 2 - 1 - wpx) * (1 - Math.exp(-dt * 2.2)); wpy += ((my / vh) * 2 - 1 - wpy) * (1 - Math.exp(-dt * 2.2)); }
-    else if (!reduce) { wpx += (Math.sin(now * 0.00011) * 0.4 - wpx) * (1 - Math.exp(-dt * 1.5)); wpy += (0 - wpy) * (1 - Math.exp(-dt * 1.5)); }
-    if (hide || !wBuilt) return;
-    const sink = smooth(0, Math.max(Smax, 1), Ss);                 // act 1: the camera sinks as you read
-    const tr = eio(clamp(t, 0, 1));                                // act 2: it trucks in on the turn
-    const lift = eio(smooth(0, 0.7, a));                           // act 4: the world drops away before the tear
-    planes.forEach((P, i) => {
-      const L = P.L, d = L.d, hill = L.k === 'hill';
-      const ip = reduce ? 1 : 1 - Math.pow(1 - clamp((now - wT0 - 250 - i * 110) / 1700, 0, 1), 3);
-      let x = -wpx * d * 28 - (hill ? Sx * PANK * d : Sx * PANK * d * 0.5), y = -wpy * d * 12, s = 1, o = ip;
-      if (hill) {
-        y += -sink * vh * (0.012 + 0.03 * d) + tr * vh * (0.015 + 0.3 * d * d) + lift * vh * (0.03 + 0.1 * d) + (1 - ip) * vh * (0.05 + 0.08 * d);
-        s = 1 + tr * (0.06 + 0.85 * d * d);
-        o *= (1 - smooth(0.2, 0.75, t) * smooth(0.6, 1, d)) * (1 - 0.45 * lift);
-      } else {
-        // clouds hang on their planes like scenery in a paper theatre, and sway
-        if (!reduce) { x += Math.sin(now * P.sw + P.ph) * (10 + 26 * d); y += Math.sin(now * P.sw * 1.37 + P.ph * 2) * (2 + 4 * d); }
-        y += sink * vh * 0.012 * d - tr * vh * (0.12 + 0.5 * d) - lift * vh * 0.16 - (1 - ip) * vh * 0.05;
-        s = 1 + tr * 0.3 * d;
-        o *= (1 - smooth(0.3, 0.85, t) * 0.85) * (1 - smooth(0.1, 0.6, a));
-      }
-      P.el.style.transform = `translate3d(${(P.x0 + x).toFixed(1)}px,${(P.y0 + y).toFixed(1)}px,0) scale(${s.toFixed(4)})`;
-      P.el.style.opacity = o > 0.999 ? '1' : o.toFixed(3);
-    });
   }
 
   addEventListener('pointermove', e => {
@@ -1390,7 +1181,7 @@
 
       // the statements come in from deep behind the screen, then roll sideways
       const ci = smooth(0.42, 0.88, t);
-      setBg(b >= 1 ? -1 : Math.round(11 + 5 * smooth(0.3, 0.9, t)));
+      setBg(b >= 1 ? -1 : Math.round(11 + 12 * smooth(0.3, 0.9, t)));
       const csOut = 1 - smooth(0, 0.55, a);
       if (ci * csOut > 0.001) {
         cs.style.visibility = 'visible'; cs.style.opacity = (ci * csOut).toFixed(3);
@@ -1409,10 +1200,8 @@
     }
 
     else { setBg(-1); setLight(true); }       // scrolled past the pinned part: on the paper
-    worldFollow(now, dt, Ss, t, Sx, a, b, sr.bottom <= 0);
     ideasFollow();
     flowFollow();
-    codaFollow();
 
     if (!reduce) {
       rx += (ttx - rx) * 0.08; ry += (tty - ry) * 0.08;
