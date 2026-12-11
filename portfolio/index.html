@@ -1051,7 +1051,8 @@
       }
 
       const mR = eio(smooth(0.25, 0.65, a));                         // bands bent into one ring
-      const kR = eio(smooth(0.6, 1, a));                             // the ring draws its lines in to the centre
+      const kR = eio(smooth(0.55, 0.85, a));                         // the ring draws its lines in to the centre
+      const vz = smooth(0.8, 1, a);                                  // then the swirl is drawn into the point and is gone before the tear
       phase += dt * (reduce ? 0.012 : 0.05) * (1 - mR);              // on the ring the strokes stop sliding ...
       if (!reduce) spin += dt * (0.22 + Math.min(1, velS / 1800)) * mR;   // ... and the whole ring turns, always clockwise
       curTh = th; curZm = zm;
@@ -1065,10 +1066,10 @@
       const R = b > 0 ? holeMax * Math.pow(b, 1.6) : 0;             // the tear: slow to start, then it rips
       // the strokes reach in until they touch the centre; the tear then pushes them back as they fade
       const Ri = Math.max(mix(ringR, 2, kR), b > 0 ? R * 1.1 + curlMax * 0.5 : 0);
-      const Ro = Math.max(mix(ringR + ringL, ringR * (vw <= 720 ? 0.8 : 0.62), kR), Ri + ringL * 0.4);   // and the swirl gathers in, small
-      const visR = 1 - smooth(0, 0.22, b);
+      const Ro = Math.max(mix(mix(ringR + ringL, ringR * (vw <= 720 ? 0.8 : 0.62), kR), ringR * 0.3, vz), Ri + ringL * 0.4);   // and the swirl gathers in, small
+      const visR = (1 - smooth(0.35, 1, vz)) * (b > 0 ? 0 : 1);
       if (visR > 0.001) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, visR, (cOuter - cT) * e,
-        { m: mR, Ro, Ri, psi: spin, tw: 0.7 * kR, fade: 0.6 * kR });
+        { m: mR, Ro, Ri, psi: spin, tw: 0.7 * kR, fade: 0.6 * kR + 0.9 * vz });
       else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
 
       // the paper underneath, seen through the tear
