@@ -644,7 +644,7 @@
   let zoneV = [], zoneH = [], gap0 = 50, h0 = 800;
   let T = 900, Rc = 600, pitch = 600, Cx = 1, cm = [], aboutS = 0;
   let hThick = 120, hMg = 20, S3 = 1, S4 = 1, A4 = 1, B4 = 1, C4 = 1, total = 1;
-  let ringR = 300, ringL = 120, holeMax = 1200, curlMax = 60, hdrC = null;
+  let ringR = 300, ringL = 120, holeMax = 1200, curlMax = 60, hdrC = null, spin = 0;
   const inPoly = (x, y, P) => { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], c = P[j]; if ((a[1] > y) !== (c[1] > y) && x < (c[0] - a[0]) * (y - a[1]) / (c[1] - a[1]) + a[0]) o = !o; } return o; };
   const XS = 1.4;                                          // scroll px per px of sideways travel
 
@@ -689,7 +689,7 @@
     Cx = (cm.length - 1) * pitch;
     T = vh * 1.1;
     S3 = Smax + T + Cx * XS; S4 = S3 + vh * 0.25;
-    A4 = vh * 1.0; B4 = vh * 1.3; C4 = vh * 1.1;
+    A4 = vh * 1.3; B4 = vh * 1.3; C4 = vh * 1.1;
     total = S4 + A4 + B4 + C4 + vh * 0.35;
     ringR = Math.min(vw, vh) * 0.36; ringL = Math.min(hThick, ringR * 0.42);
     holeMax = Math.hypot(vw, vh) / 2 / 0.68 + 60; curlMax = Math.min(vw, vh) * 0.065;
@@ -708,6 +708,9 @@
     ctx.clearRect(0, 0, W, H);
     const cth = Math.cos(th) * zm, sth = Math.sin(th) * zm, c = cth * dpr, s = sth * dpr;
     const ring = !!rg && rg.m > 0.0005, m = ring ? rg.m : 0;     // m: how far the two bands have bent into one ring
+    // on the ring the spacing snaps to a whole number of strokes per half, so the two halves close without a seam
+    let kapU = kap, dU = 0;
+    if (ring && kap > 1e-7) { dU = Math.PI / Math.max(8, Math.round(Math.PI / (gap0 * kap))); kapU = mix(kap, dU / gap0, m); }
     if (ring) ctx.setTransform(dpr, 0, 0, dpr, vw * 0.5 * dpr, vh * 0.5 * dpr);   // points are placed on screen by hand
     else ctx.setTransform(c, s, -s, c, vw * 0.5 * dpr, vh * 0.5 * dpr);   // draw in a centred, turnable frame
     const lim = Math.max(vw, vh) * 0.8 / zm;
@@ -722,24 +725,28 @@
       const top = z.y0, bot = z.y1, h = bot - top;
       r.timer -= dt;
       if (r.timer <= 0) { r.target = mix(0.34, 0.18, e) + Math.random() * mix(0.56, 0.64, e); r.timer = 4 + Math.random() * 4; }
-      r.f += (r.target - r.f) * (1 - Math.exp(-dt * 0.8));
+      r.f += (r.target - r.f) * (1 - Math.exp(-dt * 0.8)) * (1 - m);   // the bright patch holds still on the ring, and turns with it
       r.hv += ((r.hover ? 1 : 0) - r.hv) * (1 - Math.exp(-dt * 5));
       const py = top + h * r.f;
 
-      const off = phase * h0 - S;
+      let off = phase * h0 - S;
+      if (dU) {                                              // lay the strokes half a step from each join
+        const k1 = dU / gap0, md = (x, n) => ((x % n) + n) % n;
+        off += m * (md(Math.PI / 2 - dU / 2 - off * k1 + dU / 2, dU) - dU / 2) / k1;
+      }
       const outer = r.side === 'left' ? z.x0 : z.x1;
       const inner = r.side === 'left' ? z.x1 : z.x0;
-      const span = kap > 1e-7 ? Math.min(Math.PI / 2 / kap, lim) : lim;
+      const span = kapU > 1e-7 ? Math.min(Math.PI / 2 / kapU, lim) : lim;
       const j0 = Math.floor((-span - off) / gap0) - 1, j1 = Math.ceil((span - off) / gap0) + 1;
 
       for (let j = j0; j <= j1; j++) {
         const u = j * gap0 + off;                              // position along the strip, from the centre
         let y, sc = 1, cz = 1, ph = 0;
-        if (kap > 1e-7) {
-          ph = u * kap; cz = Math.cos(ph);
+        if (kapU > 1e-7) {
+          ph = u * kapU; cz = Math.cos(ph);
           if (cz < 0.04 * (1 - m) || Math.abs(ph) > Math.PI / 2) continue;
-          const zz = (cz - 1) / kap; sc = P / (P - zz);
-          y = (Math.sin(ph) / kap) * sc;
+          const zz = (cz - 1) / kapU; sc = P / (P - zz);
+          y = (Math.sin(ph) / kapU) * sc;
         } else y = u;
         if (Math.abs(y) > lim) continue;
         const rnd = hash(j + r.seed), rnd2 = hash(j * 1.7 + r.seed + 3.3);
@@ -754,12 +761,14 @@
         const amp = Math.min(h0 * 0.03, Math.abs(inner - outer) * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
         if (ring) {
           // the same stroke on the band and on the ring, mixed: each band bends round into half of one circle
-          const sg = si ? -1 : 1, Ro = rg.R + rg.L + rg.push, Ri = rg.R + rg.push;
-          const cp = Math.cos(rg.psi), sp = Math.sin(rg.psi), sph = Math.sin(ph), cph = Math.cos(ph);
+          const sg = si ? -1 : 1, Ro = rg.Ro, Ri = rg.Ri;
+          const sph = Math.sin(ph), cph = Math.cos(ph);
           const pt = (t, wv) => {
             const fxx = xo + (xi - xo) * t, fyy = yo + (yi - yo) * t + wv;
             const ax = cth * fxx - sth * fyy, ay = sth * fxx + cth * fyy;
-            const rad = Ro + (Ri - Ro) * t, bx = rad * sph + cph * wv, by = sg * (rad * cph - sph * wv);
+            // on the ring the wave narrows toward the centre, and the inner ends lead the turn: a gentle clockwise swirl
+            const rad = Ro + (Ri - Ro) * t, wr = wv * rad / Ro, bx = rad * sph + cph * wr, by = sg * (rad * cph - sph * wr);
+            const rot = rg.psi + rg.tw * (1 - rad / Ro), cp = Math.cos(rot), sp = Math.sin(rot);
             const qx = bx * cp - by * sp, qy = bx * sp + by * cp;
             return [ax + (qx - ax) * m, ay + (qy - ay) * m];
           };
@@ -1037,7 +1046,10 @@
         menuLinks.forEach(a => a.classList.toggle('is-on', (a.dataset.go === 'about' && act === 2) || (a.dataset.go === 'work' && act === 3)));
       }
 
-      phase += dt * (reduce ? 0.012 : 0.05);
+      const mR = eio(smooth(0.25, 0.65, a));                         // bands bent into one ring
+      const kR = eio(smooth(0.6, 1, a));                             // the ring draws its lines in to the centre
+      phase += dt * (reduce ? 0.012 : 0.05) * (1 - mR);              // on the ring the strokes stop sliding ...
+      if (!reduce) spin += dt * (0.22 + Math.min(1, velS / 1800)) * mR;   // ... and the whole ring turns, always clockwise
       curTh = th; curZm = zm;
       const kapR = mix(kap, boost / Rc, e);
       // the lines keep streaming as they close in, then ease to a stop as the ring forms
@@ -1045,13 +1057,14 @@
       const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx + 0.5 * (clamp(Ss - S3, 0, S4 - S3) + Ls * (xs - xs * xs / 2));
       // the two bands slide in to the ring's radius, then bend round into one circle that slowly turns
       const cOuter = vh / 2 - hMg - hThick / 2;
-      const cT = mix(cOuter, ringR + ringL / 2, eio(clamp(a / 0.5, 0, 1)));
-      const mR = eio(smooth(0.3, 1, a));
+      const cT = mix(cOuter, ringR + ringL / 2, eio(clamp(a / 0.4, 0, 1)));
       const R = b > 0 ? holeMax * Math.pow(b, 1.6) : 0;             // the tear: slow to start, then it rips
-      const push = Math.max(0, R * 1.05 + curlMax * 0.6 - ringR);
-      const visR = 1 - smooth(0.3, 0.75, b);
+      // the strokes reach in until they touch the centre; the tear then pushes them back as they fade
+      const Ri = Math.max(mix(ringR, 2, kR), b > 0 ? R * 1.1 + curlMax * 0.5 : 0);
+      const Ro = Math.max(mix(ringR + ringL, ringR + ringL * 0.55, kR), Ri + ringL * 0.4);
+      const visR = 1 - smooth(0, 0.22, b);
       if (visR > 0.001) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, visR, (cOuter - cT) * e,
-        { m: mR, R: ringR, L: ringL, push, psi: Math.max(0, Ss - S4) / vh * 0.5 });
+        { m: mR, Ro, Ri, psi: spin, tw: 0.7 * kR });
       else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
 
       // the paper underneath, seen through the tear
