@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. The line rails swirl into a ring and the dark tears open onto white paper, a designer's canvas with selectable phone frames, prototype links and a dot grid under the cursor. A floating glass header, a pointer spotlight, an onion-skin cursor and a three-size type system. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. The line rails swirl into a ring and the dark tears open onto white paper, a designer's canvas with a dot grid under the cursor. A floating glass header, a pointer spotlight, an onion-skin cursor and a three-size type system. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -354,29 +354,7 @@
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: linear-gradient(125deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 38%);
   }
-  /* the designer's canvas: a frame is selected the way a design tool selects it */
-  .idea-ph { position: relative; }
-  .sel {
-    position: absolute; inset: calc(-1 * var(--sp-1)); pointer-events: none; border: 1px solid var(--paper-ink);
-    opacity: 0; transform: scale(1.035); transition: opacity .35s var(--ease-out), transform .7s var(--ease-out), translate var(--dur-2) var(--ease-out);
-  }
-  .sel i { position: absolute; width: 9px; height: 9px; margin: -5px; background: #fff; border: 1px solid var(--paper-ink); transform: scale(0); transition: transform .5s var(--ease-spring) .08s; }
-  .sel i:nth-child(1) { left: 0; top: 0; } .sel i:nth-child(2) { right: 0; top: 0; margin-right: -5px; }
-  .sel i:nth-child(3) { left: 0; bottom: 0; margin-bottom: -5px; } .sel i:nth-child(4) { right: 0; bottom: 0; margin: 0 -5px -5px 0; }
-  .sel b {
-    position: absolute; left: 50%; top: calc(100% + var(--sp-2)); translate: -50% 0; padding: .1em .65em; border-radius: var(--r-round);
-    background: var(--paper-ink); color: #fff; font-weight: var(--wt-regular); white-space: nowrap; font-variant-numeric: tabular-nums;
-    opacity: 0; transform: translateY(-6px); transition: opacity .35s .1s, transform .6s var(--ease-out) .1s;
-  }
-  .idea-ph:hover .sel, .idea.is-sel .sel { opacity: 1; transform: none; }
-  .idea-ph:hover .sel i, .idea.is-sel .sel i { transform: none; }
-  .idea-ph:hover .sel b, .idea.is-sel .sel b { opacity: 1; transform: none; }
-  .idea-ph:hover .phone, .idea-ph:hover .sel { translate: 0 -10px; }
-  /* prototype links from one concept to the next, drawn as you scroll */
-  .flow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .fl-p { fill: none; stroke: rgba(12,12,12,.55); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .fl-o { fill: var(--paper); stroke: rgba(12,12,12,.7); stroke-width: 1.4; opacity: 0; }
-  .fl-a { fill: none; stroke: rgba(12,12,12,.7); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .idea-ph:hover .phone { translate: 0 -10px; }
 
   /* ================================================================ CURSOR: a ring that grows on links and says View on the cases */
   .cursor { position: fixed; left: 0; top: 0; z-index: 70; width: 40px; height: 40px; margin: -20px 0 0 -20px; pointer-events: none; opacity: 0; transition: opacity var(--dur-1); mix-blend-mode: difference; }
@@ -437,8 +415,6 @@
     .phone { border-radius: 18px; }
     .idea, .idea:nth-of-type(even) { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-3); }
     .idea-ph { width: 62%; }
-    .flow { display: none; }
-    .sel b { top: auto; bottom: calc(100% + var(--sp-2)); transform: translateY(6px); }
     .idea:nth-of-type(even) .idea-ph { order: 0; margin-left: auto; }
     .cs-card { margin-bottom: var(--sp-3); }
     .menu { gap: 1.8em; }
@@ -610,17 +586,16 @@
 
     <section class="ideas" id="ideas" aria-label="Interaction concepts">
       <div class="ideas-in">
-        <svg class="flow" aria-hidden="true"><g><path class="fl-p" pathLength="1" /><circle class="fl-o" r="4.5" /><path class="fl-a" /></g><g><path class="fl-p" pathLength="1" /><circle class="fl-o" r="4.5" /><path class="fl-a" /></g></svg>
         <article class="idea">
-          <div class="idea-ph"><span class="phone" aria-hidden="true"></span><span class="sel" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="t-3">390 × 844</b></span></div>
+          <div class="idea-ph"><span class="phone" aria-hidden="true"></span></div>
           <div class="idea-tx"><p class="idea-n t-3">01</p><h3 class="idea-h t-2">Interaction concept</h3><p class="idea-d t-3">A short note on the idea: the problem it solves and how it feels to use.</p></div>
         </article>
         <article class="idea">
-          <div class="idea-ph"><span class="phone" aria-hidden="true"></span><span class="sel" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="t-3">390 × 844</b></span></div>
+          <div class="idea-ph"><span class="phone" aria-hidden="true"></span></div>
           <div class="idea-tx"><p class="idea-n t-3">02</p><h3 class="idea-h t-2">Interaction concept</h3><p class="idea-d t-3">What sparked it, what it changes for people, and the one detail that makes it work.</p></div>
         </article>
         <article class="idea">
-          <div class="idea-ph"><span class="phone" aria-hidden="true"></span><span class="sel" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="t-3">390 × 844</b></span></div>
+          <div class="idea-ph"><span class="phone" aria-hidden="true"></span></div>
           <div class="idea-tx"><p class="idea-n t-3">03</p><h3 class="idea-h t-2">Interaction concept</h3><p class="idea-d t-3">The moment it improves, the motion behind it, and why it feels natural in the hand.</p></div>
         </article>
       </div>
@@ -1034,26 +1009,6 @@
     lens.style.transform = `translate3d(${cxr.toFixed(1)}px,${cyr.toFixed(1)}px,0)`;
     lens.style.backgroundPosition = `${md(-(cxr - 190), 24).toFixed(1)}px ${md(-(cyr - 190 - pinTop), 24).toFixed(1)}px`;
   }
-  // prototype links: from the bottom of one concept's frame, round under its note, into the top of the next
-  const flow = document.querySelector('.flow'), flowG = flow ? [...flow.children] : [], ideasIn = document.querySelector('.ideas-in');
-  function flowFollow() {
-    if (!flow || vw <= 720) return;
-    const fr = ideasIn.getBoundingClientRect();
-    if (fr.top > vh || fr.bottom < 0) return;
-    flowG.forEach((g, i) => {
-      const A = ideaEls[i].ph.getBoundingClientRect(), B = ideaEls[i + 1].ph.getBoundingClientRect();
-      const toR = B.left > A.left, sx = (toR ? A.right : A.left) - fr.left, sy = A.top + A.height * 0.8 - fr.top;
-      const ex = B.left + B.width / 2 - fr.left, ey = B.top - fr.top - 14;
-      const p = reduce ? 1 : clamp((vh * 0.72 - (A.top + A.height * 0.8)) / Math.max(60, B.top - (A.top + A.height * 0.8)), 0, 1);
-      const [path, dot, arr] = g.children;
-      path.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)} C${(sx + (ex - sx) * 0.75).toFixed(1)} ${sy.toFixed(1)} ${ex.toFixed(1)} ${(sy + (ey - sy) * 0.3).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`);
-      path.style.strokeDashoffset = (1 - p).toFixed(4);
-      dot.setAttribute('cx', sx.toFixed(1)); dot.setAttribute('cy', sy.toFixed(1)); dot.style.opacity = smooth(0, 0.06, p).toFixed(3);
-      arr.setAttribute('d', `M${(ex - 6).toFixed(1)} ${(ey - 7).toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${(ex + 6).toFixed(1)} ${(ey - 7).toFixed(1)}`);
-      arr.style.opacity = smooth(0.94, 1, p).toFixed(3);
-    });
-  }
-
   /* ---------------------------------------------------------------- loop */
   let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0; let lastBg = 11, lastAct = 1;
   function setBg(v) {            // the page's own colour follows the scene, and is paper once the tear has opened
@@ -1069,7 +1024,6 @@
       if (reduce) { d.ph.style.opacity = '1'; d.parts.forEach(p => { p.style.opacity = '1'; }); continue; }
       const p = clamp((vh - r.top) / (vh * 0.65), 0, 1), ep = 1 - Math.pow(1 - p, 3);
       const drift = (r.top + r.height / 2 - vh / 2) * -0.05;
-      if (!fine) { const pr2 = d.ph.getBoundingClientRect(), on = Math.abs(pr2.top + pr2.height / 2 - vh / 2) < vh * 0.2; if (on !== d.el.classList.contains('is-sel')) d.el.classList.toggle('is-sel', on); }
       d.ph.style.opacity = smooth(0, 0.3, p).toFixed(3);
       d.ph.style.transform = `translate3d(0,${((1 - ep) * vh * 0.22 + drift).toFixed(1)}px,0) scale(${(0.94 + 0.06 * ep).toFixed(4)})`;
       const rt = d.tx.getBoundingClientRect();
@@ -1201,7 +1155,6 @@
 
     else { setBg(-1); setLight(true); }       // scrolled past the pinned part: on the paper
     ideasFollow();
-    flowFollow();
 
     if (!reduce) {
       rx += (ttx - rx) * 0.08; ry += (tty - ry) * 0.08;
