@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. The line rails swirl into a ring and the dark tears open onto white paper, a designer's canvas with a dot grid under the cursor. A floating glass header, a pointer spotlight, an onion-skin cursor and a three-size type system. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. The line rails swirl into a ring and the dark tears open onto white paper, a designer's canvas with a dot grid under the cursor. Behind the dark, a flickering haze of grained light smeared sideways and thin panes floating at the sides at different depths. A floating glass header, a pointer spotlight, an onion-skin cursor and a three-size type system in a tight neo-grotesk. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..700;1,300..500&display=swap" rel="stylesheet" />
 <style>
   /* VOICE    quiet, confident, monochrome studio portfolio
      IDEA     a scroll of paper on a roller: flat at rest, it coils as you read on
@@ -33,14 +33,14 @@
     /* unit: the desktop board is 1320 wide and 1120 tall, scaled to fit the screen */
     --u: clamp(0.5px, min(1px, calc((100vw - 48px) / 1320), calc(100vh / 1120)), 1px);
 
-    /* type: Figtree, three sizes, three weights */
-    --font: "Figtree", "Helvetica Neue", Arial, sans-serif;
+    /* type: Inter Tight, a tight neo-grotesk; three sizes, three weights */
+    --font: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
     --fs-1: calc(44 * var(--u));                     /* display: headlines, titles, statements */
     --fs-2: max(16px, calc(26 * var(--u)));          /* lead: the intro and the way on */
     --fs-3: max(13px, calc(18 * var(--u)));          /* body and labels */
     --lh-1: 1.16; --lh-2: 1.42; --lh-3: 1.6;
-    --tr-1: -.035em; --tr-2: -.02em; --tr-3: -.005em;
-    --wt-light: 300; --wt-regular: 400; --wt-bold: 700;
+    --tr-1: -.032em; --tr-2: -.016em; --tr-3: -.004em;
+    --wt-light: 300; --wt-regular: 500; --wt-bold: 700;
 
     /* space: one scale for every gap */
     --sp-1: calc(8 * var(--u)); --sp-2: calc(16 * var(--u)); --sp-3: calc(24 * var(--u));
@@ -81,17 +81,16 @@
   main { position: relative; z-index: 1; }
 
   /* ================================================================ ATMOSPHERE
-     light from above, a slow drifting glow, a spotlight that follows the pointer, a vignette and grain */
-  .ambient {
-    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-    background: radial-gradient(70% 55% at 50% -8%, var(--light), transparent 72%);
-  }
-  .ambient::before {
-    content: ""; position: absolute; left: 50%; top: 50%; width: 76vmax; height: 76vmax; margin: -38vmax 0 0 -38vmax; border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(255,255,255,.05), transparent);
-    animation: drift 32s var(--ease-io) infinite alternate;
-  }
-  @keyframes drift { from { transform: translate(-24vw, 20vh); } to { transform: translate(26vw, -18vh); } }
+     a haze of grained light smeared sideways, that drifts and flickers; thin panes floating
+     at the sides; a spotlight that follows the pointer, a vignette and grain */
+  .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .haze { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 2.4s ease .2s; }
+  .is-ready .haze { opacity: 1; }
+  .space { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; opacity: 0; transition: opacity 2s ease .6s; }
+  .is-ready .space { opacity: 1; }
+  .space i { position: absolute; left: 0; top: 0; display: block; will-change: transform, opacity; }
+  .space .pane { border: 1px solid #fff; }
+  .space .hair { width: 1px; height: 100%; background: linear-gradient(transparent, #fff 18%, #fff 82%, transparent); }
   .ambient::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 52%, rgba(0,0,0,.62) 100%); }
   .spot {
     position: absolute; left: 0; top: 0; width: 1000px; height: 1000px; margin: -500px 0 0 -500px; border-radius: 50%;
@@ -426,7 +425,8 @@
 </style>
 </head>
 <body>
-  <div class="ambient" aria-hidden="true"><div class="spot"></div></div>
+  <div class="ambient" aria-hidden="true"><canvas class="haze"></canvas><div class="spot"></div></div>
+  <div class="space" aria-hidden="true"></div>
   <div class="grain" aria-hidden="true"></div>
   <div class="cursor" aria-hidden="true"><i></i><b class="t-3">View</b></div>
   <div class="ghosts" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -728,7 +728,7 @@
     else ctx.setTransform(c, s, -s, c, vw * 0.5 * dpr, vh * 0.5 * dpr);   // draw in a centred, turnable frame
     const lim = Math.max(vw, vh) * 0.8 / zm;
     const ft = mix(0.42, 0.2, e), fb = mix(0.12, 0.2, e);
-    const lw0 = Math.max(1.1, h0 * 0.002);
+    const lw0 = Math.max(0.8, h0 * 0.0014);              // hairlines
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
     sides.forEach((r, si) => {
@@ -766,7 +766,7 @@
         const fadeTop = smooth(top - h * 0.02, top + h * ft, y), fadeBot = smooth(bot + h * 0.02, bot - h * fb, y);
         const patch = Math.exp(-Math.pow((y - py) / (h * 0.12), 2));
         const near = r.hv * Math.exp(-Math.pow((y - r.my) / (h0 * 0.2), 2));
-        const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * mix(fadeTop * fadeBot, 1, m) * mix(Math.pow(cz, 1.4), 1, m) * vis;
+        const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * 0.6 * mix(fadeTop * fadeBot, 1, m) * mix(Math.pow(cz, 1.4), 1, m) * vis;
         if (al <= 0.01) continue;
         const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(0, top, y);
         const xo = (outer + ins) * sc, xi = inner * sc;
@@ -1009,6 +1009,135 @@
     lens.style.transform = `translate3d(${cxr.toFixed(1)}px,${cyr.toFixed(1)}px,0)`;
     lens.style.backgroundPosition = `${md(-(cxr - 190), 24).toFixed(1)}px ${md(-(cyr - 190 - pinTop), 24).toFixed(1)}px`;
   }
+  /* ------------------------------------------------------------ the haze
+     Behind the dark: soft patches of light with a fine grain bent through them,
+     smeared sideways like a long exposure. They drift as the page flows past,
+     flicker a little like an old lamp, and warm up round the pointer. */
+  const hz = document.querySelector('.haze');
+  let gl = null, hzU = {}, hzLast = -1e9, hzAmp = 0, hzMx = 0.5, hzMy = 0.5, hzMon = 0, hzW = 0, hzH = 0;
+  try { gl = hz.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); } catch (err) { gl = null; }
+  if (gl) {
+    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
+    const vs = sh(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }');
+    const fs = sh(gl.FRAGMENT_SHADER, `precision mediump float;
+uniform vec2 uRes; uniform float uTime, uScroll, uSide, uAmp; uniform vec3 uMouse;
+float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
+  return mix(mix(h(i), h(i + vec2(1., 0.)), u.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), u.x), u.y); }
+float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * n(p); p = p * 2.07 + vec2(13.7, 7.3); a *= .5; } return v; }
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float asp = uRes.x / uRes.y, t = uTime;
+  vec2 p = vec2((uv.x - .5) * asp, uv.y - .5);
+  float y = p.y - uScroll;
+  // broad patches of light, stretched sideways and slowly folding
+  vec2 q = vec2(p.x * .62 + uSide - t * .012, y * 2.1);
+  vec2 w = vec2(fbm(q + vec2(0., t * .045)), fbm(q + vec2(4.3, -t * .04)));
+  float b = fbm(q * 1.2 + (w - .5) * 1.5);
+  float pt = smoothstep(.4, .78, b);
+  // smeared: thin horizontal streaks run through it
+  float st = fbm(vec2(p.x * .8 - t * .035 + uSide, y * 30.));
+  // the grain: fine lines bent round knots, like brushed wood
+  float k = fbm(vec2(p.x * 2.2 + uSide, y * 6.) + w * 2.);
+  float g = .5 + .5 * sin(y * 230. + k * 22.);
+  float grain = .66 + .34 * g * g;
+  // gathered toward the middle, dark at the edges
+  float cen = smoothstep(1.05, .12, length(p * vec2(.72, 1.2)));
+  float col = asp > 1. ? mix(.6, 1., smoothstep(.08, .5, abs(p.x))) : .9;   // a little quieter behind the text column
+  float L = pt * (.35 + .75 * st) * grain * cen * col;
+  // the pointer warms the light round it
+  vec2 mp = vec2((uMouse.x - .5) * asp, uMouse.y - .5);
+  float md = length((p - mp) * vec2(.75, 1.35));
+  L += uMouse.z * exp(-md * md * 6.) * (.12 + .55 * pt) * grain;
+  L *= uAmp;
+  gl_FragColor = vec4(vec3(L), L);
+}`);
+    const pg = vs && fs ? gl.createProgram() : null;
+    if (pg) { gl.attachShader(pg, vs); gl.attachShader(pg, fs); gl.linkProgram(pg); }
+    if (pg && gl.getProgramParameter(pg, gl.LINK_STATUS)) {
+      gl.useProgram(pg);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pg, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      ['uRes', 'uTime', 'uScroll', 'uSide', 'uAmp', 'uMouse'].forEach(k => { hzU[k] = gl.getUniformLocation(pg, k); });
+    } else gl = null;
+  }
+  if (!gl) hz.style.display = 'none';
+  function hazeFollow(now, Ss, Sx, a, show) {
+    if (!gl) return;
+    if (show !== (hz.style.visibility !== 'hidden')) hz.style.visibility = show ? '' : 'hidden';
+    if (!show) return;
+    if (now - hzLast < (reduce ? 120 : 33)) return;                  // thirty frames a second is plenty for a haze
+    const dt = Math.min(0.2, (now - hzLast) / 1000); hzLast = now;
+    const sc = vw <= 720 ? 0.45 : 0.5, w = Math.max(2, Math.round(vw * sc)), h = Math.max(2, Math.round(vh * sc));
+    if (w !== hzW || h !== hzH) { hzW = hz.width = w; hzH = hz.height = h; gl.viewport(0, 0, w, h); }
+    const T = reduce ? 3 : now / 1000;
+    // a lamp that is not quite steady: a slow waver and, now and then, a short dip
+    const k = Math.floor(T * 1.7), ph = T * 1.7 - k;
+    const dip = !reduce && hash(k * 1.37) > 0.84 ? 0.16 * Math.sin(Math.PI * Math.min(1, ph * 3)) * (hash(k * 2.9) > 0.5 ? 1 : 0.5) : 0;
+    const flick = reduce ? 1 : 1 + 0.04 * Math.sin(T * 6.1) + 0.03 * Math.sin(T * 15.7 + 1.3) - dip;
+    hzAmp += ((1 - 0.6 * smooth(0, 0.5, a)) - hzAmp) * (1 - Math.exp(-dt * 3));
+    const on = fine && pointerIn ? 1 : 0;
+    hzMon += (on - hzMon) * (1 - Math.exp(-dt * 2));
+    hzMx += (mx / vw - hzMx) * (1 - Math.exp(-dt * 3)); hzMy += (1 - my / vh - hzMy) * (1 - Math.exp(-dt * 3));
+    gl.uniform2f(hzU.uRes, w, h); gl.uniform1f(hzU.uTime, T);
+    gl.uniform1f(hzU.uScroll, Ss / vh * 0.16); gl.uniform1f(hzU.uSide, Sx / Math.max(vw, 1) * 0.3);
+    gl.uniform1f(hzU.uAmp, 0.5 * hzAmp * flick); gl.uniform3f(hzU.uMouse, hzMx, hzMy, hzMon);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /* ------------------------------------------------------------ space
+     Thin panes and hairlines float at the sides at different depths, like glass
+     in a room the content flows through. Deeper ones drift past more slowly. */
+  const space = document.querySelector('.space');
+  const spEls = [];
+  (function buildSpace() {
+    const mob = innerWidth <= 720, nP = mob ? 6 : 11, nH = mob ? 2 : 4;
+    const hx = [0.14, 0.73, 0.86, 0.25];
+    for (let i = 0; i < nH; i++) spEls.push({ k: 'hair', x: hx[i], d: 0.2 + hash(i * 3.3 + 1) * 0.5, y: 0, w: 0, h: 0 });
+    for (let i = 0; i < nP; i++) {
+      const left = i % 2 === 0, r = hash(i * 7.1 + 2), d = 0.15 + hash(i * 5.3 + 3) * 0.6;
+      const w = (mob ? 0.18 : 0.06) + hash(i * 2.9 + 4) * (mob ? 0.16 : 0.11);
+      spEls.push({ k: 'pane', d, left, w,
+        x: mob ? (left ? -w * 0.6 + r * 0.04 : 1 - w * 0.4 - r * 0.04) : (left ? 0.02 + r * (0.26 - w) : 0.72 + r * (0.26 - w)),
+        h: 0.1 + hash(i * 4.7 + 5) * 0.28, y: hash(i * 8.3 + 6) });
+    }
+    spEls.forEach((s, i) => {
+      const el = document.createElement('i'); el.className = s.k; space.appendChild(el); s.el = el;
+      s.a = (s.k === 'hair' ? 0.05 + 0.06 * s.d : 0.06 + 0.12 * s.d) * (innerWidth <= 720 ? 0.75 : 1);
+      s.fw = 0.6 + hash(i * 6.7 + 7) * 1.6; s.fp = hash(i * 9.1 + 8) * 6.28;
+    });
+  })();
+  let spx = 0, spy = 0, spT = 0;
+  function spaceFollow(now, dt, Ss, Sx, a, show) {
+    if (show !== (space.style.visibility !== 'hidden')) space.style.visibility = show ? '' : 'hidden';
+    if (!show) return;
+    if (fine && pointerIn && !reduce) { spx += ((mx / vw) * 2 - 1 - spx) * (1 - Math.exp(-dt * 2)); spy += ((my / vh) * 2 - 1 - spy) * (1 - Math.exp(-dt * 2)); }
+    const fy = Math.min(Ss, Smax + T), fade = 1 - smooth(0.05, 0.55, a), md = (v, n) => ((v % n) + n) % n;
+    const T2 = now / 1000;
+    for (const s of spEls) {
+      const d = s.d;
+      let fl = 1;
+      if (!reduce) {                                                // each pane catches the light unevenly, and now and then flickers
+        const k = Math.floor(T2 * s.fw + s.fp), q = T2 * s.fw + s.fp - k;
+        fl = 0.78 + 0.22 * Math.sin(T2 * s.fw * 1.9 + s.fp) - (hash(k * 3.1 + s.fp) > 0.9 ? 0.5 * Math.sin(Math.PI * Math.min(1, q * 4)) : 0);
+      }
+      let o = Math.max(0, s.a * fl * fade);
+      if (s.k === 'hair') {
+        const x = md(s.x * vw - Sx * d * 0.45 - spx * d * 18 + 60, vw + 120) - 60;
+        s.el.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      } else {
+        const w = s.w * vw, h = s.h * vh, spanY = vh + h + 160, spanX = vw + w + 240;
+        if (s.pw !== w || s.ph !== h) { s.pw = w; s.ph = h; s.el.style.width = w.toFixed(0) + 'px'; s.el.style.height = h.toFixed(0) + 'px'; }
+        const y = md(s.y * spanY - fy * d * 0.5 - spy * d * 10, spanY) - h - 80;
+        const x = md(s.x * vw - Sx * d * 0.45 - spx * d * 26 + w + 120, spanX) - w - 120;
+        if (vw > 720) o *= smooth(0.17, 0.33, Math.abs((x + w / 2) / vw - 0.5));   // stays out of the content's way
+        s.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      }
+      s.el.style.opacity = o.toFixed(3);
+    }
+  }
+
   /* ---------------------------------------------------------------- loop */
   let last = performance.now(), t0 = last, Ss = 0, lastS = 0, velS = 0; let lastBg = 11, lastAct = 1;
   function setBg(v) {            // the page's own colour follows the scene, and is paper once the tear has opened
@@ -1155,6 +1284,9 @@
 
     else { setBg(-1); setLight(true); }       // scrolled past the pinned part: on the paper
     ideasFollow();
+    const dark = sr.bottom > 0 && b < 1;
+    hazeFollow(now, Ss, Sx, a, dark);
+    spaceFollow(now, dt, Ss, Sx, a, dark);
 
     if (!reduce) {
       rx += (ttx - rx) * 0.08; ry += (tty - ry) * 0.08;
