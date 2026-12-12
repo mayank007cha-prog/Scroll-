@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#0b0b0b" />
 <title>Mayank — Animator turned UI/UX Designer</title>
-<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers, flanked by curved line rails, curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. The line rails swirl into a ring and the dark tears open onto white paper, a designer's canvas with a dot grid under the cursor. Behind the dark, a flickering haze of grained light smeared sideways and thin panes floating at the sides at different depths. A floating glass header, a pointer spotlight, an onion-skin cursor and a three-size type system in a tight neo-grotesk. Monochrome personal website concept." />
+<meta name="claude:search" content="A black-and-white animated portfolio for an animator turned UI/UX designer. A centred column with black-and-white photo stickers curls onto a big roller as you scroll through the journey from animation to DigiMantra, then the roller turns and rolls three case study cards past sideways. Then the dark tears open onto white paper, a designer's canvas with a dot grid under the cursor. Behind the dark, a flickering haze of grained light smeared sideways and thin panes floating at the sides at different depths. A floating glass header, a pointer spotlight, an onion-skin cursor and a three-size type system in a tight neo-grotesk. Monochrome personal website concept." />
 <meta name="description" content="An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -159,11 +159,7 @@
   }
   .pin.is-open { --veil: 0px; }
   .pin.is-bare { -webkit-mask-image: none; mask-image: none; }
-  .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 1.8s ease .1s; }
-  .is-ready .fx { opacity: 1; }
   .stage { position: relative; width: calc(1320 * var(--u)); height: calc(1095 * var(--u)); margin: 0 auto; }
-  .rail { position: absolute; top: calc(15 * var(--u)); width: calc(195 * var(--u)); height: calc(1070 * var(--u)); pointer-events: none; }
-  .rail--left { left: 0; } .rail--right { right: 0; }
   .col {
     position: absolute; left: calc(326 * var(--u)); top: calc(48 * var(--u)); width: calc(669 * var(--u)); height: 100%;
     perspective: 1100px; transform-style: preserve-3d;
@@ -313,7 +309,7 @@
   }
   .cs-i:hover .cs-card { border-color: var(--line-2); }
 
-  /* ---- the opening: the lines swirl into a ring, then the dark tears open onto paper ---- */
+  /* ---- the opening: the dark tears open onto paper ---- */
   .lit {
     position: absolute; inset: 0; visibility: hidden; color: var(--paper-ink); overflow: hidden;
     background: radial-gradient(62% 58% at 50% 46%, #f3f3f0 0%, var(--paper) 100%), var(--paper);
@@ -389,9 +385,7 @@
       --frame-pad: 4vw; --frame-w: calc(68vw + var(--frame-pad) * 2); --frame-x: 0px; --hdr-h: 48px;
     }
     .stage { width: 100%; height: auto; padding: calc(var(--fade) + 72px) 0 0; }
-    .rail { top: calc(var(--edge) * 2 + 24px); height: calc(100vh - var(--edge) * 4 - 48px); height: calc(100svh - var(--edge) * 4 - 48px); width: 8vw; }
-    .rail--left { left: 2vw; } .rail--right { right: 2vw; }
-    .col { position: relative; left: auto; top: auto; width: auto; height: auto; margin: 0 16vw; }   /* 68vw wide, with 6vw of air to each line rail */
+    .col { position: relative; left: auto; top: auto; width: auto; height: auto; margin: 0 16vw; }   /* 68vw wide */
     .headline { position: relative; top: auto; left: auto; width: auto; }
     .badge { position: relative; left: auto; top: auto; width: 54%; margin: var(--sp-4) 0 0 auto; }
     .intro { position: relative; left: auto; top: auto; width: auto; margin-top: calc(-3.48 * var(--fs-1)); }
@@ -420,7 +414,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; }
-    .ln > span, .badge__in, .dot i, .dots i, .fx, .chrome { transition-duration: .01s !important; transition-delay: 0s !important; }
+    .ln > span, .badge__in, .dot i, .dots i, .chrome { transition-duration: .01s !important; transition-delay: 0s !important; }
   }
 </style>
 </head>
@@ -444,10 +438,7 @@
     <!-- ======== ONE SECTION: hero + journey on a roller, which then turns and opens on the case studies -->
     <section class="roll" id="roll" aria-label="Introduction, journey and case studies">
       <div class="pin">
-        <canvas class="fx" aria-hidden="true"></canvas>
         <div class="stage" id="stage">
-          <div class="rail rail--left" aria-hidden="true"></div>
-          <div class="rail rail--right" aria-hidden="true"></div>
           <div class="col" id="col">
             <h1 class="headline t-1" aria-label="From making things move to making things work">
               <span class="ln ri" style="--d:.15s" aria-hidden="true"><span>from making things move</span></span>
@@ -619,8 +610,6 @@
   const stage = document.getElementById('stage');
   const col = document.getElementById('col');
   const items = [...col.querySelectorAll('.ri')];
-  const fx = section.querySelector('.fx'), ctx = fx.getContext('2d');
-  const zones = [...section.querySelectorAll('.rail')];
   const cs = document.getElementById('work'), csIn = document.getElementById('cs-in');
   const caseEls = [...csIn.children];
   const lit = document.getElementById('lit'), litT = document.getElementById('lit-t');
@@ -645,19 +634,17 @@
   /* ------------------------------------------------------------ layout
      One pinned section, three acts driven by scroll:
        1. the column is laid out flat, then curls onto a cylinder as you read
-       2. the whole roller turns a quarter and rushes toward you; the line
-          rails swing from the sides to the top and bottom
+       2. the whole roller turns a quarter and rushes toward you
        3. the problem statements roll past sideways on the turned roller
-       4. the rails close in and swirl into a ring; the dark tears open from
+       4. the cases slip away; the dark tears open from
           the centre, its edges curling back onto a paper with a statement
           that darkens word by word
        then the page scrolls on to the interaction concepts on that paper */
   let vw = innerWidth, vh = innerHeight, W = 1, H = 1;
   let meas = [], colTop = 0, yf = 0, Smax = 1, Rcoil = 400, P = 1100;
-  let zoneV = [], zoneH = [], gap0 = 50, h0 = 800;
   let T = 900, Rc = 600, pitch = 600, Cx = 1, cm = [], aboutS = 0;
-  let hThick = 120, hMg = 20, S3 = 1, S4 = 1, A4 = 1, B4 = 1, C4 = 1, total = 1;
-  let ringR = 300, ringL = 120, holeMax = 1200, curlMax = 60, hdrC = null, spin = 0;
+  let S3 = 1, S4 = 1, A4 = 1, B4 = 1, C4 = 1, total = 1;
+  let holeMax = 1200, curlMax = 60, hdrC = null;
   const inPoly = (x, y, P) => { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], c = P[j]; if ((a[1] > y) !== (c[1] > y) && x < (c[0] - a[0]) * (y - a[1]) / (c[1] - a[1]) + a[0]) o = !o; } return o; };
   const XS = 1.4;                                          // scroll px per px of sideways travel
 
@@ -679,19 +666,7 @@
     Smax = Math.max(vh * 0.6, lastB - yf - vh * 0.12);
     Rcoil = clamp(vh * 0.46, 280, 520);
 
-    // rails: measured on the sides, and a target pair along the top and bottom.
-    // Both live in a frame centred on the screen; the top/bottom pair is written
-    // before the quarter turn, so the frame is vh wide and vw tall.
-    zoneV = zones.map(z => { const r = z.getBoundingClientRect(); return { x0: r.left - pr.left - vw / 2, x1: r.right - pr.left - vw / 2, y0: r.top - pr.top - vh / 2, y1: r.bottom - pr.top - vh / 2 }; });
-    h0 = zoneV[0].y1 - zoneV[0].y0; gap0 = h0 / 16.2;
-    const thick = vw <= 720 ? vh * 0.085 : clamp(vh * 0.15, 70, 170), mg = vh * 0.03;
-    hThick = thick; hMg = mg;
-    zoneH = [
-      { x0: -vh / 2 + mg, x1: -vh / 2 + mg + thick, y0: -vw / 2, y1: vw / 2 },
-      { x0: vh / 2 - mg - thick, x1: vh / 2 - mg, y0: -vw / 2, y1: vw / 2 },
-    ];
     W = Math.round(pr.width * dpr); H = Math.round(pr.height * dpr);
-    if (fx.width !== W || fx.height !== H) { fx.width = W; fx.height = H; }
 
     // case statements, on a roller whose axis now stands upright
     caseEls.forEach(el => { el.style.transform = 'none'; });
@@ -702,131 +677,12 @@
     Cx = (cm.length - 1) * pitch;
     T = vh * 1.1;
     S3 = Smax + T + Cx * XS; S4 = S3 + vh * 0.25;
-    A4 = vh * 1.3; B4 = vh * 1.3; C4 = vh * 1.1;
+    A4 = vh * 0.6; B4 = vh * 1.3; C4 = vh * 1.1;
     total = S4 + A4 + B4 + C4 + vh * 0.35;
-    ringR = Math.min(vw, vh) * 0.3; ringL = Math.min(hThick, ringR * 0.42);
     holeMax = Math.hypot(vw, vh) / 2 / 0.68 + 60; curlMax = Math.min(vw, vh) * 0.065;
     if (tearC.width !== W || tearC.height !== H) { tearC.width = W; tearC.height = H; }
     hdrC = null;
     section.style.height = (vh + total) + 'px';
-  }
-
-  /* ------------------------------------------------------------ rails */
-  const sides = ['left', 'right'].map((side, k) => ({ side, seed: k * 97.13, f: 0.45 + Math.random() * 0.35, target: 0.6, timer: 1 + k * 1.7, hover: false, hv: 0, my: 0, z: null }));
-  sides.forEach(r => { r.target = r.f; });
-  let phase = 0, curTh = 0, curZm = 1;
-
-  function drawRails(time, dt, kap, S, e, th, zm, vis, conv, rg) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    const cth = Math.cos(th) * zm, sth = Math.sin(th) * zm, c = cth * dpr, s = sth * dpr;
-    const ring = !!rg && rg.m > 0.0005, m = ring ? rg.m : 0;     // m: how far the two bands have bent into one ring
-    // on the ring the spacing snaps to a whole number of strokes per half, so the two halves close without a seam
-    let kapU = kap, dU = 0;
-    if (ring && kap > 1e-7) { dU = Math.PI / Math.max(8, Math.round(Math.PI / (gap0 * kap))); kapU = mix(kap, dU / gap0, m); }
-    if (ring) ctx.setTransform(dpr, 0, 0, dpr, vw * 0.5 * dpr, vh * 0.5 * dpr);   // points are placed on screen by hand
-    else ctx.setTransform(c, s, -s, c, vw * 0.5 * dpr, vh * 0.5 * dpr);   // draw in a centred, turnable frame
-    const lim = Math.max(vw, vh) * 0.8 / zm;
-    const ft = mix(0.42, 0.2, e), fb = mix(0.12, 0.2, e);
-    const lw0 = Math.max(0.8, h0 * 0.0014);              // hairlines
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
-    sides.forEach((r, si) => {
-      const zv = zoneV[si], zh = zoneH[si]; if (!zv) return;
-      const cv = si ? -conv : conv;                          // frame x runs bottom to top once turned
-      const z = r.z = { x0: mix(zv.x0, zh.x0 + cv, e), x1: mix(zv.x1, zh.x1 + cv, e), y0: mix(zv.y0, zh.y0, e), y1: mix(zv.y1, zh.y1, e) };
-      const top = z.y0, bot = z.y1, h = bot - top;
-      r.timer -= dt;
-      if (r.timer <= 0) { r.target = mix(0.34, 0.18, e) + Math.random() * mix(0.56, 0.64, e); r.timer = 4 + Math.random() * 4; }
-      r.f += (r.target - r.f) * (1 - Math.exp(-dt * 0.8)) * (1 - m);   // the bright patch holds still on the ring, and turns with it
-      r.hv += ((r.hover ? 1 : 0) - r.hv) * (1 - Math.exp(-dt * 5));
-      const py = top + h * r.f;
-
-      let off = phase * h0 - S;
-      if (dU) {                                              // lay the strokes half a step from each join
-        const k1 = dU / gap0, md = (x, n) => ((x % n) + n) % n;
-        off += m * (md(Math.PI / 2 - dU / 2 - off * k1 + dU / 2, dU) - dU / 2) / k1;
-      }
-      const outer = r.side === 'left' ? z.x0 : z.x1;
-      const inner = r.side === 'left' ? z.x1 : z.x0;
-      const span = kapU > 1e-7 ? Math.min(Math.PI / 2 / kapU, lim) : lim;
-      const j0 = Math.floor((-span - off) / gap0) - 1, j1 = Math.ceil((span - off) / gap0) + 1;
-
-      for (let j = j0; j <= j1; j++) {
-        const u = j * gap0 + off;                              // position along the strip, from the centre
-        let y, sc = 1, cz = 1, ph = 0;
-        if (kapU > 1e-7) {
-          ph = u * kapU; cz = Math.cos(ph);
-          if (cz < 0.04 * (1 - m) || Math.abs(ph) > Math.PI / 2) continue;
-          const zz = (cz - 1) / kapU; sc = P / (P - zz);
-          y = (Math.sin(ph) / kapU) * sc;
-        } else y = u;
-        if (Math.abs(y) > lim) continue;
-        const rnd = hash(j + r.seed), rnd2 = hash(j * 1.7 + r.seed + 3.3);
-        const fadeTop = smooth(top - h * 0.02, top + h * ft, y), fadeBot = smooth(bot + h * 0.02, bot - h * fb, y);
-        const patch = Math.exp(-Math.pow((y - py) / (h * 0.12), 2));
-        const near = r.hv * Math.exp(-Math.pow((y - r.my) / (h0 * 0.2), 2));
-        const al = Math.min(1, 0.1 + rnd * 0.06 + patch * 0.85 + near * 0.3) * 0.6 * mix(fadeTop * fadeBot, 1, m) * mix(Math.pow(cz, 1.4), 1, m) * vis;
-        if (al <= 0.01) continue;
-        const ins = (inner - outer) * (0.02 + rnd2 * 0.1) * smooth(0, top, y);
-        const xo = (outer + ins) * sc, xi = inner * sc;
-        const yi = y, yo = y * 1.16;                           // outward fan
-        const amp = Math.min(h0 * 0.03, Math.abs(inner - outer) * 0.17) * (1 - Math.min(1, near * 1.2)), segs = amp > 0.3 ? 16 : 1;   // curved at rest, straight under the pointer
-        if (ring) {
-          // Each band bends like a ribbon round its own centre line (radius Rb), curling up at both ends
-          // until the two halves close into one circle. Strokes keep their order, so nothing crosses.
-          const sg = si ? -1 : 1, Ro = rg.Ro, Ri = rg.Ri, Rb = rg.Rb, kb = m / Rb;   // sg: screen side, bottom +1, top -1
-          const pt = (t, wv) => {
-            const fxx = xo + (xi - xo) * t;
-            const s0 = yo + (yi - yo) * t + wv, r0 = -sg * fxx;          // on the straight band: along x, and out from the middle
-            const rad = Ro + (Ri - Ro) * t;
-            const s1 = ph * Rb + wv * Rb / Ro;                           // on the ring: even spacing; the wave narrows inward
-            const sA = s0 + (s1 - s0) * m, r = r0 + (rad - r0) * m, al = sA * kb;
-            let x = sA, y = r;
-            if (Math.abs(al) > 1e-6) { const sn = Math.sin(al), cs = Math.cos(al); x = sn / kb + (r - Rb) * sn; y = Rb - (1 - cs) / kb + (r - Rb) * cs; }
-            // once closed the ring turns as one, and as it draws in the inner ends lead: a gentle clockwise swirl
-            const rot = rg.psi + rg.tw * (1 - rad / Ro), sy = sg * y;
-            if (!rot) return [x, sy];
-            const cp = Math.cos(rot), sp = Math.sin(rot);
-            return [x * cp - sy * sp, x * sp + sy * cp];
-          };
-          const p0 = pt(0, 0), p1 = pt(1, 0);
-          const gr = ctx.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
-          // as the lines draw in, each fades away from its tail back toward the centre
-          const fd = rg.fade, alr = mix(al, 0.5 + 0.3 * rnd, fd * 0.8);   // evened out as it gathers, so the swirl reads as one shape
-          for (let q = 0; q <= 5; q++) {
-            const t = q / 5, base = t < 0.45 ? mix(0.12, 0.7, t / 0.45) : mix(0.7, 1, (t - 0.45) / 0.55);
-            const tail = fd > 0.001 ? smooth(fd * 0.4, fd * 1.3, t) : 1;
-            gr.addColorStop(t, `rgba(255,255,255,${(alr * base * tail).toFixed(3)})`);
-          }
-          ctx.strokeStyle = gr;
-          ctx.lineWidth = lw0 * (1 + patch * 0.3) * mix(sc, 1, m);
-          ctx.beginPath();
-          for (let k = 0; k <= segs; k++) {
-            const t = k / segs;
-            const wv = amp * Math.sin(Math.PI * t) * (0.75 * Math.sin(time * 0.0011 + j * 0.45) + 0.25 * Math.sin(t * Math.PI * 2 - time * 0.002 + j));
-            const q = pt(t, wv);
-            k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
-          }
-          ctx.stroke();
-          continue;
-        }
-        const g = ctx.createLinearGradient(xo, yo, xi, yi);
-        g.addColorStop(0, `rgba(255,255,255,${al * 0.12})`);
-        g.addColorStop(0.45, `rgba(255,255,255,${al * 0.7})`);
-        g.addColorStop(1, `rgba(255,255,255,${al})`);
-        ctx.strokeStyle = g;
-        ctx.lineWidth = lw0 * (1 + patch * 0.3) * sc;
-        ctx.beginPath();
-        for (let k = 0; k <= segs; k++) {
-          const t = k / segs;
-          const wv = amp * Math.sin(Math.PI * t) * (0.75 * Math.sin(time * 0.0011 + j * 0.45) + 0.25 * Math.sin(t * Math.PI * 2 - time * 0.002 + j));
-          const px = xo + (xi - xo) * t, pyy = yo + (yi - yo) * t + wv;
-          k ? ctx.lineTo(px, pyy) : ctx.moveTo(px, pyy);
-        }
-        ctx.stroke();
-      }
-    });
   }
 
   /* ------------------------------------------------------------ the tear
@@ -909,18 +765,6 @@
     });
     return pts;
   }
-
-  addEventListener('pointermove', e => {
-    const pr = pin.getBoundingClientRect();
-    const X = e.clientX - pr.left - vw / 2, Y = e.clientY - pr.top - vh / 2;
-    const c = Math.cos(curTh), s = Math.sin(curTh);
-    const x = (c * X + s * Y) / curZm, y = (-s * X + c * Y) / curZm;   // into the rails' own frame
-    sides.forEach(r => {
-      const z = r.z; if (!z) return;
-      r.hover = x >= z.x0 - 12 && x <= z.x1 + 12 && y >= z.y0 && y <= z.y1;
-      r.my = y;
-    });
-  }, { passive: true });
 
   /* ------------------------------------------------------- intro + links */
   (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 900))]) : Promise.resolve())
@@ -1076,7 +920,7 @@ void main(){
     const k = Math.floor(T * 1.7), ph = T * 1.7 - k;
     const dip = !reduce && hash(k * 1.37) > 0.84 ? 0.16 * Math.sin(Math.PI * Math.min(1, ph * 3)) * (hash(k * 2.9) > 0.5 ? 1 : 0.5) : 0;
     const flick = reduce ? 1 : 1 + 0.04 * Math.sin(T * 6.1) + 0.03 * Math.sin(T * 15.7 + 1.3) - dip;
-    hzAmp += ((1 - 0.6 * smooth(0, 0.5, a)) - hzAmp) * (1 - Math.exp(-dt * 3));
+    hzAmp += ((1 - 0.25 * smooth(0.2, 1, a)) - hzAmp) * (1 - Math.exp(-dt * 3));
     const on = fine && pointerIn ? 1 : 0;
     hzMon += (on - hzMon) * (1 - Math.exp(-dt * 2));
     hzMx += (mx / vw - hzMx) * (1 - Math.exp(-dt * 3)); hzMy += (1 - my / vh - hzMy) * (1 - Math.exp(-dt * 3));
@@ -1113,7 +957,7 @@ void main(){
     if (show !== (space.style.visibility !== 'hidden')) space.style.visibility = show ? '' : 'hidden';
     if (!show) return;
     if (fine && pointerIn && !reduce) { spx += ((mx / vw) * 2 - 1 - spx) * (1 - Math.exp(-dt * 2)); spy += ((my / vh) * 2 - 1 - spy) * (1 - Math.exp(-dt * 2)); }
-    const fy = Math.min(Ss, Smax + T), fade = 1 - smooth(0.05, 0.55, a), md = (v, n) => ((v % n) + n) % n;
+    const fy = Math.min(Ss, Smax + T), fade = 1 - smooth(0.1, 0.9, a), md = (v, n) => ((v % n) + n) % n;
     const T2 = now / 1000;
     for (const s of spEls) {
       const d = s.d;
@@ -1185,7 +1029,7 @@ void main(){
     const zm = 1 + 0.32 * Math.sin(Math.PI * e);
     // act 3: sideways
     const Sx = clamp((Ss - Smax - T) / XS, 0, Cx);
-    // act 4: close in and swirl into a ring (a), tear open (b), darken the words (cF)
+    // act 4: the cases slip away (a), tear open (b), darken the words (cF)
     const a = clamp((Ss - S4) / A4, 0, 1), b = clamp((Ss - S4 - A4) / B4, 0, 1);
     const cF = clamp((Ss - S4 - A4 - B4 * 0.8) / C4, 0, 1);
 
@@ -1216,28 +1060,7 @@ void main(){
         menuLinks.forEach(a => a.classList.toggle('is-on', (a.dataset.go === 'about' && act === 2) || (a.dataset.go === 'work' && act === 3)));
       }
 
-      const mR = eio(smooth(0.25, 0.65, a));                         // bands bent into one ring
-      const kR = eio(smooth(0.55, 0.85, a));                         // the ring draws its lines in to the centre
-      const vz = smooth(0.8, 1, a);                                  // then the swirl is drawn into the point and is gone before the tear
-      phase += dt * (reduce ? 0.012 : 0.05) * (1 - smooth(0, 0.25, a));   // the strokes stop sliding before the bend ...
-      if (!reduce) spin = (spin + dt * (0.22 + Math.min(1, velS / 1800)) * clamp((mR - 0.97) / 0.03, 0, 1)) % (Math.PI * 2);   // ... and the closed ring turns, always clockwise
-      const spinD = (spin > Math.PI ? spin - Math.PI * 2 : spin) * smooth(0.5, 1, mR);   // unwound again as it opens back out
-      curTh = th; curZm = zm;
-      const kapR = mix(kap, boost / Rc, e);
-      // the lines keep streaming as they close in, then ease to a stop as the ring forms
-      const Ls = A4 * 0.5, xs = clamp((Ss - S4) / Ls, 0, 1);
-      const Srail = Ss <= Smax + T ? Ss : Smax + T + Sx + 0.5 * (clamp(Ss - S3, 0, S4 - S3) + Ls * (xs - xs * xs / 2));
-      // the two bands slide in to the ring's radius, then bend round into one circle that slowly turns
-      const cOuter = vh / 2 - hMg - hThick / 2;
-      const cT = mix(cOuter, ringR + ringL / 2, eio(clamp(a / 0.4, 0, 1)));
       const R = b > 0 ? holeMax * Math.pow(b, 1.6) : 0;             // the tear: slow to start, then it rips
-      // the strokes reach in until they touch the centre; the tear then pushes them back as they fade
-      const Ri = Math.max(mix(ringR, 2, kR), b > 0 ? R * 1.1 + curlMax * 0.5 : 0);
-      const Ro = Math.max(mix(mix(ringR + ringL, Math.min(vw, vh) * (vw <= 720 ? 0.29 : 0.223), kR), ringR * 0.36, vz), Ri + ringL * 0.4);   // and the swirl gathers in, small
-      const visR = (1 - smooth(0.35, 1, vz)) * (b > 0 ? 0 : 1);
-      if (visR > 0.001) drawRails(reduce ? 0 : time, dt, kapR, Srail, e, th, zm, visR, (cOuter - cT) * e,
-        { m: mR, Ro, Ri, Rb: ringR + ringL / 2, psi: spinD, tw: 0.7 * kR, fade: 0.6 * kR + 0.9 * vz });
-      else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); }
 
       // the paper underneath, seen through the tear
       if (!hdrC) hdrC = [header.offsetLeft - vw / 2, header.offsetTop + header.offsetHeight / 2 - vh / 2];   // its left is its centre: it is shifted back by half its width
