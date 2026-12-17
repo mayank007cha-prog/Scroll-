@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mayank — Animator turned UI/UX designer</title>
+  <meta name="description" content="Mayank is an animator turned UI/UX designer. He designs product features that solve real problems, and interaction concepts for the apps he uses every day.">
+  <meta name="theme-color" content="#0b0b0b">
+
+  <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- ================= Header ================= -->
+  <header class="site-header" data-header>
+    <a class="brand" href="#top" aria-label="Mayank, back to top">M</a>
+    <nav aria-label="Primary">
+      <ul>
+        <li class="hide-sm"><a href="#top">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#work">Work</a></li>
+        <li class="hide-sm"><a href="#approach">Approach</a></li>
+        <li><a href="#contact">Get in touch</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+
+    <!-- ================= 01 · Hero: the invisible cuboid =================
+         One sticky stage. The cuboid itself is never drawn — only the text
+         on two of its faces. Scrolling turns it about its long axis: the
+         front face (MAYANK) tips up and away while the bottom face (the
+         tagline) comes round into the front. -->
+    <section class="hero" id="top" data-theme="dark" data-hero>
+      <div class="hero__stage">
+        <div class="cuboid-scene" data-scene>
+          <div class="cuboid" data-cuboid>
+            <div class="cuboid__face cuboid__face--front">
+              <h1 class="hero-name" data-face="front"><span data-fit>Mayank</span></h1>
+            </div>
+            <div class="cuboid__face cuboid__face--bottom">
+              <p class="hero-tagline" data-face="bottom">
+                <span class="hero-tagline__line" data-fit>From making things move,</span>
+                <span class="hero-tagline__line" data-fit>to making things work.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+        <p class="hero__cue label" aria-hidden="true">Scroll</p>
+      </div>
+    </section>
+
+    <!-- ================= 02 · Intro (Figma fold 3) ================= -->
+    <section class="intro" id="about" data-theme="light" data-intro>
+      <div class="intro__frame">
+        <img class="intro__shard" style="--x:56.17%; --y:8.88%;  --s:-.6" src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
+        <img class="intro__shard" style="--x:62.41%; --y:0.25%;  --s:-1"  src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
+        <img class="intro__shard" style="--x:67.96%; --y:70.40%; --s:1.1" src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
+        <img class="intro__shard" style="--x:61.03%; --y:79.04%; --s:.7"  src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
+        <img class="intro__shard" style="--x:54.79%; --y:87.67%; --s:.4"  src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
+
+        <p class="intro__hello intro__hello--hi" aria-hidden="true" data-blur-words>hi,</p>
+        <p class="intro__hello intro__hello--iam" aria-hidden="true" data-blur-words>I am</p>
+
+        <figure class="intro__photo" data-intro-photo>
+          <picture>
+            <source srcset="assets/img/mayank-sticker.webp" type="image/webp">
+            <img src="assets/img/mayank-sticker.png" alt="Portrait of Mayank smiling, in a dark shirt" width="900" height="1091">
+          </picture>
+        </figure>
+
+        <div class="intro__copy">
+          <h2 class="intro__name"><span class="sr-only">hi, I am </span>Mayank</h2>
+          <p class="intro__desc">An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 03 · Disciplines drum ================= -->
+    <section class="drum" data-theme="light" data-drum>
+      <div class="drum__stage">
+        <div class="drum__tilt">
+          <p class="drum__label label">I work across</p>
+          <ul class="drum__wheel" data-wheel>
+            <li>UI Design</li>
+            <li>UX Design</li>
+            <li>Interaction Design</li>
+            <li>Motion Design</li>
+            <li>Product Design</li>
+            <li>Prototyping</li>
+            <li>Design Systems</li>
+            <li>Micro-interactions</li>
+            <li>User Flows</li>
+            <li>Visual Design</li>
+            <li>2D Animation</li>
+            <li>Character Animation</li>
+            <li>Storyboarding</li>
+            <li>Motion Graphics</li>
+            <li>Usability Testing</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 04 · Statement ================= -->
+    <section class="statement" data-theme="light" data-statement>
+      <div class="statement__stage">
+        <h2 class="statement__text" data-blur-words="sticky">Every pixel, every frame, has a job.</h2>
+      </div>
+    </section>
+
+    <!-- ================= 05 · Approach ================= -->
+    <section class="approach" id="approach" data-theme="light" data-approach>
+      <div class="approach__bg" aria-hidden="true">
+        <img class="approach__shard" style="--x:-6%;  --y:30%; --w:30vw; --r:-58deg; --s:1.2" src="assets/img/shard.svg" alt="" width="326" height="100">
+        <img class="approach__shard" style="--x:8%;   --y:14%; --w:34vw; --r:-62deg; --s:.7"  src="assets/img/shard.svg" alt="" width="326" height="100">
+        <img class="approach__shard" style="--x:22%;  --y:4%;  --w:28vw; --r:-70deg; --s:1.5" src="assets/img/shard.svg" alt="" width="326" height="100">
+        <img class="approach__shard" style="--x:44%;  --y:-6%; --w:32vw; --r:-80deg; --s:.5"  src="assets/img/shard.svg" alt="" width="326" height="100">
+        <img class="approach__shard" style="--x:60%;  --y:24%; --w:30vw; --r:-112deg; --s:1"  src="assets/img/shard.svg" alt="" width="326" height="100">
+        <img class="approach__shard" style="--x:76%;  --y:58%; --w:36vw; --r:-124deg; --s:.8" src="assets/img/shard.svg" alt="" width="326" height="100">
+        <img class="approach__shard" style="--x:-2%;  --y:72%; --w:32vw; --r:-54deg; --s:.9"  src="assets/img/shard.svg" alt="" width="326" height="100">
+      </div>
+
+      <h2 class="approach__title" data-blur-words>My approach</h2>
+      <p class="approach__lede">Animation taught me that every movement has to mean something. Design taught me that every screen has to do something. I bring both to the products I work on.</p>
+
+      <div class="approach__cards" data-cards>
+        <article class="card" style="--i:0">
+          <h3 class="card__label label">Motion with meaning</h3>
+          <p class="card__text">Movement is how an interface explains itself. I use it to show where things came from, where they went and what just happened — never as decoration.</p>
+        </article>
+        <article class="card" style="--i:1">
+          <h3 class="card__label label">Problems before pixels</h3>
+          <p class="card__text">I start with the people and the problem, not the screen. Features get scoped around real behaviour, tested early and shipped with the edge cases thought through.</p>
+        </article>
+        <article class="card" style="--i:2">
+          <h3 class="card__label label">Concepts for everyday apps</h3>
+          <p class="card__text">I redesign the moments that bug me in the apps I use every day. It keeps my eye sharp and turns small frustrations into interaction ideas worth testing.</p>
+        </article>
+      </div>
+
+      <h2 class="approach__outro" data-blur-words>Chances are you’re…</h2>
+    </section>
+
+    <!-- ================= 06 · Paths ================= -->
+    <section class="paths" data-theme="dark">
+      <div class="paths__grid">
+        <a class="path-card" href="#contact"><span>Hiring a designer</span></a>
+        <a class="path-card" href="#contact"><span>Looking to collaborate</span></a>
+      </div>
+    </section>
+
+    <!-- ================= 07 · Selected work =================
+         Placeholder cards: swap in your own projects. -->
+    <section class="work" id="work" data-theme="dark" data-work>
+      <div class="work__stage">
+        <h2 class="work__title" data-blur-words>Selected work</h2>
+        <div class="work__viewport">
+          <ol class="work__track" data-track>
+            <li class="project">
+              <a class="project__link" href="#">
+                <div class="project__cover" aria-hidden="true"><span>01</span></div>
+                <p class="project__kind label">Product feature</p>
+                <h3 class="project__title">Case study title</h3>
+                <p class="project__desc">A feature that solved a real problem. One line on the problem, your role and the outcome.</p>
+              </a>
+            </li>
+            <li class="project">
+              <a class="project__link" href="#">
+                <div class="project__cover" aria-hidden="true"><span>02</span></div>
+                <p class="project__kind label">Interaction concept</p>
+                <h3 class="project__title">Concept title</h3>
+                <p class="project__desc">An interaction concept for an app you use every day — what bugged you, and how you’d fix it.</p>
+              </a>
+            </li>
+            <li class="project">
+              <a class="project__link" href="#">
+                <div class="project__cover" aria-hidden="true"><span>03</span></div>
+                <p class="project__kind label">Motion</p>
+                <h3 class="project__title">Motion study title</h3>
+                <p class="project__desc">A piece from your animation background that shows timing, weight and storytelling.</p>
+              </a>
+            </li>
+            <li class="project">
+              <a class="project__link" href="#">
+                <div class="project__cover" aria-hidden="true"><span>04</span></div>
+                <p class="project__kind label">Design system</p>
+                <h3 class="project__title">Project title</h3>
+                <p class="project__desc">Components, tokens or a pattern library you built or extended, and what it unlocked for the team.</p>
+              </a>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 08 · Kind words =================
+         Placeholder quotes: replace with real ones from people you've worked with. -->
+    <section class="words" data-theme="dark">
+      <div class="words__inner">
+        <h2 class="words__title">Kind words</h2>
+        <div class="words__list">
+          <figure class="quote" data-quote>
+            <blockquote><p>“Add a quote from a manager or lead you’ve worked with. Two or three sentences on how you work, and what changed because you were on the team.”</p></blockquote>
+            <figcaption>Name Surname · Role, Company</figcaption>
+          </figure>
+          <figure class="quote" data-quote>
+            <blockquote><p>“A quote from a client or collaborator goes here — ideally something specific about a project you shipped together, and how it went.”</p></blockquote>
+            <figcaption>Name Surname · Role, Company</figcaption>
+          </figure>
+          <figure class="quote" data-quote>
+            <blockquote><p>“A short note from a teammate, mentor or classmate. Specific beats glowing: what did you do that they still remember?”</p></blockquote>
+            <figcaption>Name Surname · Role, Company</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 09 · Tools ring ================= -->
+    <section class="tools" data-theme="dark" data-tools>
+      <h2 class="tools__title" data-blur-words>Tools I make things move with.</h2>
+      <div class="ring-scene">
+        <ul class="ring" data-ring>
+          <li class="tile"><span class="tile__name">Figma</span><span class="tile__use">Interface design</span></li>
+          <li class="tile"><span class="tile__name">After Effects</span><span class="tile__use">Motion</span></li>
+          <li class="tile"><span class="tile__name">Rive</span><span class="tile__use">Interactive motion</span></li>
+          <li class="tile"><span class="tile__name">ProtoPie</span><span class="tile__use">Prototyping</span></li>
+          <li class="tile"><span class="tile__name">Blender</span><span class="tile__use">3D</span></li>
+          <li class="tile"><span class="tile__name">Spline</span><span class="tile__use">3D for web</span></li>
+          <li class="tile"><span class="tile__name">Framer</span><span class="tile__use">Sites</span></li>
+          <li class="tile"><span class="tile__name">Lottie</span><span class="tile__use">Motion handoff</span></li>
+          <li class="tile"><span class="tile__name">Illustrator</span><span class="tile__use">Vector</span></li>
+          <li class="tile"><span class="tile__name">Photoshop</span><span class="tile__use">Image</span></li>
+          <li class="tile"><span class="tile__name">Jitter</span><span class="tile__use">UI motion</span></li>
+          <li class="tile"><span class="tile__name">FigJam</span><span class="tile__use">Workshops</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= 10 · Contact ================= -->
+    <section class="contact" id="contact" data-theme="light">
+      <h2 class="contact__title" data-blur-words>Let’s make things that work.</h2>
+
+      <div class="contact__grid">
+        <a class="cta-box" href="mailto:your@email.com">Get in touch</a>
+
+        <div class="contact__card">
+          <h3 class="contact__name">Mayank</h3>
+          <p class="contact__role">UI/UX &amp; motion designer</p>
+
+          <p class="label contact__label">Get in touch for</p>
+          <ul class="tags">
+            <li>Product Design</li>
+            <li>UI</li>
+            <li>UX</li>
+            <li>Interaction Design</li>
+            <li>Motion Design</li>
+            <li>Prototyping</li>
+            <li>Design Systems</li>
+            <li>2D Animation</li>
+          </ul>
+
+          <ul class="contact__links">
+            <li><a href="mailto:your@email.com">your@email.com</a></li>
+            <li><a href="#" rel="noopener">LinkedIn</a></li>
+            <li><a href="mailto:your@email.com"><span aria-hidden="true">→</span> Get in touch</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Footer ================= -->
+  <footer class="site-footer" data-theme="light">
+    <div class="footer__row">
+      <p>© <span data-year>2026</span> Mayank</p>
+      <a href="#">Résumé</a>
+      <a href="#" rel="noopener">LinkedIn</a>
+      <a class="footer__top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+    <div class="footer__cols">
+      <div>
+        <p class="label">Explore</p>
+        <ul>
+          <li><a href="#top">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#work">Work</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="label">Elsewhere</p>
+        <ul>
+          <li><a href="#" rel="noopener">LinkedIn</a></li>
+          <li><a href="#" rel="noopener">Behance</a></li>
+          <li><a href="#" rel="noopener">Dribbble</a></li>
+          <li><a href="#" rel="noopener">Instagram</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="label">Colophon</p>
+        <p class="footer__note">Set in Newsreader, Libre Franklin, Anton and Instrument Serif.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
