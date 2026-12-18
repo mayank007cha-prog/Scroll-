@@ -274,14 +274,13 @@
   }
 
   /* ---------------------------------------------------------------------
-     The rope — a bundle of thin strings drawn in 3D. Loose and slowly
-     twisting where it comes through the cuboid; along the journey it is a
-     thicker cable whose strings wind round each other and keep turning.
-     There the far side of the bundle is drawn first and fainter, and each
-     string on the near side is edged with a hairline of whatever is behind
-     the rope (the black, or a chapter's colour), so you can see the strings
-     pass over one another. Strokes are batched by width,
-     colour, opacity and side, so a frame is a few dozen draw calls.
+     The rope — a bundle of thin strings drawn in 3D, loose and slowly
+     twisting where it comes through the cuboid. Its strokes are batched by
+     width, colour and opacity, so a frame is a few dozen draw calls.
+     Once past the words it draws in to a cable of a few strings wound
+     round each other and slowly turning: each string is one unbroken line,
+     its far side faint and its near side drawn over, coloured by one
+     smooth gradient across the screen, so the cable is two strokes.
      --------------------------------------------------------------------- */
   function createRope(cv) {
     var ctx = cv.getContext('2d');
@@ -300,25 +299,27 @@
       });
     }
     var SOFT = [{ w: 2.5, a: 0.26 }, { w: 7, a: 0.11 }, { w: 15, a: 0.05 }];   // out of focus
-    var TWIST = TAU / 1500;          // loose: one slow turn
-    var TWIST2 = TAU / 170;          // cable: strings cross every few centimetres
-    var TURN2 = 0.0006;              // ...and keep winding round, radians per ms
-    var CABLE_W = 2.4;               // cable strings: one width (world px)...
-    var CABLE_A = [0.32, 0.95];      // ...and one opacity, far side and near side
-    var CUT = 1.5;                   // the hairline edge of a near string, px
-    // Draw order: far side, plain, then the near side in three interleaved
-    // groups, so neighbouring near strings are edged apart too
-    var ORDER = [0, 20, 10, 11, 12];
+    var TWIST = TAU / 1500;
     var NEAR = 24, CHUNK = 26, STEP = 7;
+
+    // The cable
+    var NC = 5;
+    var crnd = seeded(23);
+    var cable = [];
+    for (var ci = 0; ci < NC; ci++) cable.push({ ph: TAU * ci / NC, e: crnd() });
+    var C_TWIST = TAU / 190;         // one turn every 190px
+    var C_TURN = 0.0006;             // and it keeps winding round, radians per ms
+    var C_W = [2, 2.4];              // string width: far side, near side
+    var C_A = [0.3, 1];              // and opacity
+    var C_STEP = 4;                  // samples on a fixed grid along the rope, so nothing shimmers
+
     var G = null, cam = null, path = null;
     var COL = [];
     var C = {}, pr = { x: 0, y: 0, d: 0, k: 1 };
     var wx = 0, wy = 0, wz = 0;
     var B = {}, keys = [];
-    var BG = [];                     // what is behind the rope: [panel + 1][mix 0..8]
     var XS = new Float32Array(4100), YS = new Float32Array(4100);
-    var cn = 0, cS = 0, cD = 0, cX = 0, cWZ = 0, cWY = 0, cLen = 0, cLv = 2;
-    var pdep = 0, ptight = 0;
+    var cn = 0, cS = 0, cD = 0, cX = 0, cWZ = 0, cWY = 0, cLen = 0;
     var blank = true;
 
     function configure(g, camera, p) {
@@ -329,11 +330,6 @@
       cv.style.height = g.h + 'px';
       COL = [];
       for (var m = 0; m <= 8; m++) COL.push(css(mix(g.light, g.ink, m / 8)));
-      BG = [g.bg].concat(g.tones).map(function (tone) {
-        var row = [];
-        for (var m = 0; m <= 8; m++) row.push(css(mix(g.bg, tone, m / 8)));
-        return row;
-      });
       blank = true;
     }
 
@@ -342,33 +338,24 @@
       ctx.clearRect(0, 0, cv.width, cv.height);
     }
 
-    // How far the strings have wound round by s: slowly through the words,
-    // tightly along the journey, eased between ta and tb
-    function twistAt(s, st) {
-      var a = st.ta, b = st.tb, I;
-      if (s <= a) I = 0;
-      else if (s >= b) I = s - b + (b - a) / 2;
-      else { var u = (s - a) / (b - a), u3 = u * u * u; I = (b - a) * (u3 - u3 * u / 2); }
-      return s * TWIST + (TWIST2 - TWIST) * I;
-    }
+    // How much of the rope at s is cable (0 through the words, 1 past tb)
+    function cableAt(s, st) { return smoothstep(st.ta, st.tb, s); }
 
     // World position of string sd at s, projected into pr
     function point(sd, s, st) {
       path.at(s, C);
       var t = st.t;
       var lo = st.loose(s);
-      ptight = 1 - lo;
       var r = st.radius(s) * (1 + 0.2 * lo * Math.sin(s * 0.0033 + t * 0.0005));
       // The whole bundle rolls as it moves, so the twist travels along it
-      var ang = sd.ang + twistAt(s, st) + st.spin + ptight * t * TURN2 + lo * 0.35 * Math.sin(s * sd.f2 + sd.p2 + t * sd.w1);
+      var ang = sd.ang + s * TWIST + st.spin + lo * 0.35 * Math.sin(s * sd.f2 + sd.p2 + t * sd.w1);
       var rad = sd.rad * (1 + 0.15 * lo * Math.sin(s * sd.f1 + sd.p1 + t * sd.w1 * 1.3));
       var hz = st.roll > 0.001 ? 1 - smoothstep(0, st.headL, st.s1 - s) : 0;
       if (hz > 0) {
         ang += hz * st.roll * (s - st.s1) * st.kh;   // the loose end fans out a little
         rad *= 1 + 0.45 * hz * (1 - hz) * st.roll + 0.2 * hz * hz * st.roll;   // only slightly: the bundle stays narrow
       }
-      pdep = Math.cos(ang);          // > 0: the far side (a points away from the camera square on)
-      var ox = pdep * rad * r, oy = Math.sin(ang) * rad * r;
+      var ox = Math.cos(ang) * rad * r, oy = Math.sin(ang) * rad * r;
       wx = C.x + ox * C.ax + oy * C.bx;
       wy = C.y + ox * C.ay + oy * C.by;
       wz = C.z + ox * C.az + oy * C.bz;
@@ -379,17 +366,13 @@
       return sf.k * clamp(Math.min(x - (sf.x0 - sf.f), sf.x1 + sf.f - x) / sf.f);
     }
 
-    // Side of the bundle: 0 far, 1 near (both only on the cable), 2 plain
-    function levelOf() { return ptight < 0.5 ? 2 : pdep > 0 ? 0 : 1; }
-
-    // code: the draw-order slot (see ORDER)
-    function bucket(lw, a, m, code) {
+    function bucket(lw, a, m) {
       var lq = Math.max(2, Math.round(lw * 8));
       var aq = Math.round(Math.min(1, a) * 24);
       if (aq <= 0) return null;
-      var key = code * 1000000 + lq * 1000 + aq * 10 + m;
+      var key = lq * 1000 + aq * 10 + m;
       var b = B[key];
-      if (!b) { b = B[key] = { p: new Path2D(), lw: lq / 8, a: aq / 24, m: m, code: code, edges: {}, ek: [] }; keys.push(key); }
+      if (!b) { b = B[key] = { p: new Path2D(), lw: lq / 8, a: aq / 24, m: m }; keys.push(key); }
       return b;
     }
     function add(b) {
@@ -397,36 +380,24 @@
       b.p.moveTo(XS[0], YS[0]);
       for (var i = 1; i < cn; i++) b.p.lineTo(XS[i], YS[i]);
     }
-    // The hairline under a near string, in the colour behind the rope
-    function addEdge(b, pi, m) {
-      var key = (pi + 1) * 10 + m, c = b.edges[key];
-      if (!c) { c = b.edges[key] = { p: new Path2D(), col: BG[pi + 1][m] }; b.ek.push(key); }
-      c.p.moveTo(XS[0], YS[0]);
-      for (var j = 1; j < cn; j++) c.p.lineTo(XS[j], YS[j]);
-    }
 
     // Style a run of points by its middle, and file it with its look-alikes
     function flush(sd, idx, st, s, d, x, ez, ey) {   // ez, ey: the run's end along the journey
       if (cn < 2) return;
       var dm = (cD + d) / 2;
       var k = G.F / dm;
-      var cable = cLv !== 2;
-      var tg = cable ? smoothstep(0.5, 1, 1 - st.loose((cS + s) / 2)) : 0;
-      var lw = k * lerp(sd.lw, CABLE_W, tg);
-      var al = (cable ? CABLE_A[cLv] : sd.a) * st.alpha * st.alphaAt((cS + s) / 2) * (1 - smoothstep(G.fog0, G.fog1, dm));
+      var lw = sd.lw * k;
+      var al = sd.a * st.alpha * (1 - cableAt((cS + s) / 2, st)) * (1 - smoothstep(G.fog0, G.fog1, dm));
       if (lw < 0.45) { al *= lw / 0.45; lw = 0.45; }
       if (lw > 7) lw = 7;
       if (al < 0.01) return;
       var m = Math.round(clamp(st.mixAt((cWZ + ez) / 2, (cWY + ey) / 2)) * 8);
       var soft = st.soft ? softAt(st.soft, (cX + x) / 2) : 0;
-      var code = cLv === 1 ? 10 + idx % 3 : cLv * 10;
-      var bk = bucket(lw, al * (1 - 0.9 * soft), m, code);
-      add(bk);
-      if (bk && cLv === 1) addEdge(bk, st.panelAt((cWZ + ez) / 2, (cWY + ey) / 2), m);
+      add(bucket(lw, al * (1 - 0.9 * soft), m));
       if (soft > 0.01) {
         for (var q = 0; q < SOFT.length; q++) {
           if ((idx + q) % 2) continue;
-          add(bucket(lw + SOFT[q].w * Math.min(k, 2), al * SOFT[q].a * soft, m, code));
+          add(bucket(lw + SOFT[q].w * Math.min(k, 2), al * SOFT[q].a * soft, m));
         }
       }
     }
@@ -438,21 +409,18 @@
       cn = 0;
       for (var guard = 0; guard < 8000; guard++) {
         point(sd, s, st);
-        var lv = levelOf();
         if (pr.d <= NEAR) {
           flush(sd, idx, st, s, ld, lx, lwz, lwy);
           cn = 0;
         } else {
-          if (cn === 0) { cS = s; cD = pr.d; cX = pr.x; cWZ = wz; cWY = wy; cLen = 0; cLv = lv; }
+          if (cn === 0) { cS = s; cD = pr.d; cX = pr.x; cWZ = wz; cWY = wy; cLen = 0; }
           else cLen += Math.abs(pr.x - XS[cn - 1]) + Math.abs(pr.y - YS[cn - 1]);
           XS[cn] = pr.x; YS[cn] = pr.y; cn++;
           ld = pr.d; lx = pr.x; lwz = wz; lwy = wy;
-          // A run ends at a chapter's edge, when it gets long, or where the
-          // string passes round to the other side of the bundle
-          if (cn > 1 && (cLen >= CHUNK || s >= brk || cn >= 4096 || lv !== cLv)) {
+          if (cn > 1 && (cLen >= CHUNK || s >= brk || cn >= 4096)) {
             flush(sd, idx, st, s, pr.d, pr.x, wz, wy);
             XS[0] = pr.x; YS[0] = pr.y; cn = 1;
-            cS = s; cD = pr.d; cX = pr.x; cWZ = wz; cWY = wy; cLen = 0; cLv = lv;
+            cS = s; cD = pr.d; cX = pr.x; cWZ = wz; cWY = wy; cLen = 0;
           }
         }
         if (s >= brk) brk = st.breakAfter(s);
@@ -469,9 +437,9 @@
       cn = 0;
     }
 
-    // The stretch of rope near enough the screen to be worth drawing
-    function visible(st) {
-      var m = 160, sa = -1, sb = -1, s = st.s0, prev = st.s0, ds = 0;
+    // The stretch of rope between s0 and s1 near enough the screen to be worth drawing
+    function visible(s0, s1) {
+      var m = 160, sa = -1, sb = -1, s = s0, prev = s0, ds = 0;
       for (var guard = 0; guard < 4000; guard++) {
         path.at(s, C);
         cam.project(C.x, C.y, C.z, pr);
@@ -479,17 +447,88 @@
           if (sa < 0) sa = prev;
           sb = s;
         }
-        if (s >= st.s1) break;
+        if (s >= s1) break;
         ds = Math.min(clamp(24 * Math.max(pr.d, NEAR) / G.F, 3, 900), path.maxStep(s) * 4);
         prev = s;
-        s = Math.min(st.s1, s + ds);
+        s = Math.min(s1, s + ds);
       }
-      return sa < 0 ? null : [sa, Math.min(st.s1, sb + ds + 1)];
+      return sa < 0 ? null : [sa, Math.min(s1, sb + ds + 1)];
+    }
+
+    // A cable string at s, projected into pr; returns which side it is on
+    // (> 0: the far side, as a points away from the camera)
+    function cablePoint(c, s, st) {
+      path.at(s, C);
+      var r = st.radius(s);
+      var ang = c.ph + s * C_TWIST + st.spin + st.t * C_TURN;
+      var hz = st.roll > 0.001 ? 1 - smoothstep(0, st.headL, st.s1 - s) : 0;
+      if (hz > 0) {                  // the end opens a touch, the strings easing apart
+        ang += 0.5 * hz * st.roll * (s - st.s1) * st.kh;
+        r *= 1 + 0.3 * hz * st.roll;
+      }
+      var dep = Math.cos(ang);
+      var ox = dep * r, oy = Math.sin(ang) * r;
+      cam.project(C.x + ox * C.ax + oy * C.bx, C.y + ox * C.ay + oy * C.by, C.z + ox * C.az + oy * C.bz, pr);
+      return dep;
+    }
+
+    function drawCable(st) {
+      var sA = Math.max(st.s0, st.ta), sB = st.s1;
+      if (sB - sA < 1) return;
+      var range = visible(sA, sB);
+      if (!range) return;
+      var back = new Path2D(), front = new Path2D();
+      for (var i = 0; i < NC; i++) {
+        var c = cable[i];
+        var end = Math.min(range[1], sB - c.e * st.stagger);
+        var s = range[0];
+        if (end - s < 1) continue;
+        var on = false, near = false, px = 0, py = 0;
+        for (var guard = 0; guard < 6000; guard++) {
+          var dep = cablePoint(c, s, st);
+          if (pr.d > NEAR) {
+            if (on) back.lineTo(pr.x, pr.y); else back.moveTo(pr.x, pr.y);
+            if (dep < 0) {           // near side: from the last point, so it joins up
+              if (!near) front.moveTo(on ? px : pr.x, on ? py : pr.y);
+              front.lineTo(pr.x, pr.y);
+              near = true;
+            } else if (near) {
+              front.lineTo(pr.x, pr.y);
+              near = false;
+            }
+            on = true; px = pr.x; py = pr.y;
+          } else { on = false; near = false; }
+          if (s >= end) break;
+          s = Math.min(end, (Math.floor(s / C_STEP + 1e-6) + 1) * C_STEP);
+        }
+      }
+      // One gradient across the screen: dark over formed chapters, light
+      // over the black, fading in where the rope draws into a cable
+      var stroke = COL[0];
+      if (st.square) {
+        var k = G.F / (0 - cam.cx);
+        var ua = path.xAt(st.ta), ub = path.xAt(st.tb);
+        stroke = ctx.createLinearGradient(0, 0, G.w, 0);
+        var n = Math.ceil(G.w / 20);
+        for (var j = 0; j <= n; j++) {
+          var u = cam.cz + (j / n - 0.5) * G.w / k;
+          stroke.addColorStop(j / n, css(mix(G.light, G.ink, clamp(st.mixAt(u, 0))), smoothstep(ua, ub, u)));
+        }
+      }
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = stroke;
+      ctx.globalAlpha = C_A[0] * st.alpha;
+      ctx.lineWidth = C_W[0];
+      ctx.stroke(back);
+      ctx.globalAlpha = C_A[1] * st.alpha;
+      ctx.lineWidth = C_W[1];
+      ctx.stroke(front);
     }
 
     function draw(st) {
       if (!G) return;
-      var range = st.alpha > 0.003 && st.s1 - st.s0 > 1 ? visible(st) : null;
+      var range = st.alpha > 0.003 && st.s1 - st.s0 > 1 ? visible(st.s0, st.s1) : null;
       if (!range) {
         if (!blank) { clear(); blank = true; }
         return;
@@ -497,33 +536,24 @@
       clear();
       blank = false;
       ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+      // The loose strings, as far as the cable takes over
       B = {}; keys = [];
       for (var i = 0; i < N; i++) {
         var sd = strands[i];
-        var end = Math.min(range[1], st.s1 - sd.e * st.stagger);
+        var end = Math.min(range[1], st.tb, st.s1 - sd.e * st.stagger);
         var start = Math.max(range[0], st.s0);
         if (end - start > 0.5) walk(sd, i, start, end, st);
       }
       ctx.lineCap = 'butt';
       ctx.lineJoin = 'round';
-      for (var o = 0; o < ORDER.length; o++) {
-        for (var j = 0; j < keys.length; j++) {
-          var b = B[keys[j]];
-          if (b.code !== ORDER[o]) continue;
-          if (b.ek.length) {         // a near string's hairline edge, then the string
-            ctx.globalAlpha = 1;
-            ctx.lineWidth = b.lw + CUT;
-            for (var q = 0; q < b.ek.length; q++) {
-              ctx.strokeStyle = b.edges[b.ek[q]].col;
-              ctx.stroke(b.edges[b.ek[q]].p);
-            }
-          }
-          ctx.globalAlpha = b.a;
-          ctx.lineWidth = b.lw;
-          ctx.strokeStyle = COL[b.m];
-          ctx.stroke(b.p);
-        }
+      for (var j = 0; j < keys.length; j++) {
+        var b = B[keys[j]];
+        ctx.globalAlpha = b.a;
+        ctx.lineWidth = b.lw;
+        ctx.strokeStyle = COL[b.m];
+        ctx.stroke(b.p);
       }
+      drawCable(st);
       ctx.globalAlpha = 1;
     }
 
@@ -661,7 +691,8 @@
         from particles as it reaches it: mint, then sand, then teal.
      F. The camera follows the rope through the journey; each later chapter
         assembles at the right of the screen as the rope draws it in.
-     G. At the last chapter the rope turns up its edge; as it touches the
+     G. The camera comes to rest with the last chapter's edge on the
+        screen's right edge; the rope turns up there, and as it touches the
         top of the screen the chapters scatter and its tail follows.
      --------------------------------------------------------------------- */
   (function story() {
@@ -686,7 +717,6 @@
     var cells = createCells(section.querySelector('[data-cells]'));
     var LIGHT = [229, 230, 225];
     var INK = [12, 12, 12];
-    var BGC = [5, 5, 5];             // the page (--ink)
     var SIDE = Math.PI / 2;          // camera yaw that faces the words square on
 
     var W = 0, H = 0;
@@ -775,19 +805,25 @@
       return Infinity;
     }
 
+    // Like Math.min(c, e), but slowing to a stop over the last d before e
+    function softStop(c, e, d) {
+      var x = c - (e - d / 2);
+      return x <= 0 ? c : x >= d ? e : e - d / 2 + x - x * x / (2 * d);
+    }
+
     // Where the camera looks along the journey at scroll t, with the head at
     // z = hz. It waits until the head is `lead` right of the middle and
     // follows it round to square on; then it moves on by itself to the
     // journey's first edge (the head waits there), follows the head again
-    // once it is `lead` past that, and stops with the last chapter's edge
-    // in view.
+    // once it is `leadJ` past that, and comes to rest with the last
+    // chapter's edge on the screen's right edge just as the head gets there.
     function camZ(t, hz) {
       var c = ramp(hz - M.lead, 0.15 * W);
       if (t > M.k2) {
         c = lerp(M.c2, M.cam0, easeInOut(clamp((t - M.k2) / (M.k3 - M.k2)))) +
-          ramp(hz - M.lead - M.cam0, 0.15 * W);
+          ramp(hz - M.leadJ - M.cam0, 0.15 * W);
       }
-      return smin(c, M.camEnd, 0.25 * W);
+      return softStop(c, M.camEnd, M.stopD);
     }
 
     var sectionTop = function () { return section.getBoundingClientRect().top + window.scrollY; };
@@ -834,9 +870,16 @@
       M.P0 = mkPose(aim.x, aim.y, aim.z, yaw0, pitch0, F);
       M.P1 = mkPose(aim.x, aim.y, aim.z, yaw0, pitch0, F * (mobile ? 1.12 : 1.2));
       side.d = F;                      // square on, the journey is drawn at 1:1
-      M.lead = (mobile ? 0.62 : 0.38) * W;   // the head, right of the middle
+      M.lead = (mobile ? 0.62 : 0.38) * W;   // the head, right of the middle, as the words turn
       M.cam0 = M.xJ + W / 2;           // the first chapter's edge on the screen's edge
-      M.camEnd = M.x5 + W / 2 - W * (mobile ? 0.93 : 0.62);   // the last chapter's edge stops here
+      // Along the journey the head runs at hp of the width (the camera's
+      // ease lags 0.075W behind leadJ); the camera stops with the last
+      // chapter's edge on the screen's right edge, slowing over stopD so it
+      // comes to rest as the head reaches the turn up
+      var hp = mobile ? 0.78 : 0.84;
+      M.leadJ = (hp - 0.5 - 0.075) * W;
+      M.camEnd = M.x5 - W / 2;
+      M.stopD = Math.max(0.06 * W, 2 * ((path.g.zE2 - M.camEnd) - (hp - 0.5) * W));
       M.v = 1.1;                       // world px per px of scroll along the journey
 
       // Scroll map, in px of scroll inside the section
@@ -854,7 +897,7 @@
         [M.k0, M.k1, M.k2, M.k3, M.k3 + H],
         [entryZ(M.P0, 0.04 * W + 30) - z0, z1 - z0, z2 - z0, zA - z0, zA + M.v * H - z0]
       );
-      M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.lead));   // the Journey link: the first chapters in view
+      M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.leadJ));   // the Journey link: the first chapters in view
 
       // G: as the head touches the top of the screen the tail sweeps through,
       // and the chapters scatter behind it
@@ -877,8 +920,7 @@
       rope.configure({
         w: W, h: H, dpr: dpr, F: F,
         fog0: 2.4 * F, fog1: 5.2 * F,
-        light: LIGHT, ink: INK, bg: BGC,
-        tones: panels.map(toneOf)
+        light: LIGHT, ink: INK
       }, cam, path);
       cells.configure({
         w: W, h: H, ph: H, dpr: dpr,
@@ -983,17 +1025,12 @@
           t: now, alpha: 1,
           radius: function (s) { return lerp(M.rHero, M.rLine, smoothstep(M.taper0, M.taper1, s)); },
           loose: function (s) { return 1 - smoothstep(M.taper0, M.taper1, s); },
-          alphaAt: function () { return 1; },
           mixAt: function (u, v) {
             if (!formed || u < M.xJ || u > M.x5 || v < -H / 2 || v > H / 2) return 0;
             return clamp((inAt(u) - 0.6 * M.full) / (0.4 * M.full)) * (1 - clamp(outAt(u) / (0.5 * M.full)));
           },
           soft: soft,
-          panelAt: function (u, v) {   // which chapter is behind the rope at u, v (-1: none)
-            if (!formed || v < -H / 2 || v > H / 2) return -1;
-            for (var i = 0; i < M.panelX.length; i++) if (u >= M.panelX[i] && u < M.panelX[i] + M.pw) return i;
-            return -1;
-          },
+          square: square,
           ta: M.taper0, tb: M.taper1,
           roll: roll, spin: spin, headL: M.headL, kh: TAU / (M.headL * 2.6),
           stagger: clamp(0.02 * W, 14, 30),
