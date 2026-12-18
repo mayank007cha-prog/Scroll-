@@ -42,15 +42,19 @@
   <main id="main">
 
     <!-- =====================================================================
-         01–04 · The story — one pinned stage, read left to right.
-         The cuboid turns about its long axis (the rope runs through its
-         hollow centre), then the camera follows the rope into the journey,
-         past the last card into black space, where the case studies arrive.
+         01–03 · The story — one pinned stage, read left to right.
+         The name turns to the tagline on an invisible cuboid. The rope comes
+         in from the left behind the words, then the camera follows it into
+         the journey, where each chapter assembles from small particles.
+         The rope frays out in the black and the whole stage fades away.
          ===================================================================== -->
     <section class="story" id="top" data-story>
       <div class="story__stage" data-stage>
 
-        <!-- Hero: a hollow cuboid with a face for each line -->
+        <!-- Chapter backgrounds, assembled from particles (main.js) -->
+        <canvas class="story__cells" data-cells aria-hidden="true"></canvas>
+
+        <!-- Hero: an invisible cuboid with a face for each line -->
         <div class="story__world story__world--mid" data-world>
           <div class="hero" data-hero>
             <div class="cuboid-scene" data-scene>
@@ -64,21 +68,16 @@
                     <span class="hero-tagline__line" data-fit>to making things work.</span>
                   </p>
                 </div>
-                <div class="cuboid__face cuboid__face--back" data-face="back" aria-hidden="true"></div>
-                <div class="cuboid__face cuboid__face--top" data-face="top" aria-hidden="true"></div>
-                <div class="cuboid__cap cuboid__cap--right" aria-hidden="true"><span class="cuboid__hole" data-hole="right"></span></div>
-                <div class="cuboid__cap cuboid__cap--left" aria-hidden="true"><span class="cuboid__hole" data-hole="left"></span></div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Journey: pastel chapters, revealed as the rope passes through -->
+        <!-- Journey: pastel chapters, assembled as the rope passes through -->
         <div class="story__world story__world--back" data-world>
           <div class="journey" id="journey" data-journey>
 
             <article class="panel" style="--tone: var(--mint)" data-panel>
-              <p class="panel__index label" data-r style="--d:0">01 — Hello</p>
               <div class="panel__half panel__half--top">
                 <picture class="panel__photo" data-r style="--d:0">
                   <source srcset="assets/img/mayank-sticker.webp" type="image/webp">
@@ -92,7 +91,6 @@
             </article>
 
             <article class="panel" style="--tone: var(--sand)" data-panel>
-              <p class="panel__index label" data-r style="--d:0">02 — Study</p>
               <div class="panel__half panel__half--top">
                 <h2 class="step-title" data-r style="--d:0">I studied <b>Animation</b></h2>
                 <p class="step-copy" data-r style="--d:.2">BSc in Animation from Fergusson College, Pune.</p>
@@ -118,7 +116,6 @@
             </article>
 
             <article class="panel" style="--tone: var(--teal)" data-panel>
-              <p class="panel__index label" data-r style="--d:0">03 — Spark</p>
               <div class="panel__half panel__half--top">
                 <div class="drawing drawing--toggle" data-r style="--d:.1" aria-hidden="true">
                   <svg viewBox="0 0 209 127" fill="none" stroke="currentColor" stroke-width="2">
@@ -139,7 +136,6 @@
             </article>
 
             <article class="panel" style="--tone: var(--blue)" data-panel>
-              <p class="panel__index label" data-r style="--d:0">04 — Craft</p>
               <div class="panel__half panel__half--top">
                 <h2 class="step-title" data-r style="--d:0">Further learned <b>UI/UX</b></h2>
                 <p class="step-copy" data-r style="--d:.2">Did Master’s in Design (UI/UX) from Chitkara University.</p>
@@ -162,9 +158,7 @@
               </div>
             </article>
 
-            <article class="panel panel--last" style="--tone: var(--lav)" data-panel>
-              <span class="panel__side" aria-hidden="true"></span>
-              <p class="panel__index label" data-r style="--d:0">05 — Now</p>
+            <article class="panel" style="--tone: var(--lav)" data-panel>
               <div class="panel__half panel__half--top">
                 <picture class="panel__photo panel__photo--wide" data-r style="--d:0">
                   <source srcset="assets/img/mayank-digimantra.webp" type="image/webp">
@@ -180,49 +174,53 @@
           </div>
         </div>
 
-        <!-- The rope: drawn behind the cuboid, then again in front of it from
-             the hole onwards, so it reads as passing through the hollow. -->
-        <canvas class="rope rope--back" data-rope="back" aria-hidden="true"></canvas>
-        <canvas class="rope rope--front" data-rope="front" aria-hidden="true"></canvas>
+        <!-- The rope: sharp in the open, out of focus behind the words -->
+        <canvas class="rope" data-rope aria-hidden="true"></canvas>
+      </div>
+    </section>
 
-        <!-- Case studies: arrive one by one while the stage holds still -->
-        <div class="cases" id="work" data-cases>
-          <h2 class="cases__title" data-cases-title>Some of my recent work</h2>
-          <div class="cases__deck">
-            <article class="case" style="--tone: var(--mint)" data-case>
-              <a class="case__card" href="#" aria-label="Case study 01, coming soon">
-                <span class="case__cover"><span class="case__num">01</span><span class="label">Cover image</span></span>
-                <span class="case__side"><span class="label">Case study · 01</span><span class="case__cta">View case study <span aria-hidden="true">↗</span></span></span>
-              </a>
-              <div class="case__caption">
+    <!-- =====================================================================
+         04 · Case studies — big cards, one after another
+         ===================================================================== -->
+    <section class="cases" id="work" aria-labelledby="work-title">
+      <h2 class="cases__title" id="work-title" data-blur-words>Some of my recent work</h2>
+      <div class="cases__list">
+        <article class="case" style="--tone: var(--mint)" data-case>
+          <a class="case__card" href="#">
+            <div class="case__cover"></div>
+            <div class="case__side">
+              <div class="case__text">
                 <h3 class="case__title">Case study <b>Project one</b></h3>
-                <p>A line on the problem, and what changed because of the design.</p>
+                <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
-            </article>
-            <article class="case" style="--tone: var(--sand)" data-case>
-              <a class="case__card" href="#" aria-label="Case study 02, coming soon">
-                <span class="case__cover"><span class="case__num">02</span><span class="label">Cover image</span></span>
-                <span class="case__side"><span class="label">Case study · 02</span><span class="case__cta">View case study <span aria-hidden="true">↗</span></span></span>
-              </a>
-              <div class="case__caption">
+              <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        </article>
+        <article class="case" style="--tone: var(--sand)" data-case>
+          <a class="case__card" href="#">
+            <div class="case__cover"></div>
+            <div class="case__side">
+              <div class="case__text">
                 <h3 class="case__title">Case study <b>Project two</b></h3>
-                <p>A line on the problem, and what changed because of the design.</p>
+                <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
-            </article>
-            <article class="case" style="--tone: var(--blue)" data-case>
-              <a class="case__card" href="#" aria-label="Case study 03, coming soon">
-                <span class="case__cover"><span class="case__num">03</span><span class="label">Cover image</span></span>
-                <span class="case__side"><span class="label">Case study · 03</span><span class="case__cta">View case study <span aria-hidden="true">↗</span></span></span>
-              </a>
-              <div class="case__caption">
+              <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        </article>
+        <article class="case" style="--tone: var(--blue)" data-case>
+          <a class="case__card" href="#">
+            <div class="case__cover"></div>
+            <div class="case__side">
+              <div class="case__text">
                 <h3 class="case__title">Case study <b>Project three</b></h3>
-                <p>A line on the problem, and what changed because of the design.</p>
+                <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
-            </article>
-          </div>
-        </div>
-
-        <p class="story__cue label" data-cue aria-hidden="true">Scroll</p>
+              <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        </article>
       </div>
     </section>
 
@@ -236,7 +234,6 @@
          ===================================================================== -->
     <section class="reel" id="life" aria-label="A few photos" data-reel>
       <div class="reel__stage">
-        <p class="reel__label label"><span>Off screen</span><span class="reel__count"><span data-reel-count>01</span> / 05</span></p>
         <div class="reel__tilt">
           <ol class="reel__drum" data-reel-drum>
             <li class="reel__row">
@@ -244,35 +241,35 @@
                 <h3 class="step-title">Add a line about <b>Photo one</b></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
-              <figure class="frame"><img src="assets/img/reel/01.jpg" width="1200" height="800" alt="Mayank Chauhan, smiling" loading="lazy"><span class="frame__mark">MC 400 ▸ 01A</span></figure>
+              <figure class="frame"><img src="assets/img/reel/01.jpg" width="1200" height="800" alt="Mayank Chauhan, smiling" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
                 <h3 class="step-title">Add a line about <b>Photo two</b></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
-              <figure class="frame"><img src="assets/img/reel/02.jpg" width="1200" height="800" alt="Placeholder for photo two" loading="lazy"><span class="frame__mark">MC 400 ▸ 02A</span></figure>
+              <figure class="frame"><img src="assets/img/reel/02.jpg" width="1200" height="800" alt="Placeholder for photo two" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
                 <h3 class="step-title">Add a line about <b>Photo three</b></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
-              <figure class="frame"><img src="assets/img/reel/03.jpg" width="1200" height="800" alt="Mayank wearing his DigiMantra ID card" loading="lazy"><span class="frame__mark">MC 400 ▸ 03A</span></figure>
+              <figure class="frame"><img src="assets/img/reel/03.jpg" width="1200" height="800" alt="Mayank wearing his DigiMantra ID card" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
                 <h3 class="step-title">Add a line about <b>Photo four</b></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
-              <figure class="frame"><img src="assets/img/reel/04.jpg" width="1200" height="800" alt="Placeholder for photo four" loading="lazy"><span class="frame__mark">MC 400 ▸ 04A</span></figure>
+              <figure class="frame"><img src="assets/img/reel/04.jpg" width="1200" height="800" alt="Placeholder for photo four" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
                 <h3 class="step-title">Add a line about <b>Photo five</b></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
-              <figure class="frame"><img src="assets/img/reel/05.jpg" width="1200" height="800" alt="Placeholder for photo five" loading="lazy"><span class="frame__mark">MC 400 ▸ 05A</span></figure>
+              <figure class="frame"><img src="assets/img/reel/05.jpg" width="1200" height="800" alt="Placeholder for photo five" loading="lazy"></figure>
             </li>
           </ol>
         </div>
@@ -289,10 +286,6 @@
          ===================================================================== -->
     <section class="concepts" id="concepts" aria-label="Interaction concepts" data-concepts>
       <div class="concepts__stage">
-        <div class="concepts__head">
-          <h2 class="label">Interaction concepts</h2>
-          <p class="label concepts__count"><span data-concept-count>01</span> / 03</p>
-        </div>
         <div class="concepts__viewport">
           <div class="concepts__track" data-concept-track>
 
@@ -328,7 +321,6 @@
                     <span class="phone__pulse"></span>
                   </div>
                 </div>
-                <span class="concept__media-label label">Prototype preview</span>
               </div>
               <div class="concept__body">
                 <h3 class="concept__title">🧩 Your second interaction concept, in one line.</h3>
@@ -338,7 +330,6 @@
                   <li>🛠️ How the prototype was built and tested.</li>
                   <li>🔍 Trade-offs to consider.</li>
                 </ul>
-                <p class="concept__note">Placeholder card: swap in your own concept.</p>
               </div>
             </article>
 
@@ -351,7 +342,6 @@
                     <span class="phone__pulse"></span>
                   </div>
                 </div>
-                <span class="concept__media-label label">Prototype preview</span>
               </div>
               <div class="concept__body">
                 <h3 class="concept__title">🌀 Your third interaction concept, in one line.</h3>
@@ -361,7 +351,6 @@
                   <li>🛠️ How the prototype was built and tested.</li>
                   <li>🔍 Trade-offs to consider.</li>
                 </ul>
-                <p class="concept__note">Placeholder card: swap in your own concept.</p>
               </div>
             </article>
 
@@ -373,7 +362,6 @@
 
     <!-- ================= 08 · Contact ================= -->
     <section class="contact" id="contact">
-      <p class="label contact__label">Contact</p>
       <h2 class="contact__title" data-blur-words>Got a problem worth solving? <em>Let’s talk.</em></h2>
       <a class="contact__mail" href="mailto:your@email.com">your@email.com <span aria-hidden="true">↗</span></a>
       <ul class="contact__links">
