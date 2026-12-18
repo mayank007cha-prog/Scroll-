@@ -277,10 +277,10 @@
      The rope — a bundle of thin strings drawn in 3D, loose and slowly
      twisting where it comes through the cuboid. Its strokes are batched by
      width, colour and opacity, so a frame is a few dozen draw calls.
-     Once past the words it draws in to a cable of a few strings wound
-     round each other and slowly turning: each string is one unbroken line,
-     its far side faint and its near side drawn over, coloured by one
-     smooth gradient across the screen, so the cable is two strokes.
+     Once past the words it draws in to a cable of fine strings wound
+     loosely round each other and slowly turning. Each string is one
+     unbroken line in one of three weights, coloured by one smooth
+     gradient across the screen, so it never breaks up as it moves.
      --------------------------------------------------------------------- */
   function createRope(cv) {
     var ctx = cv.getContext('2d');
@@ -303,15 +303,22 @@
     var NEAR = 24, CHUNK = 26, STEP = 7;
 
     // The cable
-    var NC = 5;
+    var NC = 12;
     var crnd = seeded(23);
     var cable = [];
-    for (var ci = 0; ci < NC; ci++) cable.push({ ph: TAU * ci / NC, e: crnd() });
-    var C_TWIST = TAU / 190;         // one turn every 190px
-    var C_TURN = 0.0006;             // and it keeps winding round, radians per ms
-    var C_W = [2, 2.4];              // string width: far side, near side
-    var C_A = [0.3, 1];              // and opacity
-    var C_STEP = 4;                  // samples on a fixed grid along the rope, so nothing shimmers
+    for (var ci = 0; ci < NC; ci++) {
+      cable.push({
+        ph: TAU * ci / NC + (crnd() - 0.5) * 0.35,   // where it sits round the bundle
+        rad: 0.55 + 0.45 * crnd(),                   // and how far out
+        tier: ci % 3,                                // which weight of line it is
+        e: crnd()                                    // how far short of the head it ends
+      });
+    }
+    // Three weights of line, faint and fine to firm, each drawn as one stroke
+    var TIERS = [{ lw: 0.8, a: 0.55 }, { lw: 1, a: 0.75 }, { lw: 1.25, a: 0.95 }];
+    var C_TWIST = TAU / 900;         // one slow turn every 900px
+    var C_TURN = 0.00035;            // and it keeps winding round, radians per ms
+    var C_STEP = 5;                  // samples on a fixed grid along the rope, so nothing shimmers
 
     var G = null, cam = null, path = null;
     var COL = [];
@@ -455,21 +462,18 @@
       return sa < 0 ? null : [sa, Math.min(s1, sb + ds + 1)];
     }
 
-    // A cable string at s, projected into pr; returns which side it is on
-    // (> 0: the far side, as a points away from the camera)
+    // A cable string at s, projected into pr
     function cablePoint(c, s, st) {
       path.at(s, C);
-      var r = st.radius(s);
+      var r = st.radius(s) * c.rad;
       var ang = c.ph + s * C_TWIST + st.spin + st.t * C_TURN;
       var hz = st.roll > 0.001 ? 1 - smoothstep(0, st.headL, st.s1 - s) : 0;
       if (hz > 0) {                  // the end opens a touch, the strings easing apart
         ang += 0.5 * hz * st.roll * (s - st.s1) * st.kh;
         r *= 1 + 0.3 * hz * st.roll;
       }
-      var dep = Math.cos(ang);
-      var ox = dep * r, oy = Math.sin(ang) * r;
+      var ox = Math.cos(ang) * r, oy = Math.sin(ang) * r;
       cam.project(C.x + ox * C.ax + oy * C.bx, C.y + ox * C.ay + oy * C.by, C.z + ox * C.az + oy * C.bz, pr);
-      return dep;
     }
 
     function drawCable(st) {
@@ -477,31 +481,6 @@
       if (sB - sA < 1) return;
       var range = visible(sA, sB);
       if (!range) return;
-      var back = new Path2D(), front = new Path2D();
-      for (var i = 0; i < NC; i++) {
-        var c = cable[i];
-        var end = Math.min(range[1], sB - c.e * st.stagger);
-        var s = range[0];
-        if (end - s < 1) continue;
-        var on = false, near = false, px = 0, py = 0;
-        for (var guard = 0; guard < 6000; guard++) {
-          var dep = cablePoint(c, s, st);
-          if (pr.d > NEAR) {
-            if (on) back.lineTo(pr.x, pr.y); else back.moveTo(pr.x, pr.y);
-            if (dep < 0) {           // near side: from the last point, so it joins up
-              if (!near) front.moveTo(on ? px : pr.x, on ? py : pr.y);
-              front.lineTo(pr.x, pr.y);
-              near = true;
-            } else if (near) {
-              front.lineTo(pr.x, pr.y);
-              near = false;
-            }
-            on = true; px = pr.x; py = pr.y;
-          } else { on = false; near = false; }
-          if (s >= end) break;
-          s = Math.min(end, (Math.floor(s / C_STEP + 1e-6) + 1) * C_STEP);
-        }
-      }
       // One gradient across the screen: dark over formed chapters, light
       // over the black, fading in where the rope draws into a cable
       var stroke = COL[0];
@@ -518,12 +497,29 @@
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = stroke;
-      ctx.globalAlpha = C_A[0] * st.alpha;
-      ctx.lineWidth = C_W[0];
-      ctx.stroke(back);
-      ctx.globalAlpha = C_A[1] * st.alpha;
-      ctx.lineWidth = C_W[1];
-      ctx.stroke(front);
+      var lines = [new Path2D(), new Path2D(), new Path2D()];
+      for (var i = 0; i < NC; i++) {
+        var c = cable[i];
+        var end = Math.min(range[1], sB - c.e * st.stagger);
+        var s = range[0];
+        if (end - s < 1) continue;
+        var ln = lines[c.tier];
+        var on = false;
+        for (var guard = 0; guard < 6000; guard++) {
+          cablePoint(c, s, st);
+          if (pr.d > NEAR) {
+            if (on) ln.lineTo(pr.x, pr.y); else ln.moveTo(pr.x, pr.y);
+            on = true;
+          } else on = false;
+          if (s >= end) break;
+          s = Math.min(end, (Math.floor(s / C_STEP + 1e-6) + 1) * C_STEP);
+        }
+      }
+      for (var t = 0; t < 3; t++) {
+        ctx.globalAlpha = TIERS[t].a * st.alpha;
+        ctx.lineWidth = TIERS[t].lw;
+        ctx.stroke(lines[t]);
+      }
     }
 
     function draw(st) {
@@ -1178,7 +1174,6 @@
     if (!section || !motion) return;
     var track = section.querySelector('[data-concept-track]');
     var cards = slice(section.querySelectorAll('[data-concept]'));
-    var bar = section.querySelector('[data-concept-bar]');
     var stacked = window.matchMedia('(max-width: 760px)');
     var n = cards.length;
     var stepW = 0, pos = 0, target = 0, active = true, inView = false;
@@ -1215,7 +1210,6 @@
           setStyle(card, 'opacity', (1 - 0.7 * d).toFixed(3));
           setStyle(card, 'transform', 'scale(' + (1 - 0.05 * d).toFixed(4) + ')');
         });
-        setStyle(bar, 'transform', 'scaleX(' + ((pos + 1) / n).toFixed(4) + ')');
       }
     });
   })();

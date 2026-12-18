@@ -758,25 +758,6 @@ html.motion .concept__media { min-height: 0; }
   background: #1b1b1b;
 }
 
-.concepts__progress { display: none; }
-html.motion .concepts__progress {
-  display: block;
-  position: absolute;
-  left: 50%;
-  bottom: clamp(20px, 4vh, 40px);
-  width: 160px;
-  height: 1px;
-  margin-left: -80px;
-  background: rgba(255, 255, 255, .2);
-}
-.concepts__progress span {
-  position: absolute;
-  inset: 0;
-  background: var(--mint);
-  transform-origin: 0 50%;
-  transform: scaleX(.333);
-}
-
 /* =====================================================================
    08 · Contact — one screen: a big line and three buttons
    ===================================================================== */
@@ -927,7 +908,6 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   html.motion .concepts { height: auto; padding: 16vh var(--gutter); }
   html.motion .concepts__stage { position: relative; height: auto; overflow: visible; }
   html.motion .concepts__track { flex-direction: column; padding-left: 0; gap: 8vh; }
-  html.motion .concepts__progress { display: none; }
   .concept,
   html.motion .concept {
     flex-direction: column;
