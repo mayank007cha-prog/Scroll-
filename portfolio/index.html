@@ -1,312 +1,395 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mayank — Animator turned UI/UX designer</title>
-  <meta name="description" content="Mayank is an animator turned UI/UX designer. He designs product features that solve real problems, and interaction concepts for the apps he uses every day.">
-  <meta name="theme-color" content="#0b0b0b">
+  <title>Mayank Chauhan — Animator turned UI/UX designer</title>
+  <meta name="description" content="Mayank Chauhan is an animator turned UI/UX designer. From making things move to making things work: product features that solve real problems, and interaction concepts.">
+  <meta name="theme-color" content="#050505">
 
   <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/libre-franklin-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    /* The scroll-driven layout runs only with JavaScript and only when the
+       visitor hasn't asked for less motion. Everything else gets a calm,
+       fully readable page. */
+    (function (root) {
+      root.classList.remove('no-js');
+      root.classList.add('js');
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('motion');
+    })(document.documentElement);
+  </script>
   <script defer src="js/main.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <!-- ================= Header ================= -->
-  <header class="site-header" data-header>
+  <!-- ================= Header (blends against whatever is under it) ================= -->
+  <header class="site-header">
     <a class="brand" href="#top" aria-label="Mayank, back to top">M</a>
     <nav aria-label="Primary">
       <ul>
-        <li class="hide-sm"><a href="#top">Home</a></li>
-        <li><a href="#about">About</a></li>
+        <li><a href="#journey">Journey</a></li>
         <li><a href="#work">Work</a></li>
-        <li class="hide-sm"><a href="#approach">Approach</a></li>
-        <li><a href="#contact">Get in touch</a></li>
+        <li class="hide-sm"><a href="#concepts">Concepts</a></li>
+        <li><a href="#contact">Contact</a></li>
       </ul>
     </nav>
   </header>
 
   <main id="main">
 
-    <!-- ================= 01 · Hero: the invisible cuboid =================
-         One sticky stage. The cuboid itself is never drawn — only the text
-         on two of its faces. Scrolling turns it about its long axis: the
-         front face (MAYANK) tips up and away while the bottom face (the
-         tagline) comes round into the front. -->
-    <section class="hero" id="top" data-theme="dark" data-hero>
-      <div class="hero__stage">
-        <div class="cuboid-scene" data-scene>
-          <div class="cuboid" data-cuboid>
-            <div class="cuboid__face cuboid__face--front">
-              <h1 class="hero-name" data-face="front"><span data-fit>Mayank</span></h1>
-            </div>
-            <div class="cuboid__face cuboid__face--bottom">
-              <p class="hero-tagline" data-face="bottom">
-                <span class="hero-tagline__line" data-fit>From making things move,</span>
-                <span class="hero-tagline__line" data-fit>to making things work.</span>
-              </p>
+    <!-- =====================================================================
+         01–04 · The story — one pinned stage, read left to right.
+         The cuboid turns about its long axis (the rope runs through its
+         hollow centre), then the camera follows the rope into the journey,
+         past the last card into black space, where the case studies arrive.
+         ===================================================================== -->
+    <section class="story" id="top" data-story>
+      <div class="story__stage" data-stage>
+
+        <!-- Hero: a hollow cuboid with a face for each line -->
+        <div class="story__world story__world--mid" data-world>
+          <div class="hero" data-hero>
+            <div class="cuboid-scene" data-scene>
+              <div class="cuboid" data-cuboid>
+                <div class="cuboid__face cuboid__face--front" data-face="front">
+                  <h1 class="hero-name" data-face-text><span data-fit>Mayank</span></h1>
+                </div>
+                <div class="cuboid__face cuboid__face--bottom" data-face="bottom">
+                  <p class="hero-tagline" data-face-text>
+                    <span class="hero-tagline__line" data-fit>From making things move,</span>
+                    <span class="hero-tagline__line" data-fit>to making things work.</span>
+                  </p>
+                </div>
+                <div class="cuboid__face cuboid__face--back" data-face="back" aria-hidden="true"></div>
+                <div class="cuboid__face cuboid__face--top" data-face="top" aria-hidden="true"></div>
+                <div class="cuboid__cap cuboid__cap--right" aria-hidden="true"><span class="cuboid__hole" data-hole="right"></span></div>
+                <div class="cuboid__cap cuboid__cap--left" aria-hidden="true"><span class="cuboid__hole" data-hole="left"></span></div>
+              </div>
             </div>
           </div>
         </div>
-        <p class="hero__cue label" aria-hidden="true">Scroll</p>
-      </div>
-    </section>
 
-    <!-- ================= 02 · Intro (Figma fold 3) ================= -->
-    <section class="intro" id="about" data-theme="light" data-intro>
-      <div class="intro__frame">
-        <img class="intro__shard" style="--x:56.17%; --y:8.88%;  --s:-.6" src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
-        <img class="intro__shard" style="--x:62.41%; --y:0.25%;  --s:-1"  src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
-        <img class="intro__shard" style="--x:67.96%; --y:70.40%; --s:1.1" src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
-        <img class="intro__shard" style="--x:61.03%; --y:79.04%; --s:.7"  src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
-        <img class="intro__shard" style="--x:54.79%; --y:87.67%; --s:.4"  src="assets/img/shard.svg" alt="" width="326" height="100" aria-hidden="true">
+        <!-- Journey: pastel chapters, revealed as the rope passes through -->
+        <div class="story__world story__world--back" data-world>
+          <div class="journey" id="journey" data-journey>
 
-        <p class="intro__hello intro__hello--hi" aria-hidden="true" data-blur-words>hi,</p>
-        <p class="intro__hello intro__hello--iam" aria-hidden="true" data-blur-words>I am</p>
+            <article class="panel" style="--tone: var(--mint)" data-panel>
+              <p class="panel__index label" data-r style="--d:0">01 — Hello</p>
+              <div class="panel__half panel__half--top">
+                <picture class="panel__photo" data-r style="--d:0">
+                  <source srcset="assets/img/mayank-sticker.webp" type="image/webp">
+                  <img src="assets/img/mayank-sticker.png" width="900" height="1091" alt="Mayank Chauhan, smiling, in a dark shirt">
+                </picture>
+              </div>
+              <div class="panel__half panel__half--bottom">
+                <h2 class="step-title" data-r style="--d:.15">I am <b>Mayank Chauhan</b></h2>
+                <p class="step-copy" data-r style="--d:.35">An animator turned UI/UX designer. I design product features that solve real problems.</p>
+              </div>
+            </article>
 
-        <figure class="intro__photo" data-intro-photo>
-          <picture>
-            <source srcset="assets/img/mayank-sticker.webp" type="image/webp">
-            <img src="assets/img/mayank-sticker.png" alt="Portrait of Mayank smiling, in a dark shirt" width="900" height="1091">
-          </picture>
-        </figure>
+            <article class="panel" style="--tone: var(--sand)" data-panel>
+              <p class="panel__index label" data-r style="--d:0">02 — Study</p>
+              <div class="panel__half panel__half--top">
+                <h2 class="step-title" data-r style="--d:0">I studied <b>Animation</b></h2>
+                <p class="step-copy" data-r style="--d:.2">BSc in Animation from Fergusson College, Pune.</p>
+              </div>
+              <div class="panel__half panel__half--bottom">
+                <div class="drawing drawing--path" data-r style="--d:.4" aria-hidden="true">
+                  <svg viewBox="0 0 293 205" fill="none" stroke="currentColor" stroke-width="2">
+                    <path class="drawing__dash" d="M32 157 C 84 152, 104 49, 146 49 C 190 49, 200 124, 233 124 L 260 102" stroke-dasharray="5 6"/>
+                    <path d="M32 157 L 70 153 M108 50 H 184 M233 124 L 260 102"/>
+                    <circle cx="70" cy="153" r="5" fill="var(--tone)"/>
+                    <circle cx="108" cy="50" r="5" fill="var(--tone)"/>
+                    <circle cx="184" cy="50" r="5" fill="var(--tone)"/>
+                    <circle cx="233" cy="124" r="5" fill="var(--tone)"/>
+                    <rect x="22" y="147" width="20" height="20" transform="rotate(45 32 157)" fill="var(--tone)" stroke-width="2.6"/>
+                    <rect x="136" y="39" width="20" height="20" transform="rotate(45 146 49)" fill="var(--tone)" stroke-width="2.6"/>
+                    <rect x="250" y="92" width="20" height="20" transform="rotate(45 260 102)" fill="var(--tone)" stroke-width="2.6"/>
+                    <circle r="6" fill="currentColor" stroke="none">
+                      <animateMotion dur="3.2s" repeatCount="indefinite" calcMode="spline" keyPoints="0;1;1;0;0" keyTimes="0;.42;.5;.92;1" keySplines=".6 0 .3 1;0 0 1 1;.6 0 .3 1;0 0 1 1" path="M32 157 C 84 152, 104 49, 146 49 C 190 49, 200 124, 233 124 L 260 102"/>
+                    </circle>
+                  </svg>
+                </div>
+              </div>
+            </article>
 
-        <div class="intro__copy">
-          <h2 class="intro__name"><span class="sr-only">hi, I am </span>Mayank</h2>
-          <p class="intro__desc">An animator turned UI/UX designer. I design product features that solve real problems, and interaction concepts for the apps I use every day.</p>
+            <article class="panel" style="--tone: var(--teal)" data-panel>
+              <p class="panel__index label" data-r style="--d:0">03 — Spark</p>
+              <div class="panel__half panel__half--top">
+                <div class="drawing drawing--toggle" data-r style="--d:.1" aria-hidden="true">
+                  <svg viewBox="0 0 209 127" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="45" width="164" height="66" rx="33" stroke-dasharray="5 6"/>
+                    <path d="M26 78 H 46"/>
+                    <circle class="toggle__knob" cx="136" cy="78" r="22" fill="currentColor" stroke="none"/>
+                    <g class="toggle__burst" stroke-width="2.4" stroke-linecap="round">
+                      <path d="M163 4 L 160 22"/><path d="M190 14 L 177 28"/><path d="M205 43 L 186 48"/>
+                    </g>
+                    <path class="toggle__cursor" d="M112 92 L 112 122 L 119 115 L 124 126 L 129 124 L 124 113 L 134 113 Z" fill="var(--tone)" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="panel__half panel__half--bottom">
+                <h2 class="step-title" data-r style="--d:.2">Developed interest in <b>Micro-interactions</b></h2>
+                <p class="step-copy" data-r style="--d:.4">I loved how small UI animations can solve real problems.</p>
+              </div>
+            </article>
+
+            <article class="panel" style="--tone: var(--blue)" data-panel>
+              <p class="panel__index label" data-r style="--d:0">04 — Craft</p>
+              <div class="panel__half panel__half--top">
+                <h2 class="step-title" data-r style="--d:0">Further learned <b>UI/UX</b></h2>
+                <p class="step-copy" data-r style="--d:.2">Did Master’s in Design (UI/UX) from Chitkara University.</p>
+              </div>
+              <div class="panel__half panel__half--bottom">
+                <div class="drawing drawing--window" data-r style="--d:.4" aria-hidden="true">
+                  <svg viewBox="0 0 206 156" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <rect x="16" y="22" width="186" height="130" rx="14" stroke-dasharray="5 6"/>
+                    <rect x="4" y="4" width="186" height="130" rx="14" fill="var(--tone)"/>
+                    <circle cx="18" cy="16" r="3.5"/><circle cx="29" cy="16" r="3.5"/><circle cx="40" cy="16" r="3.5"/>
+                    <rect x="22" y="40" width="56" height="40" rx="4"/>
+                    <path d="M26 76 L 42 60 L 54 70 L 62 63 L 74 74"/>
+                    <circle cx="64" cy="51" r="4.5"/>
+                    <path class="window__line" d="M92 47 H 160" stroke-width="3"/>
+                    <path class="window__line" d="M92 60 H 148"/>
+                    <path class="window__line" d="M92 73 H 132"/>
+                    <path class="window__line" d="M22 112 H 160"/>
+                  </svg>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel panel--last" style="--tone: var(--lav)" data-panel>
+              <span class="panel__side" aria-hidden="true"></span>
+              <p class="panel__index label" data-r style="--d:0">05 — Now</p>
+              <div class="panel__half panel__half--top">
+                <picture class="panel__photo panel__photo--wide" data-r style="--d:0">
+                  <source srcset="assets/img/mayank-digimantra.webp" type="image/webp">
+                  <img src="assets/img/mayank-digimantra.png" width="600" height="678" alt="Mayank wearing his DigiMantra ID card">
+                </picture>
+              </div>
+              <div class="panel__half panel__half--bottom">
+                <h2 class="step-title" data-r style="--d:.15">now at <img class="step-logo" src="assets/img/digimantra-logo.svg" width="270" height="58" alt="DigiMantra"></h2>
+                <p class="step-copy" data-r style="--d:.35">Designing digital products here for the past 4 years.</p>
+              </div>
+            </article>
+
+          </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ================= 03 · Disciplines drum ================= -->
-    <section class="drum" data-theme="light" data-drum>
-      <div class="drum__stage">
-        <div class="drum__tilt">
-          <p class="drum__label label">I work across</p>
-          <ul class="drum__wheel" data-wheel>
-            <li>UI Design</li>
-            <li>UX Design</li>
-            <li>Interaction Design</li>
-            <li>Motion Design</li>
-            <li>Product Design</li>
-            <li>Prototyping</li>
-            <li>Design Systems</li>
-            <li>Micro-interactions</li>
-            <li>User Flows</li>
-            <li>Visual Design</li>
-            <li>2D Animation</li>
-            <li>Character Animation</li>
-            <li>Storyboarding</li>
-            <li>Motion Graphics</li>
-            <li>Usability Testing</li>
-          </ul>
+        <!-- The rope: drawn behind the cuboid, then again in front of it from
+             the hole onwards, so it reads as passing through the hollow. -->
+        <canvas class="rope rope--back" data-rope="back" aria-hidden="true"></canvas>
+        <canvas class="rope rope--front" data-rope="front" aria-hidden="true"></canvas>
+
+        <!-- Case studies: arrive one by one while the stage holds still -->
+        <div class="cases" id="work" data-cases>
+          <h2 class="cases__title" data-cases-title>Some of my recent work</h2>
+          <div class="cases__deck">
+            <article class="case" style="--tone: var(--mint)" data-case>
+              <a class="case__card" href="#" aria-label="Case study 01, coming soon">
+                <span class="case__cover"><span class="case__num">01</span><span class="label">Cover image</span></span>
+                <span class="case__side"><span class="label">Case study · 01</span><span class="case__cta">View case study <span aria-hidden="true">↗</span></span></span>
+              </a>
+              <div class="case__caption">
+                <h3 class="case__title">Case study <b>Project one</b></h3>
+                <p>A line on the problem, and what changed because of the design.</p>
+              </div>
+            </article>
+            <article class="case" style="--tone: var(--sand)" data-case>
+              <a class="case__card" href="#" aria-label="Case study 02, coming soon">
+                <span class="case__cover"><span class="case__num">02</span><span class="label">Cover image</span></span>
+                <span class="case__side"><span class="label">Case study · 02</span><span class="case__cta">View case study <span aria-hidden="true">↗</span></span></span>
+              </a>
+              <div class="case__caption">
+                <h3 class="case__title">Case study <b>Project two</b></h3>
+                <p>A line on the problem, and what changed because of the design.</p>
+              </div>
+            </article>
+            <article class="case" style="--tone: var(--blue)" data-case>
+              <a class="case__card" href="#" aria-label="Case study 03, coming soon">
+                <span class="case__cover"><span class="case__num">03</span><span class="label">Cover image</span></span>
+                <span class="case__side"><span class="label">Case study · 03</span><span class="case__cta">View case study <span aria-hidden="true">↗</span></span></span>
+              </a>
+              <div class="case__caption">
+                <h3 class="case__title">Case study <b>Project three</b></h3>
+                <p>A line on the problem, and what changed because of the design.</p>
+              </div>
+            </article>
+          </div>
         </div>
+
+        <p class="story__cue label" data-cue aria-hidden="true">Scroll</p>
       </div>
     </section>
 
-    <!-- ================= 04 · Statement ================= -->
-    <section class="statement" data-theme="light" data-statement>
-      <div class="statement__stage">
-        <h2 class="statement__text" data-blur-words="sticky">Every pixel, every frame, has a job.</h2>
-      </div>
-    </section>
+    <!-- Black to mint, the way the Figma column fades -->
+    <div class="fade fade--to-mint" aria-hidden="true"></div>
 
-    <!-- ================= 05 · Approach ================= -->
-    <section class="approach" id="approach" data-theme="light" data-approach>
-      <div class="approach__bg" aria-hidden="true">
-        <img class="approach__shard" style="--x:-6%;  --y:30%; --w:30vw; --r:-58deg; --s:1.2" src="assets/img/shard.svg" alt="" width="326" height="100">
-        <img class="approach__shard" style="--x:8%;   --y:14%; --w:34vw; --r:-62deg; --s:.7"  src="assets/img/shard.svg" alt="" width="326" height="100">
-        <img class="approach__shard" style="--x:22%;  --y:4%;  --w:28vw; --r:-70deg; --s:1.5" src="assets/img/shard.svg" alt="" width="326" height="100">
-        <img class="approach__shard" style="--x:44%;  --y:-6%; --w:32vw; --r:-80deg; --s:.5"  src="assets/img/shard.svg" alt="" width="326" height="100">
-        <img class="approach__shard" style="--x:60%;  --y:24%; --w:30vw; --r:-112deg; --s:1"  src="assets/img/shard.svg" alt="" width="326" height="100">
-        <img class="approach__shard" style="--x:76%;  --y:58%; --w:36vw; --r:-124deg; --s:.8" src="assets/img/shard.svg" alt="" width="326" height="100">
-        <img class="approach__shard" style="--x:-2%;  --y:72%; --w:32vw; --r:-54deg; --s:.9"  src="assets/img/shard.svg" alt="" width="326" height="100">
-      </div>
-
-      <h2 class="approach__title" data-blur-words>My approach</h2>
-      <p class="approach__lede">Animation taught me that every movement has to mean something. Design taught me that every screen has to do something. I bring both to the products I work on.</p>
-
-      <div class="approach__cards" data-cards>
-        <article class="card" style="--i:0">
-          <h3 class="card__label label">Motion with meaning</h3>
-          <p class="card__text">Movement is how an interface explains itself. I use it to show where things came from, where they went and what just happened — never as decoration.</p>
-        </article>
-        <article class="card" style="--i:1">
-          <h3 class="card__label label">Problems before pixels</h3>
-          <p class="card__text">I start with the people and the problem, not the screen. Features get scoped around real behaviour, tested early and shipped with the edge cases thought through.</p>
-        </article>
-        <article class="card" style="--i:2">
-          <h3 class="card__label label">Concepts for everyday apps</h3>
-          <p class="card__text">I redesign the moments that bug me in the apps I use every day. It keeps my eye sharp and turns small frustrations into interaction ideas worth testing.</p>
-        </article>
-      </div>
-
-      <h2 class="approach__outro" data-blur-words>Chances are you’re…</h2>
-    </section>
-
-    <!-- ================= 06 · Paths ================= -->
-    <section class="paths" data-theme="dark">
-      <div class="paths__grid">
-        <a class="path-card" href="#contact"><span>Hiring a designer</span></a>
-        <a class="path-card" href="#contact"><span>Looking to collaborate</span></a>
-      </div>
-    </section>
-
-    <!-- ================= 07 · Selected work =================
-         Placeholder cards: swap in your own projects. -->
-    <section class="work" id="work" data-theme="dark" data-work>
-      <div class="work__stage">
-        <h2 class="work__title" data-blur-words>Selected work</h2>
-        <div class="work__viewport">
-          <ol class="work__track" data-track>
-            <li class="project">
-              <a class="project__link" href="#">
-                <div class="project__cover" aria-hidden="true"><span>01</span></div>
-                <p class="project__kind label">Product feature</p>
-                <h3 class="project__title">Case study title</h3>
-                <p class="project__desc">A feature that solved a real problem. One line on the problem, your role and the outcome.</p>
-              </a>
+    <!-- =====================================================================
+         05 · Film reel — five frames on a turning drum, tilted left. Each
+         caption sits on the same drum slot as its frame, so the two roll
+         together. Frames are negatives until they reach the front.
+         ===================================================================== -->
+    <section class="reel" id="life" aria-label="A few photos" data-reel>
+      <div class="reel__stage">
+        <p class="reel__label label"><span>Off screen</span><span class="reel__count"><span data-reel-count>01</span> / 05</span></p>
+        <div class="reel__tilt">
+          <ol class="reel__drum" data-reel-drum>
+            <li class="reel__row">
+              <div class="reel__cap">
+                <h3 class="step-title">Add a line about <b>Photo one</b></h3>
+                <p class="step-copy">A couple of sentences that sit beside this picture.</p>
+              </div>
+              <figure class="frame"><img src="assets/img/reel/01.jpg" width="1200" height="800" alt="Mayank Chauhan, smiling" loading="lazy"><span class="frame__mark">MC 400 ▸ 01A</span></figure>
             </li>
-            <li class="project">
-              <a class="project__link" href="#">
-                <div class="project__cover" aria-hidden="true"><span>02</span></div>
-                <p class="project__kind label">Interaction concept</p>
-                <h3 class="project__title">Concept title</h3>
-                <p class="project__desc">An interaction concept for an app you use every day — what bugged you, and how you’d fix it.</p>
-              </a>
+            <li class="reel__row">
+              <div class="reel__cap">
+                <h3 class="step-title">Add a line about <b>Photo two</b></h3>
+                <p class="step-copy">A couple of sentences that sit beside this picture.</p>
+              </div>
+              <figure class="frame"><img src="assets/img/reel/02.jpg" width="1200" height="800" alt="Placeholder for photo two" loading="lazy"><span class="frame__mark">MC 400 ▸ 02A</span></figure>
             </li>
-            <li class="project">
-              <a class="project__link" href="#">
-                <div class="project__cover" aria-hidden="true"><span>03</span></div>
-                <p class="project__kind label">Motion</p>
-                <h3 class="project__title">Motion study title</h3>
-                <p class="project__desc">A piece from your animation background that shows timing, weight and storytelling.</p>
-              </a>
+            <li class="reel__row">
+              <div class="reel__cap">
+                <h3 class="step-title">Add a line about <b>Photo three</b></h3>
+                <p class="step-copy">A couple of sentences that sit beside this picture.</p>
+              </div>
+              <figure class="frame"><img src="assets/img/reel/03.jpg" width="1200" height="800" alt="Mayank wearing his DigiMantra ID card" loading="lazy"><span class="frame__mark">MC 400 ▸ 03A</span></figure>
             </li>
-            <li class="project">
-              <a class="project__link" href="#">
-                <div class="project__cover" aria-hidden="true"><span>04</span></div>
-                <p class="project__kind label">Design system</p>
-                <h3 class="project__title">Project title</h3>
-                <p class="project__desc">Components, tokens or a pattern library you built or extended, and what it unlocked for the team.</p>
-              </a>
+            <li class="reel__row">
+              <div class="reel__cap">
+                <h3 class="step-title">Add a line about <b>Photo four</b></h3>
+                <p class="step-copy">A couple of sentences that sit beside this picture.</p>
+              </div>
+              <figure class="frame"><img src="assets/img/reel/04.jpg" width="1200" height="800" alt="Placeholder for photo four" loading="lazy"><span class="frame__mark">MC 400 ▸ 04A</span></figure>
+            </li>
+            <li class="reel__row">
+              <div class="reel__cap">
+                <h3 class="step-title">Add a line about <b>Photo five</b></h3>
+                <p class="step-copy">A couple of sentences that sit beside this picture.</p>
+              </div>
+              <figure class="frame"><img src="assets/img/reel/05.jpg" width="1200" height="800" alt="Placeholder for photo five" loading="lazy"><span class="frame__mark">MC 400 ▸ 05A</span></figure>
             </li>
           </ol>
         </div>
       </div>
     </section>
 
-    <!-- ================= 08 · Kind words =================
-         Placeholder quotes: replace with real ones from people you've worked with. -->
-    <section class="words" data-theme="dark">
-      <div class="words__inner">
-        <h2 class="words__title">Kind words</h2>
-        <div class="words__list">
-          <figure class="quote" data-quote>
-            <blockquote><p>“Add a quote from a manager or lead you’ve worked with. Two or three sentences on how you work, and what changed because you were on the team.”</p></blockquote>
-            <figcaption>Name Surname · Role, Company</figcaption>
-          </figure>
-          <figure class="quote" data-quote>
-            <blockquote><p>“A quote from a client or collaborator goes here — ideally something specific about a project you shipped together, and how it went.”</p></blockquote>
-            <figcaption>Name Surname · Role, Company</figcaption>
-          </figure>
-          <figure class="quote" data-quote>
-            <blockquote><p>“A short note from a teammate, mentor or classmate. Specific beats glowing: what did you do that they still remember?”</p></blockquote>
-            <figcaption>Name Surname · Role, Company</figcaption>
-          </figure>
+    <!-- ================= 06 · Statement — mint fading to black ================= -->
+    <section class="mind" aria-label="About how I work">
+      <p class="mind__text" data-blur-words>My mind never <em>switches off.</em> It keeps finding problems to solve and things to improve. I love that.</p>
+    </section>
+
+    <!-- =====================================================================
+         07 · Interaction concepts — three cards, changed by scroll
+         ===================================================================== -->
+    <section class="concepts" id="concepts" aria-label="Interaction concepts" data-concepts>
+      <div class="concepts__stage">
+        <div class="concepts__head">
+          <h2 class="label">Interaction concepts</h2>
+          <p class="label concepts__count"><span data-concept-count>01</span> / 03</p>
         </div>
-      </div>
-    </section>
+        <div class="concepts__viewport">
+          <div class="concepts__track" data-concept-track>
 
-    <!-- ================= 09 · Tools ring ================= -->
-    <section class="tools" data-theme="dark" data-tools>
-      <h2 class="tools__title" data-blur-words>Tools I make things move with.</h2>
-      <div class="ring-scene">
-        <ul class="ring" data-ring>
-          <li class="tile"><span class="tile__name">Figma</span><span class="tile__use">Interface design</span></li>
-          <li class="tile"><span class="tile__name">After Effects</span><span class="tile__use">Motion</span></li>
-          <li class="tile"><span class="tile__name">Rive</span><span class="tile__use">Interactive motion</span></li>
-          <li class="tile"><span class="tile__name">ProtoPie</span><span class="tile__use">Prototyping</span></li>
-          <li class="tile"><span class="tile__name">Blender</span><span class="tile__use">3D</span></li>
-          <li class="tile"><span class="tile__name">Spline</span><span class="tile__use">3D for web</span></li>
-          <li class="tile"><span class="tile__name">Framer</span><span class="tile__use">Sites</span></li>
-          <li class="tile"><span class="tile__name">Lottie</span><span class="tile__use">Motion handoff</span></li>
-          <li class="tile"><span class="tile__name">Illustrator</span><span class="tile__use">Vector</span></li>
-          <li class="tile"><span class="tile__name">Photoshop</span><span class="tile__use">Image</span></li>
-          <li class="tile"><span class="tile__name">Jitter</span><span class="tile__use">UI motion</span></li>
-          <li class="tile"><span class="tile__name">FigJam</span><span class="tile__use">Workshops</span></li>
-        </ul>
-      </div>
-    </section>
+            <article class="concept" data-concept>
+              <div class="concept__media" aria-hidden="true">
+                <div class="phone">
+                  <div class="phone__screen">
+                    <span class="phone__bar"></span>
+                    <span class="phone__hero"></span>
+                    <span class="phone__row"></span><span class="phone__row"></span><span class="phone__row"></span><span class="phone__row"></span>
+                    <span class="disc"><span class="disc__spin"><span class="disc__label"></span></span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="concept__body">
+                <h3 class="concept__title">🎧 Spotify’s mini player, reimagined as a floating disc.</h3>
+                <ul class="concept__list">
+                  <li>💡 What if you could tuck the player into the screen edge while browsing, then bring it back whenever you need it?</li>
+                  <li>✨ From swipe-to-skip to tap-to-expand video, this exploration is about making listening and watching more flexible.</li>
+                  <li>🛠️ Built a working Android prototype using Claude Code, exploring new interactions and motion while keeping Spotify’s visual identity intact.</li>
+                  <li>🔍 Trade-offs to consider: gesture discoverability and tap targets.</li>
+                </ul>
+                <p class="concept__note">An interaction design exploration, not a redesign.</p>
+              </div>
+            </article>
 
-    <!-- ================= 10 · Contact ================= -->
-    <section class="contact" id="contact" data-theme="light">
-      <h2 class="contact__title" data-blur-words>Let’s make things that work.</h2>
+            <article class="concept" data-concept>
+              <div class="concept__media" aria-hidden="true">
+                <div class="phone phone--placeholder">
+                  <div class="phone__screen">
+                    <span class="phone__bar"></span>
+                    <span class="phone__row"></span><span class="phone__row"></span><span class="phone__row"></span>
+                    <span class="phone__pulse"></span>
+                  </div>
+                </div>
+                <span class="concept__media-label label">Prototype preview</span>
+              </div>
+              <div class="concept__body">
+                <h3 class="concept__title">🧩 Your second interaction concept, in one line.</h3>
+                <ul class="concept__list">
+                  <li>💡 The question this concept explores.</li>
+                  <li>✨ What the interaction does, and why it helps.</li>
+                  <li>🛠️ How the prototype was built and tested.</li>
+                  <li>🔍 Trade-offs to consider.</li>
+                </ul>
+                <p class="concept__note">Placeholder card: swap in your own concept.</p>
+              </div>
+            </article>
 
-      <div class="contact__grid">
-        <a class="cta-box" href="mailto:your@email.com">Get in touch</a>
+            <article class="concept" data-concept>
+              <div class="concept__media" aria-hidden="true">
+                <div class="phone phone--placeholder">
+                  <div class="phone__screen">
+                    <span class="phone__bar"></span>
+                    <span class="phone__row"></span><span class="phone__row"></span><span class="phone__row"></span>
+                    <span class="phone__pulse"></span>
+                  </div>
+                </div>
+                <span class="concept__media-label label">Prototype preview</span>
+              </div>
+              <div class="concept__body">
+                <h3 class="concept__title">🌀 Your third interaction concept, in one line.</h3>
+                <ul class="concept__list">
+                  <li>💡 The question this concept explores.</li>
+                  <li>✨ What the interaction does, and why it helps.</li>
+                  <li>🛠️ How the prototype was built and tested.</li>
+                  <li>🔍 Trade-offs to consider.</li>
+                </ul>
+                <p class="concept__note">Placeholder card: swap in your own concept.</p>
+              </div>
+            </article>
 
-        <div class="contact__card">
-          <h3 class="contact__name">Mayank</h3>
-          <p class="contact__role">UI/UX &amp; motion designer</p>
-
-          <p class="label contact__label">Get in touch for</p>
-          <ul class="tags">
-            <li>Product Design</li>
-            <li>UI</li>
-            <li>UX</li>
-            <li>Interaction Design</li>
-            <li>Motion Design</li>
-            <li>Prototyping</li>
-            <li>Design Systems</li>
-            <li>2D Animation</li>
-          </ul>
-
-          <ul class="contact__links">
-            <li><a href="mailto:your@email.com">your@email.com</a></li>
-            <li><a href="#" rel="noopener">LinkedIn</a></li>
-            <li><a href="mailto:your@email.com"><span aria-hidden="true">→</span> Get in touch</a></li>
-          </ul>
+          </div>
         </div>
+        <div class="concepts__progress" aria-hidden="true"><span data-concept-bar></span></div>
       </div>
     </section>
+
+    <!-- ================= 08 · Contact ================= -->
+    <section class="contact" id="contact">
+      <p class="label contact__label">Contact</p>
+      <h2 class="contact__title" data-blur-words>Got a problem worth solving? <em>Let’s talk.</em></h2>
+      <a class="contact__mail" href="mailto:your@email.com">your@email.com <span aria-hidden="true">↗</span></a>
+      <ul class="contact__links">
+        <li><a href="#">LinkedIn</a></li>
+        <li><a href="#">Dribbble</a></li>
+        <li><a href="#">Behance</a></li>
+        <li><a href="#">Résumé</a></li>
+      </ul>
+    </section>
+
   </main>
 
-  <!-- ================= Footer ================= -->
-  <footer class="site-footer" data-theme="light">
-    <div class="footer__row">
-      <p>© <span data-year>2026</span> Mayank</p>
-      <a href="#">Résumé</a>
-      <a href="#" rel="noopener">LinkedIn</a>
-      <a class="footer__top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
-    </div>
-    <div class="footer__cols">
-      <div>
-        <p class="label">Explore</p>
-        <ul>
-          <li><a href="#top">Home</a></li>
-          <li><a href="#about">About</a></li>
-          <li><a href="#work">Work</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </div>
-      <div>
-        <p class="label">Elsewhere</p>
-        <ul>
-          <li><a href="#" rel="noopener">LinkedIn</a></li>
-          <li><a href="#" rel="noopener">Behance</a></li>
-          <li><a href="#" rel="noopener">Dribbble</a></li>
-          <li><a href="#" rel="noopener">Instagram</a></li>
-        </ul>
-      </div>
-      <div>
-        <p class="label">Colophon</p>
-        <p class="footer__note">Set in Newsreader, Libre Franklin, Anton and Instrument Serif.</p>
-      </div>
+  <!-- ================= Footer — the name, as at the start ================= -->
+  <footer class="site-footer" data-footer>
+    <div class="footer-scene" data-footer-scene>
+      <p class="footer-name" data-footer-name><span data-fit>Mayank</span></p>
     </div>
   </footer>
 </body>
