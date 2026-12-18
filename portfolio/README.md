@@ -29,10 +29,10 @@ The first three folds are one continuous camera shot. A single 3D camera in `mai
 3. **Square on.** The camera swings round until it faces the words and the rope square on. The rope is now one straight line running left to right behind the tagline. It never turns.
 4. **The pan.** The rope's head waits while the camera moves on to where the journey starts. The words slide away to the left and fade, until only the tip of the rope is left at the screen's left edge, where the first chapter begins.
 5. **Journey.** The rope runs on to the right, now a cable of twelve fine strings, in the clean line style of the first rope, that wind loosely round each other and keep slowly turning, so you can see them pass over one another. Each string is one continuous line, so the cable never breaks up as it moves. Each chapter assembles from small square particles as the rope reaches it: mint, then sand, then teal. Once the head is near the right of the screen, the camera follows it again, and the blue and lavender chapters assemble the same way. The rope fades smoothly from light to dark where it crosses a chapter. Each chapter is nearly half the screen wide, so there is time to read it. Its title is in three steps: a quiet line that leads in, the key words big and in italic, then softer copy. The drawings keep moving quietly: the dashed outlines creep along, the keyframe dot travels its path, the toggle flips, and the UI/UX window floats off its shadow while its lines of text ease in and out. The photos stay still.
-6. **The end of the rope.** The camera slows to a stop with the lavender chapter's right edge on the screen's right edge. The rope bends up there, flush with the edge, and runs up out of the top of the screen. As it touches the top of the screen, its tail sweeps through and the chapters break back up into particles behind it, and the case studies arrive.
-7. **Case studies.** Big cards, one after another, each rising into place as it scrolls in.
-8. **Film reel.** The background fades to mint. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it.
-9. **Statement.** "My mind never switches off…" blurs in one word at a time.
+6. **The end of the rope.** The camera slows to a stop with the lavender chapter's right edge on the screen's right edge. The rope bends down there, flush with the edge, and runs down out of the bottom of the screen. As it reaches the bottom, its tail sweeps through and the chapters break back up into particles behind it, and the case studies arrive.
+7. **Case studies.** As the section comes up, the rope's fine strings draw in again from the top centre and sweep off past the right edge, above "Some of my recent work". The wire then stays where it is, faded, and the big cards scroll up over it one after another, each rising into place.
+8. **Film reel.** The background fades to mint through an eased, grained blend. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it.
+9. **Statement.** "My mind never switches off…", set large across the screen, blurs in one word at a time. Then the mint fades back to black, the same eased, grained way.
 10. **Concepts.** On black, three tall interaction-concept cards slide in one at a time as you scroll. The next card waits at the right edge, dimmed. Each card holds an empty phone screen. On hover, a card fills with its pastel (mint, sand or blue) and its text turns dark.
 11. **Contact** fills one screen: a short line, "Let’s talk." and three buttons. Then a footer with MAYANK, which rotates into place the same way as the hero.
 
@@ -64,11 +64,13 @@ Most of the story's numbers live in `measure()` inside `story()` in `main.js`. D
 | How the chapters assemble | `M.L` (flight), `M.J` (scatter), `M.Yk` (lag away from the rope) and `M.ahead` (how far ahead of the rope the particles start); particle size `cs` in the `cells.configure` call |
 | Rope thickness | `M.rHero` (through the words) and `M.rLine` (the cable along the journey); number of loose strings through the words is `N` in `createRope` |
 | The cable | In `createRope`: `NC` (number of strings), `C_TWIST` (how tightly they wind), `C_TURN` (how fast they keep turning), `TIERS` (width and opacity of the three weights of line) |
-| The bend up the last chapter | `M.R2` (radius) |
+| The bend down the last chapter | `M.R2` (radius) |
 | The out-of-focus glow behind the words | `SOFT` in `createRope` |
 | Panel width | `--pw` in the tokens at the top of `style.css` (46% of the screen width) |
 | The drawings' loops | `march`, `float`, `edit` and `sun` keyframes after the drawings in `style.css` |
 | Concept card size | `--card-w`, `--card-h` on `.concepts` |
+| The wire behind the case studies | `caseWire()` in `main.js`: its path is in `measure`, the strings in `N` and `TIERS`; how faded it rests is `fade` in `read` |
+| The black/mint blends | `.fade--to-mint` and `.fade--to-ink` in `style.css`; their stops are worked out in OKLab with an ease at both ends |
 | Scroll length of the reel and concepts | `height` on `html.motion .reel` and `html.motion .concepts` |
 | Smooth-scroll weight | `approach(current, target, 0.1, …)` in the `smooth` module (smaller is floatier) |
 

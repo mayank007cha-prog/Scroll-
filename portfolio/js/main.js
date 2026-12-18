@@ -238,16 +238,17 @@
      down the cuboid's long axis (z): from far behind the words, through
      the cuboid's hollow middle and on along the journey, whose chapters
      stand in the same plane. At the last chapter it takes one small turn
-     up its edge and leaves through the top.
+     down its edge and leaves through the bottom, on towards the work.
      --------------------------------------------------------------------- */
   function createPath() {
     var P = {}, g = null;
     P.build = function (geo) {
       g = P.g = geo;
-      P.sA2 = g.zE2 - g.Z0;                    // the turn up starts
+      P.sA2 = g.zE2 - g.Z0;                    // the turn down starts
       P.sS3 = P.sA2 + Math.PI * g.R2 / 2;      // and ends
     };
-    // Position, plus two directions across the rope (a, b)
+    // Position, plus two directions across the rope (a, b). The last
+    // stretch runs down the screen (+y)
     P.at = function (s, o) {
       var t, c, n;
       o.x = 0; o.ax = 1; o.ay = 0; o.az = 0;
@@ -256,11 +257,11 @@
         o.bx = 0; o.by = 1; o.bz = 0;
       } else if (s < P.sS3) {
         t = (s - P.sA2) / g.R2; c = Math.cos(t); n = Math.sin(t);
-        o.y = -g.R2 + g.R2 * c; o.z = g.zE2 + g.R2 * n;
-        o.bx = 0; o.by = c; o.bz = n;
+        o.y = g.R2 - g.R2 * c; o.z = g.zE2 + g.R2 * n;
+        o.bx = 0; o.by = c; o.bz = -n;
       } else {
-        o.y = -g.R2 - (s - P.sS3); o.z = g.zE2 + g.R2;
-        o.bx = 0; o.by = 0; o.bz = 1;
+        o.y = g.R2 + (s - P.sS3); o.z = g.zE2 + g.R2;
+        o.bx = 0; o.by = 0; o.bz = -1;
       }
       return o;
     };
@@ -688,8 +689,8 @@
      F. The camera follows the rope through the journey; each later chapter
         assembles at the right of the screen as the rope draws it in.
      G. The camera comes to rest with the last chapter's edge on the
-        screen's right edge; the rope turns up there, and as it touches the
-        top of the screen the chapters scatter and its tail follows.
+        screen's right edge; the rope turns down there, and as it reaches the
+        bottom of the screen the chapters scatter and its tail follows.
      --------------------------------------------------------------------- */
   (function story() {
     var section = document.querySelector('[data-story]');
@@ -854,7 +855,7 @@
       // enough to leave clear space either side of it, which on small
       // screens is more of the type
       M.part = Math.max(0.27, 1.9 * M.rHero / parseFloat(tagText.style.fontSize));
-      var zRise = M.x5 - M.rLine - 1.2;                // runs up flush with the inside of the last chapter's edge
+      var zRise = M.x5 - M.rLine - 1.2;                // runs down flush with the inside of the last chapter's edge
       path.build({ Z0: -6.5 * cw, zE2: zRise - M.R2, R2: M.R2 });
       breaks = M.panelX.concat([M.x5]).map(path.sAtX).concat([path.sA2, path.sS3]).sort(function (a, b) { return a - b; });
 
@@ -899,7 +900,7 @@
       );
       M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.leadJ));   // the Journey link: the first chapters in view
 
-      // G: as the head touches the top of the screen the tail sweeps through,
+      // G: as the head reaches the bottom of the screen the tail sweeps through,
       // and the chapters scatter behind it
       M.r0 = scrollAtHead(path.sS3 + H / 2 - M.R2);
       M.r1 = M.r0 + 0.8 * H;
@@ -1070,6 +1071,118 @@
           setStyle(it.card, 'opacity', e.toFixed(3));
           setStyle(it.card, 'transform', 'translate3d(0,' + ((1 - e) * 0.14 * vh).toFixed(1) + 'px,0) scale(' + (0.93 + 0.07 * e).toFixed(4) + ')');
         });
+      }
+    });
+  })();
+
+  /* ---------------------------------------------------------------------
+     The wire over the work — the rope's fine strings once more. As the
+     section arrives it draws in from the top centre and sweeps off past
+     the right edge above the title; then it stays where it is, faded, and
+     the cards scroll over it. Its strings keep slowly winding round.
+     --------------------------------------------------------------------- */
+  (function caseWire() {
+    if (!motion) return;
+    var cv = document.querySelector('[data-case-wire]');
+    if (!cv) return;
+    var section = cv.parentNode;
+    var ctx = cv.getContext('2d');
+    var rnd = seeded(31);
+    var N = 9;
+    var strands = [];
+    for (var i = 0; i < N; i++) {
+      strands.push({ ph: TAU * i / N + (rnd() - 0.5) * 0.4, rad: 0.55 + 0.45 * rnd(), tier: i % 3, e: rnd() });
+    }
+    var TIERS = [{ lw: 0.8, a: 0.4 }, { lw: 1, a: 0.6 }, { lw: 1.25, a: 0.8 }];
+    var TWIST = TAU / 700, TURN = 0.00035;
+    var COLOR = 'rgb(229,230,225)';
+    var W = 0, H = 0, dpr = 1, R = 5, L = 1;
+    var PX = [], PY = [], NX = [], NY = [], LS = [];
+    var p = 0, fade = 1, on = false, drawn = false;
+
+    function bez(a, b, c, d, t) { var u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; }
+
+    function measure() {
+      W = vw; H = vh;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      R = W <= 760 ? 4 : clamp(0.0075 * H, 5, 8);
+      // Down from the top centre, then one long sweep out past the right edge
+      var segs = [
+        [0.5 * W, -0.04 * H, 0.5 * W, 0.07 * H, 0.55 * W, 0.155 * H, 0.68 * W, 0.165 * H],
+        [0.68 * W, 0.165 * H, 0.81 * W, 0.175 * H, 0.93 * W, 0.15 * H, 1.04 * W + 20, 0.12 * H]
+      ];
+      PX = []; PY = [];
+      segs.forEach(function (g, k) {
+        for (var j = k ? 1 : 0; j <= 90; j++) {
+          PX.push(bez(g[0], g[2], g[4], g[6], j / 90));
+          PY.push(bez(g[1], g[3], g[5], g[7], j / 90));
+        }
+      });
+      LS = []; NX = []; NY = []; L = 0;
+      for (var m = 0; m < PX.length; m++) {
+        if (m) L += Math.hypot(PX[m] - PX[m - 1], PY[m] - PY[m - 1]);
+        LS.push(L);
+        var a = Math.max(0, m - 1), b = Math.min(PX.length - 1, m + 1);
+        var dx = PX[b] - PX[a], dy = PY[b] - PY[a], len = Math.hypot(dx, dy) || 1;
+        NX.push(-dy / len); NY.push(dx / len);
+      }
+      drawn = false;
+    }
+
+    function clear() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+    }
+
+    modules.push({
+      measure: measure,
+      read: function () {
+        var r = section.getBoundingClientRect();
+        on = r.top < vh && r.bottom > 0;
+        // Drawn in as the section rises into view, then faded back as the
+        // cards come up over it
+        p = easeInOut(clamp((0.85 * vh - r.top) / (0.85 * vh)));
+        fade = 1 - 0.7 * smoothstep(0, 0.7 * vh, -r.top);
+      },
+      write: function (now) {
+        if (!on || p <= 0) {
+          if (drawn) { clear(); drawn = false; }
+          return;
+        }
+        clear();
+        drawn = true;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = COLOR;
+        var head = p * L;
+        var lines = [new Path2D(), new Path2D(), new Path2D()];
+        for (var i = 0; i < N; i++) {
+          var sd = strands[i];
+          var end = head - sd.e * 14 * (1 - p);   // the strings end a little apart while it is drawing in
+          if (end <= 0) continue;
+          var ln = lines[sd.tier];
+          for (var m = 0; m < PX.length; m++) {
+            var sm = Math.min(LS[m], end);
+            var x = PX[m], y = PY[m];
+            if (LS[m] > end) {               // the tip, between two samples
+              var f = (end - LS[m - 1]) / Math.max(1e-6, LS[m] - LS[m - 1]);
+              x = lerp(PX[m - 1], PX[m], f); y = lerp(PY[m - 1], PY[m], f);
+            }
+            // Round the bundle, drawn together at the tip while it draws in
+            var o = sd.rad * R * Math.sin(sd.ph + sm * TWIST + now * TURN) * (p < 1 ? Math.min(1, 0.4 + (head - sm) / 80) : 1);
+            if (m) ln.lineTo(x + NX[m] * o, y + NY[m] * o); else ln.moveTo(x + NX[m] * o, y + NY[m] * o);
+            if (LS[m] >= end) break;
+          }
+        }
+        for (var t = 0; t < 3; t++) {
+          ctx.globalAlpha = TIERS[t].a * fade;
+          ctx.lineWidth = TIERS[t].lw;
+          ctx.stroke(lines[t]);
+        }
+        ctx.globalAlpha = 1;
       }
     });
   })();

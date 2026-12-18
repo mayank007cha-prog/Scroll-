@@ -45,7 +45,7 @@
          The name turns to the tagline on an invisible cuboid. A rope comes
          in from the back left through the cuboid, the camera swings round
          to meet it head on, then pulls back as the rope turns right and the
-         journey forms around it. At the last chapter the rope runs up its
+         journey forms around it. At the last chapter the rope runs down its
          edge and out of frame, and the chapters scatter into particles.
          ===================================================================== -->
     <section class="story" id="top" data-story>
@@ -183,6 +183,9 @@
          04 · Case studies — big cards, one after another
          ===================================================================== -->
     <section class="cases" id="work" aria-labelledby="work-title">
+      <!-- The rope again, from the top centre to the right edge above the
+           title; it stays behind, faded, while the cards scroll over it -->
+      <canvas class="cases__wire" data-case-wire aria-hidden="true"></canvas>
       <h2 class="cases__title statement" id="work-title" data-blur-words>Some of my recent work</h2>
       <div class="cases__list">
         <article class="case" style="--tone: var(--mint)" data-case>
@@ -276,10 +279,13 @@
       </div>
     </section>
 
-    <!-- ================= 06 · Statement — mint fading to black ================= -->
+    <!-- ================= 06 · Statement, on mint ================= -->
     <section class="mind" aria-label="About how I work">
       <p class="mind__text statement" data-blur-words>My mind never <em>switches off.</em> It keeps finding problems to solve and things to improve. I love that.</p>
     </section>
+
+    <!-- Mint back to black -->
+    <div class="fade fade--to-ink" aria-hidden="true"></div>
 
     <!-- =====================================================================
          07 · Interaction concepts — three cards, changed by scroll
