@@ -7,6 +7,7 @@
   <meta name="description" content="Mayank Chauhan is an animator turned UI/UX designer. From making things move to making things work: product features that solve real problems, and interaction concepts.">
   <meta name="theme-color" content="#050505">
 
+  <link rel="preload" href="assets/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
@@ -44,40 +45,39 @@
          01–03 · The story — one pinned stage, shot by one camera.
          The name turns to the tagline on an invisible cuboid. A rope comes
          in from the back left through the cuboid, the camera swings round
-         to meet it head on, then pulls back as the rope turns right and the
-         journey forms around it. At the last chapter the rope runs down its
-         edge and out of frame, and the chapters scatter into particles.
+         to meet it head on, then follows it along the journey: cards above
+         and below the rope, each assembling from particles as the rope
+         reaches it, the camera's angle drifting as it goes. At the end the
+         camera closes in as the rope turns down, and the page carries on
+         down with it into the work.
          ===================================================================== -->
     <section class="story" id="top" data-story>
       <div class="story__stage" data-stage>
 
-        <!-- Chapter colour, assembled from particles (main.js) -->
+        <!-- Particles floating in the space behind the journey (main.js) -->
+        <canvas class="story__dust" data-dust aria-hidden="true"></canvas>
+
+        <!-- The cards' colour, assembled from particles (main.js) -->
         <canvas class="story__cells" data-cells aria-hidden="true"></canvas>
 
-        <!-- Journey: chapter words and drawings, flat to the camera -->
+        <!-- Journey: the cards' words, photos and drawings, in 3D -->
         <div class="story__plane" data-plane>
-          <div class="journey" id="journey" data-journey>
+          <div class="story__world" data-world>
+            <div class="journey" id="journey" data-journey>
 
-            <article class="panel" style="--tone: var(--mint)" data-panel>
-              <div class="panel__half panel__half--top">
+              <article class="panel panel--up panel--photo" style="--tone: var(--mint)" data-panel>
                 <picture class="panel__photo" data-r style="--d:0">
                   <source srcset="assets/img/mayank-sticker.webp" type="image/webp">
                   <img src="assets/img/mayank-sticker.png" width="900" height="1091" alt="Mayank Chauhan, smiling, in a dark shirt">
                 </picture>
-              </div>
-              <div class="panel__half panel__half--bottom">
-                <h2 class="step-title" data-r style="--d:.15">I am <em>Mayank Chauhan</em></h2>
-                <p class="step-copy" data-r style="--d:.35">An animator turned UI/UX designer. I design product features that solve real problems.</p>
-              </div>
-            </article>
+                <div class="panel__text">
+                  <h2 class="step-title" data-r style="--d:.15">I am <strong>Mayank Chauhan</strong></h2>
+                  <p class="step-copy" data-r style="--d:.35">An animator turned UI/UX designer. I design product features that solve real problems.</p>
+                </div>
+              </article>
 
-            <article class="panel" style="--tone: var(--sand)" data-panel>
-              <div class="panel__half panel__half--top">
-                <h2 class="step-title" data-r style="--d:0">I studied <em>Animation</em></h2>
-                <p class="step-copy" data-r style="--d:.2">BSc in Animation from Fergusson College, Pune.</p>
-              </div>
-              <div class="panel__half panel__half--bottom">
-                <div class="drawing drawing--path" data-r style="--d:.4" aria-hidden="true">
+              <article class="panel panel--down" style="--tone: var(--sand)" data-panel>
+                <div class="drawing drawing--path" data-r style="--d:.3" aria-hidden="true">
                   <svg viewBox="0 0 293 205" fill="none" stroke="currentColor" stroke-width="2">
                     <path class="drawing__dash dash-march" d="M32 157 C 84 152, 104 49, 146 49 C 190 49, 200 124, 233 124 L 260 102" stroke-dasharray="5 6"/>
                     <path d="M32 157 L 70 153 M108 50 H 184 M233 124 L 260 102"/>
@@ -93,12 +93,14 @@
                     </circle>
                   </svg>
                 </div>
-              </div>
-            </article>
+                <div class="panel__text">
+                  <h2 class="step-title" data-r style="--d:0">I studied <strong>Animation</strong></h2>
+                  <p class="step-copy" data-r style="--d:.2">BSc in Animation from Fergusson College, Pune.</p>
+                </div>
+              </article>
 
-            <article class="panel" style="--tone: var(--teal)" data-panel>
-              <div class="panel__half panel__half--top">
-                <div class="drawing drawing--toggle" data-r style="--d:.1" aria-hidden="true">
+              <article class="panel panel--up" style="--tone: var(--teal)" data-panel>
+                <div class="drawing drawing--toggle" data-r style="--d:.3" aria-hidden="true">
                   <svg viewBox="0 0 209 127" fill="none" stroke="currentColor" stroke-width="2">
                     <rect class="dash-march" x="3" y="45" width="164" height="66" rx="33" stroke-dasharray="5 6"/>
                     <path d="M26 78 H 46"/>
@@ -109,20 +111,14 @@
                     <path class="toggle__cursor" d="M112 92 L 112 122 L 119 115 L 124 126 L 129 124 L 124 113 L 134 113 Z" fill="var(--tone)" stroke-linejoin="round"/>
                   </svg>
                 </div>
-              </div>
-              <div class="panel__half panel__half--bottom">
-                <h2 class="step-title" data-r style="--d:.2">Developed interest in <em>Micro-interactions</em></h2>
-                <p class="step-copy" data-r style="--d:.4">I loved how small UI animations can solve real problems.</p>
-              </div>
-            </article>
+                <div class="panel__text">
+                  <h2 class="step-title" data-r style="--d:0">Developed interest in <strong>Micro-interactions</strong></h2>
+                  <p class="step-copy" data-r style="--d:.2">I loved how small UI animations can solve real problems.</p>
+                </div>
+              </article>
 
-            <article class="panel" style="--tone: var(--blue)" data-panel>
-              <div class="panel__half panel__half--top">
-                <h2 class="step-title" data-r style="--d:0">Further learned <em>UI/UX</em></h2>
-                <p class="step-copy" data-r style="--d:.2">Did Master’s in Design (UI/UX) from Chitkara University.</p>
-              </div>
-              <div class="panel__half panel__half--bottom">
-                <div class="drawing drawing--window" data-r style="--d:.4" aria-hidden="true">
+              <article class="panel panel--down" style="--tone: var(--blue)" data-panel>
+                <div class="drawing drawing--window" data-r style="--d:.3" aria-hidden="true">
                   <svg viewBox="0 0 206 156" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <rect class="dash-march" x="16" y="22" width="186" height="130" rx="14" stroke-dasharray="5 6"/>
                     <g class="window__front">
@@ -138,22 +134,24 @@
                     </g>
                   </svg>
                 </div>
-              </div>
-            </article>
+                <div class="panel__text">
+                  <h2 class="step-title" data-r style="--d:0">Further learned <strong>UI/UX</strong></h2>
+                  <p class="step-copy" data-r style="--d:.2">Did Master’s in Design (UI/UX) from Chitkara University.</p>
+                </div>
+              </article>
 
-            <article class="panel" style="--tone: var(--lav)" data-panel>
-              <div class="panel__half panel__half--top">
-                <picture class="panel__photo panel__photo--wide" data-r style="--d:0">
+              <article class="panel panel--up panel--photo" style="--tone: var(--lav)" data-panel>
+                <picture class="panel__photo" data-r style="--d:0">
                   <source srcset="assets/img/mayank-digimantra.webp" type="image/webp">
-                  <img src="assets/img/mayank-digimantra.png" width="600" height="678" alt="Mayank wearing his DigiMantra ID card">
+                  <img src="assets/img/mayank-digimantra.png" width="900" height="1017" alt="Mayank wearing his DigiMantra ID card">
                 </picture>
-              </div>
-              <div class="panel__half panel__half--bottom">
-                <h2 class="step-title" data-r style="--d:.15">now at <img class="step-logo" src="assets/img/digimantra-logo.svg" width="270" height="58" alt="DigiMantra"></h2>
-                <p class="step-copy" data-r style="--d:.35">Designing digital products here for the past 4 years.</p>
-              </div>
-            </article>
+                <div class="panel__text">
+                  <h2 class="step-title" data-r style="--d:.15">now at <img class="step-logo" src="assets/img/digimantra-logo.svg" width="270" height="58" alt="DigiMantra"></h2>
+                  <p class="step-copy" data-r style="--d:.35">Designing digital products here for the past 4 years.</p>
+                </div>
+              </article>
 
+            </div>
           </div>
         </div>
 
@@ -183,8 +181,9 @@
          04 · Case studies — big cards, one after another
          ===================================================================== -->
     <section class="cases" id="work" aria-labelledby="work-title">
-      <!-- The rope again, from the top centre to the right edge above the
-           title; it stays behind, faded, while the cards scroll over it -->
+      <!-- The rope, carried on from the journey: down from the top centre,
+           then off past the right edge above the title. It settles back,
+           finer and faded, and the cards scroll over it. -->
       <canvas class="cases__wire" data-case-wire aria-hidden="true"></canvas>
       <h2 class="cases__title statement" id="work-title" data-blur-words>Some of my recent work</h2>
       <div class="cases__list">
@@ -193,7 +192,7 @@
             <div class="case__cover"></div>
             <div class="case__side">
               <div class="case__text">
-                <h3 class="case__title">Case study <em>Project one</em></h3>
+                <h3 class="case__title">Case study <strong>Project one</strong></h3>
                 <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
               <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
@@ -205,7 +204,7 @@
             <div class="case__cover"></div>
             <div class="case__side">
               <div class="case__text">
-                <h3 class="case__title">Case study <em>Project two</em></h3>
+                <h3 class="case__title">Case study <strong>Project two</strong></h3>
                 <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
               <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
@@ -217,7 +216,7 @@
             <div class="case__cover"></div>
             <div class="case__side">
               <div class="case__text">
-                <h3 class="case__title">Case study <em>Project three</em></h3>
+                <h3 class="case__title">Case study <strong>Project three</strong></h3>
                 <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
               <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
@@ -241,35 +240,35 @@
           <ol class="reel__drum" data-reel-drum>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <em>Photo one</em></h3>
+                <h3 class="step-title">Add a line about <strong>Photo one</strong></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/01.jpg" width="1200" height="800" alt="Mayank Chauhan, smiling" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <em>Photo two</em></h3>
+                <h3 class="step-title">Add a line about <strong>Photo two</strong></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/02.jpg" width="1200" height="800" alt="Placeholder for photo two" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <em>Photo three</em></h3>
+                <h3 class="step-title">Add a line about <strong>Photo three</strong></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/03.jpg" width="1200" height="800" alt="Mayank wearing his DigiMantra ID card" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <em>Photo four</em></h3>
+                <h3 class="step-title">Add a line about <strong>Photo four</strong></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/04.jpg" width="1200" height="800" alt="Placeholder for photo four" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <em>Photo five</em></h3>
+                <h3 class="step-title">Add a line about <strong>Photo five</strong></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/05.jpg" width="1200" height="800" alt="Placeholder for photo five" loading="lazy"></figure>
@@ -281,7 +280,7 @@
 
     <!-- ================= 06 · Statement, on mint ================= -->
     <section class="mind" aria-label="About how I work">
-      <p class="mind__text statement" data-blur-words>My mind never <em>switches off.</em> It keeps finding problems to solve and things to improve. I love that.</p>
+      <p class="mind__text statement" data-blur-words>My mind never <strong>switches off.</strong> It keeps finding problems to solve and things to improve. I love that.</p>
     </section>
 
     <!-- Mint back to black -->

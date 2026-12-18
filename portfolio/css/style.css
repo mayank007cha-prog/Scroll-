@@ -1,9 +1,10 @@
 /* =====================================================================
    Mayank — portfolio
-   Type follows liminalrecruitment.com: a light serif (their Denton) for
-   headings and copy, Libre Franklin for the wordmark, navigation and
-   buttons. Colours, layout and flow follow the Figma "Portfolio concept"
-   (node 321:472).
+   Type: Figtree, as in the Figma, for every heading and line of copy
+   (light to lead in, bold for the words that matter, regular for copy),
+   with Geist Mono for the small labels. The opening name and tagline and
+   the closing name keep their own faces (Anton, Newsreader). Colours,
+   layout and flow follow the Figma "Portfolio concept".
 
    Two layouts live here:
    · html.motion  — the scroll-driven version (JS on, motion allowed)
@@ -11,6 +12,20 @@
    ===================================================================== */
 
 /* ---------- Fonts (self-hosted, SIL OFL — see assets/fonts) ---------- */
+@font-face {
+  font-family: "Figtree";
+  src: url("../assets/fonts/figtree-latin.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../assets/fonts/geist-mono-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: "Anton";
   src: url("../assets/fonts/anton-latin.woff2") format("woff2");
@@ -22,20 +37,6 @@
   font-family: "Newsreader";
   src: url("../assets/fonts/newsreader-latin.woff2") format("woff2");
   font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Newsreader";
-  src: url("../assets/fonts/newsreader-italic-latin.woff2") format("woff2");
-  font-weight: 200 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Libre Franklin";
-  src: url("../assets/fonts/libre-franklin-latin.woff2") format("woff2");
-  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -55,35 +56,36 @@
   --on-pastel: #0a0a0a;
   --paper: #f2f2ee;
 
-  /* Type — two families, as on liminal.
-     Serif (Newsreader, a free stand-in for liminal's Denton): every
-     heading and every line of copy. Light for headings, book for copy,
-     italic for the word that matters.
-     Sans (Libre Franklin, liminal's own): the navigation.
-     Display (Anton, the condensed lettering from the Figma): MAYANK, at
-     the top and at the bottom, and the M. */
+  /* Type.
+     Sans (Figtree, the Figma's face): every heading and line of copy.
+     Light (300) for the words that lead in, bold (700) for the words that
+     matter, regular (400) for copy, semibold (600) for statements.
+     Mono (Geist Mono): the navigation and the small labels.
+     Display (Anton) and serif (Newsreader): the opening name and tagline
+     and the closing name only. Nothing is set in italic. */
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-sans: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
 
-  /* liminal's scale at 1440 wide: 112 / 64 / 40 / 28 / 20 / 16 / 12 */
   --fs-hero: clamp(64px, 11vw, 200px);     /* the one line on the contact screen */
   --fs-1: clamp(38px, 4.45vw, 64px);       /* section statements */
-  --fs-chapter: clamp(38px, 4.5vw, 72px);  /* journey chapter titles: the key words */
-  --fs-chapter-in: clamp(20px, 2.1vw, 32px);  /* ...and the words that lead in to them */
-  --fs-2: clamp(28px, 2.78vw, 40px);       /* card titles */
-  --fs-3: clamp(21px, 1.95vw, 28px);       /* buttons, lead lines */
-  --fs-lead: clamp(18px, 1.75vw, 27px);    /* journey chapter copy */
-  --fs-4: clamp(17px, 1.39vw, 20px);       /* copy */
+  --fs-2: clamp(26px, 2.5vw, 38px);        /* card titles */
+  --fs-3: clamp(19px, 1.6vw, 24px);        /* buttons, lead lines */
+  --fs-4: clamp(16px, 1.25vw, 19px);       /* copy */
   --fs-5: 15px;                             /* notes */
-  --fs-label: 12px;                         /* navigation */
+  --fs-label: 12px;                         /* navigation, labels */
 
-  --serif-light: 300;
-  --serif-book: 400;
+  --w-light: 300;
+  --w-book: 400;
+  --w-semi: 600;
+  --w-bold: 700;
+
+  /* Journey cards: the Figma's 800 × 467, nearly half the screen wide */
+  --card-w: min(44vw, 74vh, 800px);
+  --card-h: calc(var(--card-w) * 467 / 800);
 
   --gutter: clamp(20px, 2.3vw, 34px);
-  --pw: clamp(380px, 46vw, 780px);            /* journey chapter width */
-  --rope-gap: clamp(34px, 6vh, 64px);          /* space kept clear above and below the rope */
   --ease-out: cubic-bezier(.2, .7, .1, 1);
 }
 
@@ -102,8 +104,8 @@ body {
   margin: 0;
   background: var(--ink);
   color: var(--mint);
-  font-family: var(--font-serif);
-  font-weight: var(--serif-book);
+  font-family: var(--font-sans);
+  font-weight: var(--w-book);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -114,7 +116,8 @@ h1, h2, h3 { font-weight: inherit; font-size: inherit; }
 ul, ol { list-style: none; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
-em { font-style: italic; }
+em, i { font-style: normal; }
+strong, b { font-weight: var(--w-bold); }
 
 .skip {
   position: fixed;
@@ -124,7 +127,7 @@ em { font-style: italic; }
   padding: 10px 14px;
   background: var(--mint);
   color: var(--ink);
-  font: 500 var(--fs-label)/1 var(--font-sans);
+  font: 500 var(--fs-label)/1 var(--font-mono);
   text-decoration: none;
   transform: translateY(-200%);
 }
@@ -150,45 +153,44 @@ body::after {
 .w { display: inline-block; will-change: filter, opacity; }
 
 /* ---------- Type roles ---------- */
-/* Statement: one big serif line per section */
+/* Statement: one big line per section */
 .statement {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--fs-1);
-  font-weight: var(--serif-light);
-  line-height: 1.08;
-  letter-spacing: -.022em;
+  font-weight: var(--w-semi);
+  line-height: 1.06;
+  letter-spacing: -.035em;
 }
-/* Title: chapters, cards, captions. The word that matters drops to its
-   own line in italic. */
+/* Title: chapters, cards, captions. A light line leads in; the words that
+   matter follow on their own line in bold, at the same size (the Figma). */
 .step-title,
 .case__title,
 .concept__title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--fs-2);
-  font-weight: var(--serif-light);
-  line-height: 1.12;
-  letter-spacing: -.018em;
+  font-weight: var(--w-light);
+  line-height: 1.22;
+  letter-spacing: -.035em;
 }
-.step-title em,
-.case__title em {
+.step-title strong,
+.case__title strong {
   display: block;
+  font-weight: var(--w-bold);
 }
 /* Copy */
 .step-copy,
 .case__copy,
 .concept__list {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: var(--fs-4);
-  font-weight: var(--serif-book);
-  line-height: 1.5;
-  letter-spacing: -.003em;
+  font-weight: var(--w-book);
+  line-height: 1.55;
+  letter-spacing: -.005em;
 }
 .step-copy {
   margin-top: .7em;
   max-width: 21em;
 }
-.statement em,
-.contact__title em { font-weight: var(--serif-light); }
 .w { font: inherit; }
 
 /* ---------- Header ---------- */
@@ -216,8 +218,8 @@ body::after {
   gap: clamp(18px, 2.8vw, 40px);
 }
 .site-header nav a {
-  font: 500 var(--fs-label)/1 var(--font-sans);
-  letter-spacing: .14em;
+  font: 400 var(--fs-label)/1 var(--font-mono);
+  letter-spacing: .1em;
   text-transform: uppercase;
   text-decoration: none;
   transition: opacity .3s;
@@ -238,35 +240,38 @@ html.motion .story__stage {
   height: 100vh;
   height: 100svh;
   overflow: hidden;
+  background: var(--ink);
 }
 
 /* Layers, back to front */
-html.motion .story__cells { z-index: 1; }   /* chapter colour, assembled from particles */
-html.motion .story__plane { z-index: 2; }   /* chapter words and drawings */
-html.motion .rope         { z-index: 3; }   /* out of focus where it passes behind the words */
-html.motion .story__view  { z-index: 4; }   /* the name and tagline, in 3D */
+html.motion .story__dust  { z-index: 0; }   /* particles floating in the space behind the journey */
+html.motion .story__cells { z-index: 1; }   /* the cards' colour, assembled from particles */
+html.motion .story__plane { z-index: 3; }   /* the cards' words, photos and drawings */
+html.motion .rope         { z-index: 4; }   /* the rope, in front: the photos sit on it */
+html.motion .story__view  { z-index: 5; }   /* the name and tagline, in 3D */
 
-/* The journey plane faces the camera once the rope has turned, so it
-   moves with a flat translate + scale (main.js) */
+/* The camera's 3D space, twice: once for the name and tagline, once for
+   the journey. main.js sets the perspective and the camera matrix on
+   .hero and .story__world; the cuboid sits at the origin with its long
+   axis running into the screen, and the journey stands further along
+   that axis, in the plane the rope runs through. */
+html.motion .story__view,
 html.motion .story__plane {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  transform-origin: 0 0;
-  visibility: hidden;
-}
-
-/* The camera's 3D space. main.js sets the perspective and the camera
-   matrix on .hero; the cuboid sits at its origin with its long axis
-   running into the screen. */
-html.motion .story__view {
   position: absolute;
   inset: 0;
   perspective: 1400px;
   perspective-origin: 50% 50%;
   pointer-events: none;
+}
+html.motion .story__plane { visibility: hidden; }
+html.motion .story__world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
 }
 
 /* ---------- Hero: words on an invisible cuboid ---------- */
@@ -333,7 +338,7 @@ html.motion .hero-name { will-change: opacity, filter; }
 .hero-tagline {
   font-family: var(--font-serif);
   font-size: clamp(36px, 6.4vw, 104px);
-  font-weight: var(--serif-light);
+  font-weight: 300;
   line-height: 1.02;
   letter-spacing: -.028em;
   color: var(--mint);
@@ -345,11 +350,13 @@ html.motion .hero-tagline { will-change: opacity, filter; }
   white-space: nowrap;
 }
 
-/* ---------- Rope and chapter particles ---------- */
+/* ---------- Rope and particles ---------- */
 .rope,
-.story__cells { display: none; }
+.story__cells,
+.story__dust { display: none; }
 html.motion .rope,
-html.motion .story__cells {
+html.motion .story__cells,
+html.motion .story__dust {
   display: block;
   position: absolute;
   left: 0;
@@ -357,95 +364,105 @@ html.motion .story__cells {
   pointer-events: none;
 }
 
-/* ---------- Journey ---------- */
+/* ---------- Journey: cards above and below the rope (Figma 327:653) ---------- */
 .journey {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
 }
 html.motion .journey {
+  display: block;
   position: absolute;
   left: 0;
   top: 0;
-  height: 100%;
-  display: flex;
+  transform-origin: 0 0;
 }
 
+/* A card: the visual on the left, the words on the right. Sizes inside
+   follow the card's width, as in the Figma. */
 .panel {
   position: relative;
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  min-height: 86vh;
+  aspect-ratio: 800 / 467;
   background: var(--tone);
   color: var(--on-pastel);
+  container-type: inline-size;
 }
 html.motion .panel {
-  flex: none;
-  width: var(--pw);
-  height: 100%;
-  min-height: 0;
+  position: absolute;
+  width: var(--card-w);
+  height: var(--card-h);
+  aspect-ratio: auto;
   background: transparent;         /* its colour is drawn as particles (main.js) */
 }
-
-.panel__half {
-  display: flex;
-  flex-direction: column;
-  padding: 0 11%;
+/* The card's colour with a fine paper grain worked into it. It is painted
+   with the card, so it moves with it and costs nothing while you scroll.
+   With motion it comes in once every particle has landed (--qf). */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.72 0 0 0 .14 .72 0 0 0 .14 .72 0 0 0 .14 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px 200px, var(--tone);
+  background-blend-mode: overlay, normal;
 }
-.panel__half--top    { justify-content: flex-end;   padding-bottom: var(--rope-gap); }
-.panel__half--bottom { justify-content: flex-start; padding-top: var(--rope-gap); }
+html.motion .panel::before { opacity: var(--qf, 0); }
 
-/* Three steps: a quiet line that leads in, the key words big and in
-   italic, then the copy, a little softer */
+.panel__text {
+  position: absolute;
+  left: 49%;
+  right: 5%;
+  top: 28.5%;
+}
+.panel--photo .panel__text { left: 54%; right: 4%; }
+
+/* Lead-in light, the key words bold, the same size; then the copy */
 .panel .step-title {
-  font-size: var(--fs-chapter-in);
-  font-weight: var(--serif-light);
-  line-height: 1.2;
-  letter-spacing: -.01em;
+  font-size: 5.1cqw;
+  font-weight: var(--w-light);
+  line-height: 1.26;
+  letter-spacing: -.035em;
 }
-.panel .step-title em {
-  margin-top: .12em;
-  font-size: var(--fs-chapter);
-  line-height: 1.04;
-  letter-spacing: -.022em;
-  text-wrap: balance;
-}
+.panel .step-title strong { text-wrap: balance; }
 .panel .step-copy {
-  margin-top: 1.05em;
-  font-size: var(--fs-lead);
-  line-height: 1.45;
+  margin-top: .55em;
   max-width: 19em;
-  opacity: .8;
-  text-wrap: balance;
+  font-size: max(15px, 2.5cqw);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
+/* Photos are as tall as the card and sit on the rope: their foot runs
+   into it, so the rope crosses in front of them */
 .panel__photo {
-  width: clamp(180px, 19vw, 300px);
-  max-height: 40vh;
+  position: absolute;
+  left: 4%;
+  bottom: calc(var(--rope-band, 10px) / -2);
+  height: 99%;
 }
 .panel__photo img {
-  width: 100%;
-  height: auto;
-  max-height: 40vh;
+  width: auto;
+  height: 100%;
+  max-width: none;
   object-fit: contain;
   object-position: left bottom;
 }
-.panel__photo--wide { width: clamp(190px, 20vw, 316px); }
-.panel__photo, .step-logo, .drawing { max-width: 100%; }   /* the static grid's columns are narrower */
 
 .step-logo {
   display: block;
-  width: clamp(210px, 24vw, 380px);
+  width: 31cqw;
   height: auto;
-  margin-top: .45em;
+  margin-top: .3em;
 }
 
 .drawing {
-  width: clamp(210px, 27vw, 410px);
+  position: absolute;
+  left: 7%;
+  top: 25%;
+  width: 37%;
   color: var(--on-pastel);
 }
 .drawing svg { display: block; width: 100%; height: auto; overflow: visible; }
-.drawing--toggle { width: clamp(160px, 19.5vw, 300px); }
-.drawing--window { width: clamp(170px, 20vw, 310px); }
+.drawing--toggle { left: 9%; width: 31%; top: 30%; }
+.drawing--window { left: 9%; width: 32%; top: 26%; }
 
 /* Micro-interaction loop: the knob flips, the cursor clicks, the burst pops */
 .toggle__knob { animation: knob 3.6s var(--ease-out) infinite; }
@@ -499,12 +516,15 @@ html.motion .panel {
   50%      { transform: translate(2px, -3px); }
 }
 
-/* Reveal: every [data-r] follows its chapter's --q, staggered by --d */
+/* Reveal: every [data-r] follows its card's --q (the words, --qt), staggered by --d */
 html.motion .panel [data-r] {
   --r: clamp(0, calc(var(--q, 0) * 1.7 - var(--d, 0)), 1);
   opacity: var(--r);
   transform: translate3d(0, calc((1 - var(--r)) * 28px), 0);
   filter: blur(calc((1 - var(--r)) * 10px));
+}
+html.motion .panel .panel__text [data-r] {
+  --r: clamp(0, calc(var(--qt, 0) * 1.7 - var(--d, 0)), 1);
 }
 html.motion .panel .drawing[data-r] {
   transform: none;
@@ -573,12 +593,13 @@ html.motion .case__card {
   opacity: .72;
 }
 .case__cta {
-  font-family: var(--font-serif);
-  font-size: var(--fs-4);
-  font-style: italic;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: .1em;
+  text-transform: uppercase;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: .25em;
+  text-underline-offset: .45em;
   transition: opacity .3s;
 }
 .case__card:hover .case__cta { opacity: .55; }
@@ -706,10 +727,12 @@ html.motion .reel__cap { will-change: opacity, filter; }
 .mind__text {
   max-width: 12.5em;
   margin: 0 auto;
-  font-size: clamp(42px, 6.6vw, 116px);
-  line-height: 1.04;
-  letter-spacing: -.025em;
+  font-size: clamp(42px, 6.4vw, 112px);
+  font-weight: var(--w-book);
+  line-height: 1.02;
+  letter-spacing: -.045em;
 }
+.mind__text strong { font-weight: var(--w-semi); }
 
 /* =====================================================================
    07 · Interaction concepts — one card at a time, the next one waiting
@@ -783,10 +806,10 @@ html.motion .concept__media { min-height: 0; }
 .concept__body { padding: clamp(28px, 4vh, 48px) 0; }
 .concept__title {
   max-width: 17em;
-  font-size: var(--fs-4);
-  font-weight: var(--serif-book);
-  line-height: 1.3;
-  letter-spacing: -.005em;
+  font-size: var(--fs-3);
+  font-weight: var(--w-semi);
+  line-height: 1.25;
+  letter-spacing: -.025em;
 }
 .concept__list {
   display: grid;
@@ -798,9 +821,11 @@ html.motion .concept__media { min-height: 0; }
   opacity: .85;
 }
 .concept__note {
-  margin-top: 1.4em;
-  font-size: var(--fs-5);
-  font-style: italic;
+  margin-top: 1.8em;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: .08em;
+  text-transform: uppercase;
   opacity: .55;
 }
 
@@ -848,17 +873,17 @@ html.motion .concept__media { min-height: 0; }
 }
 .contact__lead {
   font-size: var(--fs-3);
-  font-weight: var(--serif-light);
-  letter-spacing: -.01em;
+  font-weight: var(--w-book);
+  letter-spacing: -.015em;
   color: var(--paper);
   opacity: .7;
 }
 .contact__title {
   margin-top: .12em;
   font-size: var(--fs-hero);
-  font-weight: var(--serif-light);
+  font-weight: var(--w-semi);
   line-height: .95;
-  letter-spacing: -.04em;
+  letter-spacing: -.055em;
   white-space: nowrap;
 }
 .contact__actions {
@@ -876,8 +901,8 @@ html.motion .concept__media { min-height: 0; }
   padding: .72em 1.35em .78em;
   border: 1px solid rgba(161, 210, 180, .55);
   border-radius: 999px;
-  font: var(--serif-book) var(--fs-3)/1 var(--font-serif);
-  letter-spacing: -.01em;
+  font: var(--w-semi) var(--fs-3)/1 var(--font-sans);
+  letter-spacing: -.02em;
   text-decoration: none;
   transition: background-color .3s, color .3s, border-color .3s;
 }
@@ -928,7 +953,7 @@ html:not(.motion) .story__stage { display: flex; flex-direction: column; }
 html:not(.motion) .story__view { position: relative; order: -1; }   /* the name first, then the journey */
 html:not(.motion) .cuboid { display: grid; gap: 4vh; text-align: center; }
 html:not(.motion) .hero-tagline__line { margin: 0 auto; white-space: normal; width: auto; }
-html:not(.motion) .panel__photo { margin-top: 18vh; }
+html:not(.motion) .panel__photo { bottom: 0; }
 html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
 
 /* =====================================================================
@@ -936,11 +961,9 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
    ===================================================================== */
 @media (max-width: 760px) {
   :root {
-    --pw: 86vw;
-    --fs-chapter: clamp(28px, 8.6vw, 38px);
-    --fs-chapter-in: 18px;
+    --card-w: 86vw;
+    --card-h: min(44vh, 120vw);
     --fs-2: clamp(24px, 7vw, 30px);
-    --fs-lead: 17px;
     --fs-4: 16px;
   }
   .hide-sm { display: none; }
@@ -948,11 +971,21 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
 
   .hero { --cw: min(88vw, 150vh); }
 
-  .panel__half { padding-left: 12%; padding-right: 12%; }
-  .panel__photo { width: 42vw; }
-  .panel__photo img { max-height: 30vh; }
-  .drawing { width: 52vw; }
-  .drawing--toggle, .drawing--window { width: 40vw; }
+  /* Cards stand taller on a phone: the words on top, the photo or
+     drawing below them */
+  .panel { aspect-ratio: 86 / 96; }
+  .panel__text,
+  .panel--photo .panel__text { left: 8%; right: 8%; top: 8%; }
+  .panel .step-title { font-size: 7.4cqw; }
+  .panel .step-copy { font-size: max(14px, 4.4cqw); max-width: none; }
+  .panel__photo { left: auto; right: 3%; height: 52%; }
+  .step-logo { width: 46cqw; }
+  .drawing,
+  .drawing--toggle,
+  .drawing--window { left: 8%; top: auto; bottom: 9%; width: 48%; }
+  .drawing--toggle { width: 40%; }
+  .drawing--window { width: 40%; }
+  .panel--up .drawing { bottom: 13%; }
 
   .cases__list { width: 100%; }
   .case__card { flex-direction: column; aspect-ratio: auto; }
