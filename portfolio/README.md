@@ -27,9 +27,9 @@ The first three folds are one continuous camera shot. A single 3D camera in `mai
 1. **Hero.** Only the words are shown, written on the faces of an invisible cuboid that is seen at an angle. MAYANK sits on the front face. On scroll the cuboid turns, MAYANK tips up and away, and the tagline comes up from below.
 2. **The rope comes in.** A rope of many thin strings comes from the back left, along the cuboid's long axis and in the same perspective as the words. It passes behind the tagline, going soft and out of focus there, and the camera eases back a little.
 3. **Square on.** The camera swings round until it faces the words and the rope square on. The rope is now one straight line running left to right behind the tagline. It never turns.
-4. **The pan.** The camera follows the rope's head to the right. The words slide away to the left and fade.
-5. **Journey.** The rope's head waits while the first three chapters assemble from small square particles one after another, left to right: mint, then sand, then teal. The first chapter's left edge sits on the screen's left edge. After that the camera follows the rope again, and each later chapter (blue, lavender) assembles at the right of the screen as the rope reaches it. Along the journey the rope keeps its strings but stays thin, and turns dark where it crosses a chapter.
-6. **The end of the rope.** At the lavender chapter the rope bends up just inside its right edge and leaves through the top of the screen. Its tail follows, and the chapters break back up into particles behind it as the case studies arrive.
+4. **The pan.** The rope's head waits while the camera moves on to where the journey starts. The words slide away to the left and fade, until only the tip of the rope is left at the screen's left edge, where the first chapter begins.
+5. **Journey.** The rope runs on to the right, now a thicker cable whose strings wind round each other and keep slowly turning, so you can see them pass over one another. Each chapter assembles from small square particles as the rope reaches it: mint, then sand, then teal. Once the head is near the right of the screen, the camera follows it again, and the blue and lavender chapters assemble the same way. The rope turns dark where it crosses a chapter.
+6. **The end of the rope.** At the lavender chapter the rope bends up, flush with the inside of its right edge. As it touches the top of the screen, its tail sweeps through and the chapters break back up into particles behind it, and the case studies arrive.
 7. **Case studies.** Big cards, one after another, each rising into place as it scrolls in.
 8. **Film reel.** The background fades to mint. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it.
 9. **Statement.** "My mind never switches off…" blurs in one word at a time.
@@ -53,15 +53,16 @@ Most of the story's numbers live in `measure()` inside `story()` in `main.js`. D
 | Size of the hero words | `--cw` on `.hero` in `style.css` |
 | The opening camera angle | `yaw0` and `pitch0` in `story.measure` |
 | The camera's pull-back as the rope comes in | `M.P1` (distance) |
-| Scroll stages | `M.rot0`/`M.rot1` (the turn of the words), `M.k0` (rope in), `M.k1`/`M.k2` (camera swings to square on), `M.k3` (the camera reaches the journey), `M.k4` (the rope moves on), `M.r0`/`M.r1` (the tail leaves and the chapters scatter) |
-| Where the rope's head is at each stage | `z1` to `z4`, next to the scroll stages |
+| Scroll stages | `M.rot0`/`M.rot1` (the turn of the words), `M.k0` (rope in), `M.k1`/`M.k2` (camera swings to square on), `M.k3` (the camera reaches the journey; the rope runs on from here), `M.r0`/`M.r1` (the rope touches the top; the tail sweeps through and the chapters scatter) |
+| Where the rope's head is at each stage | `z1`, `z2` and `zA`, next to the scroll stages |
 | Where the journey starts | `M.xJ` (the first chapter's left edge, measured from the words) |
-| When the first three chapters form, one after another | `M.f0`, `M.f1` |
+| Where the Journey link lands | `M.jAt` |
 | How fast the rope travels along the journey | `M.v` (world px per px of scroll) |
 | Where the rope's head sits on screen | `M.lead` (0.38 of the width right of centre; 0.62 on phones) |
 | Where the camera stops at the end | `M.camEnd` (the lavender chapter's edge at 62% of the width) |
-| How the chapters assemble | `M.L` (flight), `M.J` (scatter) and `M.Yk` (lag away from the rope); particle size `cs` in the `cells.configure` call |
-| Rope thickness | `M.rHero` (through the words) and `M.rLine` (along the journey); number of strings is `N` in `createRope`, and each string's width is `lw` |
+| How the chapters assemble | `M.L` (flight), `M.J` (scatter), `M.Yk` (lag away from the rope) and `M.ahead` (how far ahead of the rope the particles start); particle size `cs` in the `cells.configure` call |
+| Rope thickness | `M.rHero` (through the words) and `M.rLine` (the cable along the journey); number of strings is `N` in `createRope` |
+| The cable | In `createRope`: `TWIST2` (how tightly the strings wind), `TURN2` (how fast they keep turning), `CABLE_W` (string width), `CABLE_A` (opacity of the far and near side), `CUT` (the hairline edge of a near string) |
 | The bend up the last chapter | `M.R2` (radius) |
 | The out-of-focus glow behind the words | `SOFT` in `createRope` |
 | Panel width | `--pw` in the tokens at the top of `style.css` |
