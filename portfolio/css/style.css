@@ -1,8 +1,9 @@
 /* =====================================================================
    Mayank — portfolio
-   Type follows liminalrecruitment.com (Libre Franklin for text, a serif
-   for emphasis, small tracked navigation). Colours, layout and flow follow
-   the Figma "Portfolio concept" (node 321:472).
+   Type follows liminalrecruitment.com: a light serif (their Denton) for
+   headings and copy, Libre Franklin for the wordmark, navigation and
+   buttons. Colours, layout and flow follow the Figma "Portfolio concept"
+   (node 321:472).
 
    Two layouts live here:
    · html.motion  — the scroll-driven version (JS on, motion allowed)
@@ -10,20 +11,6 @@
    ===================================================================== */
 
 /* ---------- Fonts (self-hosted, SIL OFL — see assets/fonts) ---------- */
-@font-face {
-  font-family: "Anton";
-  src: url("../assets/fonts/anton-latin.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("../assets/fonts/instrument-serif-latin.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
 @font-face {
   font-family: "Newsreader";
   src: url("../assets/fonts/newsreader-latin.woff2") format("woff2");
@@ -59,21 +46,31 @@
   --lav-deep: #645290;
   --film: #e7e7e4;
   --on-pastel: #0a0a0a;
+  --paper: #f2f2ee;
 
-  /* Type — liminal: Libre Franklin (text), Denton → Newsreader (serif) */
-  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
-  --font-hero-serif: "Instrument Serif", "Newsreader", Georgia, serif;
+  /* Type — two families, as on liminal.
+     Serif (Newsreader, a free stand-in for liminal's Denton): every
+     heading and every line of copy. Light for headings, book for copy,
+     italic for the word that matters.
+     Sans (Libre Franklin, liminal's own): the MAYANK wordmark, the
+     navigation and nothing else. */
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Figma sizes are drawn at 1440 wide: 42 / 20 / 32 px */
-  --fs-step: clamp(28px, 2.78vw, 42px);
-  --fs-copy: clamp(15px, 1.39vw, 20px);
-  --fs-small: clamp(13px, 1.1vw, 16px);
-  --fs-label: 11px;
+  /* liminal's scale at 1440 wide: 112 / 64 / 40 / 28 / 20 / 16 / 12 */
+  --fs-hero: clamp(64px, 11vw, 200px);     /* the one line on the contact screen */
+  --fs-1: clamp(38px, 4.45vw, 64px);       /* section statements */
+  --fs-2: clamp(28px, 2.78vw, 40px);       /* chapter and card titles */
+  --fs-3: clamp(21px, 1.95vw, 28px);       /* buttons, lead lines, dense titles */
+  --fs-4: clamp(17px, 1.39vw, 20px);       /* copy */
+  --fs-5: 15px;                             /* notes */
+  --fs-label: 12px;                         /* navigation */
+
+  --serif-light: 300;
+  --serif-book: 400;
 
   --gutter: clamp(20px, 2.3vw, 34px);
-  --pw: clamp(340px, 34.4vw, 560px);          /* journey panel width */
+  --pw: clamp(340px, 34.4vw, 560px);          /* journey chapter width */
   --rope-gap: clamp(34px, 6vh, 64px);          /* space kept clear above and below the rope */
   --ease-out: cubic-bezier(.2, .7, .1, 1);
 }
@@ -93,8 +90,8 @@ body {
   margin: 0;
   background: var(--ink);
   color: var(--mint);
-  font-family: var(--font-sans);
-  font-weight: 400;
+  font-family: var(--font-serif);
+  font-weight: var(--serif-book);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -105,6 +102,7 @@ h1, h2, h3 { font-weight: inherit; font-size: inherit; }
 ul, ol { list-style: none; }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; }
+em { font-style: italic; }
 
 .skip {
   position: fixed;
@@ -114,7 +112,7 @@ a { color: inherit; }
   padding: 10px 14px;
   background: var(--mint);
   color: var(--ink);
-  font: 500 12px/1 var(--font-sans);
+  font: 500 var(--fs-label)/1 var(--font-sans);
   text-decoration: none;
   transform: translateY(-200%);
 }
@@ -139,25 +137,47 @@ body::after {
 /* Word-by-word blur reveal (split by main.js) */
 .w { display: inline-block; will-change: filter, opacity; }
 
-/* Shared step type: light line, bold line, small copy (Figma "Step / Title") */
-.step-title {
-  font-family: var(--font-sans);
-  font-size: var(--fs-step);
-  font-weight: 300;
-  line-height: 1.34;
-  letter-spacing: -.035em;
+/* ---------- Type roles ---------- */
+/* Statement: one big serif line per section */
+.statement {
+  font-family: var(--font-serif);
+  font-size: var(--fs-1);
+  font-weight: var(--serif-light);
+  line-height: 1.08;
+  letter-spacing: -.022em;
 }
-.step-title b {
+/* Title: chapters, cards, captions. The word that matters drops to its
+   own line in italic. */
+.step-title,
+.case__title,
+.concept__title {
+  font-family: var(--font-serif);
+  font-size: var(--fs-2);
+  font-weight: var(--serif-light);
+  line-height: 1.12;
+  letter-spacing: -.018em;
+}
+.step-title em,
+.case__title em {
   display: block;
-  font-weight: 700;
+}
+/* Copy */
+.step-copy,
+.case__copy,
+.concept__list {
+  font-family: var(--font-serif);
+  font-size: var(--fs-4);
+  font-weight: var(--serif-book);
+  line-height: 1.5;
+  letter-spacing: -.003em;
 }
 .step-copy {
-  margin-top: .55em;
+  margin-top: .7em;
   max-width: 21em;
-  font-size: var(--fs-copy);
-  line-height: 1.55;
-  letter-spacing: -.005em;
 }
+.statement em,
+.contact__title em { font-weight: var(--serif-light); }
+.w { font: inherit; }
 
 /* ---------- Header ---------- */
 .site-header {
@@ -175,8 +195,8 @@ body::after {
 .site-header a { pointer-events: auto; }
 
 .brand {
-  font: 400 22px/1 var(--font-display);
-  letter-spacing: .02em;
+  font: 800 22px/1 var(--font-sans);
+  letter-spacing: -.03em;
   text-decoration: none;
 }
 .site-header ul {
@@ -184,7 +204,7 @@ body::after {
   gap: clamp(18px, 2.8vw, 40px);
 }
 .site-header nav a {
-  font: 500 11px/1 var(--font-sans);
+  font: 500 var(--fs-label)/1 var(--font-sans);
   letter-spacing: .14em;
   text-transform: uppercase;
   text-decoration: none;
@@ -193,7 +213,7 @@ body::after {
 .site-header nav a:hover { opacity: .55; }
 
 /* =====================================================================
-   01–04 · Story
+   01–03 · Story
    ===================================================================== */
 .story {
   position: relative;
@@ -208,57 +228,71 @@ html.motion .story__stage {
   overflow: hidden;
 }
 
-/* Both worlds move with the camera (main.js sets translate + scale).
-   No will-change here: the text re-rasterises as it zooms, so it stays sharp. */
-html.motion .story__world {
+/* Layers, back to front */
+html.motion .story__cells { z-index: 1; }   /* chapter colour, assembled from particles */
+html.motion .story__plane { z-index: 2; }   /* chapter words and drawings */
+html.motion .rope         { z-index: 3; }   /* out of focus where it passes behind the words */
+html.motion .story__view  { z-index: 4; }   /* the name and tagline, in 3D */
+
+/* The journey plane faces the camera once the rope has turned, so it
+   moves with a flat translate + scale (main.js) */
+html.motion .story__plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  visibility: hidden;
+}
+
+/* The camera's 3D space. main.js sets the perspective and the camera
+   matrix on .hero; the cuboid sits at its origin with its long axis
+   running into the screen. */
+html.motion .story__view {
   position: absolute;
   inset: 0;
-  transform-origin: 0 0;
+  perspective: 1400px;
+  perspective-origin: 50% 50%;
+  pointer-events: none;
 }
-html.motion .story__cells       { z-index: 1; }   /* chapter colour, assembled from particles */
-html.motion .story__world--back { z-index: 2; }   /* chapter words and drawings */
-html.motion .rope               { z-index: 3; }   /* out of focus where it passes behind the words */
-html.motion .story__world--mid  { z-index: 4; }   /* the name and tagline */
 
 /* ---------- Hero: words on an invisible cuboid ---------- */
 .hero {
+  /* --cw face width, --ch face height (= cuboid depth), refined by main.js */
+  --cw: min(78vw, 150vh, 1400px);
+  --ch: calc(var(--cw) * .3);
   position: relative;
   display: grid;
   place-items: center;
   min-height: 100vh;
   min-height: 100svh;
-  overflow: hidden;
+  padding: 0 var(--gutter);
 }
 html.motion .hero {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  overflow: visible;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
 }
 
-.cuboid-scene {
-  /* --cw face width, --ch face height (= cuboid depth). main.js refines --ch
-     once the text has been fitted. */
-  --cw: min(78vw, 150vh, 1400px);
-  --ch: calc(var(--cw) * .3);
+html.motion .cuboid {
+  position: absolute;
+  left: calc(var(--cw) / -2);
+  top: calc(var(--ch) / -2);
   width: var(--cw);
   height: var(--ch);
-  perspective: calc(var(--cw) * 1.25);
-  perspective-origin: 50% 50%;
-}
-
-.cuboid {
-  --ry: -34deg;   /* static turn that gives the Figma's perspective */
-  --rx: 0deg;     /* scroll-driven turn about the long axis */
-  position: relative;
-  width: 100%;
-  height: 100%;
   transform-style: preserve-3d;
-  transform: rotateY(var(--ry)) rotateX(var(--rx));
-  will-change: transform;
+  /* Long axis into the screen, then the scroll-driven turn about it */
+  transform: rotateY(-90deg) rotateX(var(--rx, 0deg));
 }
 
-.cuboid__face {
+html.motion .cuboid__face {
   position: absolute;
   inset: 0;
   display: flex;
@@ -267,30 +301,32 @@ html.motion .hero {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.cuboid__face--front  { transform: translateZ(calc(var(--ch) / 2)); }
-.cuboid__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2)); }
+html.motion .cuboid__face--front  { transform: translateZ(calc(var(--ch) / 2)); }
+html.motion .cuboid__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2)); }
 
+/* Wordmark: liminal sets its name in a heavy grotesque */
 .hero-name {
-  font-family: var(--font-display);
-  font-size: calc(var(--cw) / 3.4);
-  line-height: .84;
+  font-family: var(--font-sans);
+  font-size: min(19vw, 230px);
+  font-weight: 800;
+  line-height: .8;
+  letter-spacing: -.035em;
   text-transform: uppercase;
-  letter-spacing: .004em;
   white-space: nowrap;
   color: var(--mint);
-  will-change: opacity, filter;
 }
+html.motion .hero-name { will-change: opacity, filter; }
 .hero-name span { display: inline-block; }
 
 .hero-tagline {
-  font-family: var(--font-hero-serif);
-  font-size: calc(var(--cw) / 8.8);
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -.012em;
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 6.4vw, 104px);
+  font-weight: var(--serif-light);
+  line-height: 1.02;
+  letter-spacing: -.028em;
   color: var(--mint);
-  will-change: opacity, filter;
 }
+html.motion .hero-tagline { will-change: opacity, filter; }
 .hero-tagline__line {
   display: block;
   width: max-content;
@@ -316,8 +352,8 @@ html.motion .story__cells {
 }
 html.motion .journey {
   position: absolute;
+  left: 0;
   top: 0;
-  left: 130%;          /* a stretch of black for the rope before the first chapter */
   height: 100%;
   display: flex;
 }
@@ -341,7 +377,7 @@ html.motion .panel {
 .panel__half {
   display: flex;
   flex-direction: column;
-  padding: 0 14% 0 13%;
+  padding: 0 13% 0 13%;
 }
 .panel__half--top    { justify-content: flex-end;   padding-bottom: var(--rope-gap); }
 .panel__half--bottom { justify-content: flex-start; padding-top: var(--rope-gap); }
@@ -400,7 +436,7 @@ html.motion .panel .step-title { white-space: nowrap; }
   transform: scaleX(var(--r, 1));
 }
 
-/* Reveal: every [data-r] follows its panel's --q, staggered by --d */
+/* Reveal: every [data-r] follows its chapter's --q, staggered by --d */
 html.motion .panel [data-r] {
   --r: clamp(0, calc(var(--q, 0) * 1.7 - var(--d, 0)), 1);
   opacity: var(--r);
@@ -419,16 +455,10 @@ html.motion .panel .drawing[data-r] {
 .cases {
   position: relative;
   background: var(--ink);
-  color: #fff;
-  padding: 14vh var(--gutter) 22vh;
+  color: var(--paper);
+  padding: 16vh var(--gutter) 22vh;
 }
-.cases__title {
-  font-size: clamp(26px, 2.92vw, 42px);
-  font-weight: 400;
-  line-height: 1.5;
-  letter-spacing: -.054em;
-  text-align: center;
-}
+.cases__title { text-align: center; }
 .cases__list {
   display: grid;
   gap: clamp(72px, 16vh, 180px);
@@ -460,26 +490,18 @@ html.motion .case__card {
   padding: clamp(22px, 2.8vw, 44px);
   background: #fff;
 }
-.case__title {
-  font-size: clamp(22px, 2.4vw, 36px);
-  font-weight: 300;
-  line-height: 1.3;
-  letter-spacing: -.035em;
-}
-.case__title b {
-  display: block;
-  font-weight: 700;
-}
 .case__copy {
   max-width: 19em;
   margin-top: .9em;
-  font-size: var(--fs-small);
-  line-height: 1.55;
   opacity: .72;
 }
 .case__cta {
-  font-size: var(--fs-small);
-  font-weight: 500;
+  font-family: var(--font-serif);
+  font-size: var(--fs-4);
+  font-style: italic;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .25em;
   transition: opacity .3s;
 }
 .case__card:hover .case__cta { opacity: .55; }
@@ -588,36 +610,24 @@ html.motion .reel__cap { will-change: opacity, filter; }
 .mind {
   min-height: 128vh;
   padding: 26vh var(--gutter) 0;
-  color: #171717;
+  color: #141414;
   background: linear-gradient(180deg, var(--mint) 0%, var(--mint) 14%, #86b498 40%, #2f4638 72%, var(--ink) 100%);
 }
 .mind__text {
-  max-width: 15.5em;
+  max-width: 15em;
   margin: 0 auto;
-  font-size: clamp(34px, 4.3vw, 64px);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -.042em;
 }
-.mind__text em {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 300;
-  font-size: 1.08em;
-  letter-spacing: -.02em;
-}
-.mind__text em .w { font: inherit; }
 
 /* =====================================================================
-   07 · Interaction concepts
+   07 · Interaction concepts — one card at a time, the next one waiting
    ===================================================================== */
 .concepts {
-  --card-h: min(655px, 70vh);
-  --card-w: min(1224px, 86vw);
-  --cgap: clamp(24px, 6vw, 120px);
+  --card-w: min(900px, 64vw);      /* narrow and tall, so the next card shows */
+  --card-h: min(880px, 88vh);
+  --cgap: clamp(20px, 3vw, 44px);
   position: relative;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   padding: 16vh var(--gutter);
 }
 html.motion .concepts { height: 330vh; padding: 0; }
@@ -646,17 +656,18 @@ html.motion .concepts__track {
 .concept {
   display: flex;
   align-items: center;
-  gap: clamp(28px, 5.5vw, 80px);
+  gap: clamp(24px, 3vw, 48px);
   max-width: var(--card-w);
   margin: 0 auto;
-  padding-right: clamp(28px, 5.5vw, 80px);
-  border: 1px solid rgba(255, 255, 255, .55);
+  padding-right: clamp(24px, 3vw, 48px);
+  border: 1px solid rgba(255, 255, 255, .5);
 }
 html.motion .concept {
   flex: none;
   width: var(--card-w);
   height: var(--card-h);
   margin: 0;
+  transform-origin: 50% 50%;
   will-change: transform, opacity;
 }
 
@@ -664,8 +675,8 @@ html.motion .concept {
   position: relative;
   flex: none;
   align-self: stretch;
-  width: calc(var(--card-h) * .628);
-  min-height: 420px;
+  width: calc(var(--card-h) * .55);
+  min-height: 560px;
   display: grid;
   place-items: center;
   background: #f1f1ed;
@@ -675,34 +686,34 @@ html.motion .concept__media { min-height: 0; }
 
 .concept__body { padding: clamp(28px, 4vh, 48px) 0; }
 .concept__title {
-  max-width: 21em;
-  font-size: clamp(20px, 2.22vw, 32px);
-  font-weight: 700;
-  line-height: 1.31;
-  letter-spacing: -.02em;
+  max-width: 15em;
+  font-size: var(--fs-3);
+  font-weight: var(--serif-book);
+  line-height: 1.25;
 }
 .concept__list {
   display: grid;
-  gap: .5em;
-  margin-top: clamp(16px, 2.4vh, 24px);
-  max-width: 33em;
-  font-size: clamp(14px, 1.39vw, 20px);
-  line-height: 1.4;
+  gap: .55em;
+  margin-top: clamp(16px, 2.6vh, 26px);
+  max-width: 30em;
+  font-size: clamp(16px, 1.25vw, 18px);
+  opacity: .9;
 }
 .concept__note {
-  margin-top: 1.2em;
-  font-size: var(--fs-small);
-  opacity: .6;
+  margin-top: 1.3em;
+  font-size: var(--fs-5);
+  font-style: italic;
+  opacity: .55;
 }
 
 /* Phone mock with the floating-disc idea, played on a loop */
 .phone {
-  width: 62%;
+  width: min(80%, calc(var(--card-h) * .9 * 9 / 18.5));   /* as big as the card allows */
   aspect-ratio: 9 / 18.5;
-  padding: 6px;
-  border-radius: 26px;
+  padding: 8px;
+  border-radius: 36px;
   background: #0d0d0d;
-  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .45);
+  box-shadow: 0 40px 70px -34px rgba(0, 0, 0, .5);
 }
 .phone__screen {
   position: relative;
@@ -712,12 +723,12 @@ html.motion .concept__media { min-height: 0; }
   flex-direction: column;
   gap: 8%;
   padding: 16% 9% 0;
-  border-radius: 21px;
+  border-radius: 29px;
   background: linear-gradient(180deg, #1d1d1d, #121212);
 }
-.phone__bar { width: 40%; height: 7px; border-radius: 4px; background: #2e2e2e; }
-.phone__hero { height: 26%; border-radius: 10px; background: linear-gradient(135deg, #2b5c41, #1a2e23); }
-.phone__row { height: 8px; border-radius: 4px; background: #2a2a2a; }
+.phone__bar { width: 40%; height: 8px; border-radius: 4px; background: #2e2e2e; }
+.phone__hero { height: 26%; border-radius: 12px; background: linear-gradient(135deg, #2b5c41, #1a2e23); }
+.phone__row { height: 9px; border-radius: 5px; background: #2a2a2a; }
 .phone__row:nth-child(odd) { width: 72%; }
 .disc {
   position: absolute;
@@ -762,9 +773,9 @@ html.motion .concept__media { min-height: 0; }
   position: absolute;
   left: 50%;
   top: 58%;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
   border-radius: 50%;
   border: 2px solid #9c9c96;
   animation: pulse 2.4s var(--ease-out) infinite;
@@ -779,7 +790,7 @@ html.motion .concepts__progress {
   display: block;
   position: absolute;
   left: 50%;
-  bottom: clamp(36px, 7vh, 64px);
+  bottom: clamp(20px, 4vh, 40px);
   width: 160px;
   height: 1px;
   margin-left: -80px;
@@ -794,58 +805,62 @@ html.motion .concepts__progress {
 }
 
 /* =====================================================================
-   08 · Contact
+   08 · Contact — one screen: a big line and three buttons
    ===================================================================== */
 .contact {
-  padding: 26vh var(--gutter) 16vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 12vh var(--gutter);
   background: var(--ink);
   color: var(--mint);
   text-align: center;
 }
+.contact__lead {
+  font-size: var(--fs-3);
+  font-weight: var(--serif-light);
+  letter-spacing: -.01em;
+  color: var(--paper);
+  opacity: .7;
+}
 .contact__title {
-  max-width: 13em;
-  margin: 0 auto;
-  font-size: clamp(42px, 6.2vw, 96px);
-  font-weight: 300;
-  line-height: 1.04;
-  letter-spacing: -.045em;
-  color: #f2f2ee;
+  margin-top: .12em;
+  font-size: var(--fs-hero);
+  font-weight: var(--serif-light);
+  line-height: .95;
+  letter-spacing: -.04em;
+  white-space: nowrap;
 }
-.contact__title em {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 300;
-  color: var(--mint);
-}
-.contact__title em .w { font: inherit; }
-.contact__mail {
-  display: inline-block;
-  margin-top: 6vh;
-  padding-bottom: 6px;
-  border-bottom: 1px solid currentColor;
-  font-size: clamp(20px, 2vw, 28px);
-  font-weight: 400;
-  letter-spacing: -.02em;
-  text-decoration: none;
-  transition: opacity .3s;
-}
-.contact__mail:hover { opacity: .6; }
-.contact__links {
+.contact__actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px 36px;
-  margin-top: 6vh;
+  gap: 14px;
+  margin-top: clamp(40px, 8vh, 80px);
 }
-.contact__links a {
-  font: 500 var(--fs-label)/1 var(--font-sans);
-  letter-spacing: .16em;
-  text-transform: uppercase;
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  padding: .72em 1.35em .78em;
+  border: 1px solid rgba(161, 210, 180, .55);
+  border-radius: 999px;
+  font: var(--serif-book) var(--fs-3)/1 var(--font-serif);
+  letter-spacing: -.01em;
   text-decoration: none;
-  opacity: .75;
-  transition: opacity .3s;
+  transition: background-color .3s, color .3s, border-color .3s;
 }
-.contact__links a:hover { opacity: 1; }
+.button:hover { border-color: var(--mint); background: rgba(161, 210, 180, .1); }
+.button--solid {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--ink);
+}
+.button--solid:hover { background: #b8dfc7; }
 
 /* =====================================================================
    Footer — MAYANK, turned like the opening face
@@ -865,9 +880,11 @@ html.motion .concepts__progress {
   --rx: 0deg;
   display: flex;
   justify-content: center;
-  font-family: var(--font-display);
-  font-size: calc(var(--fw) / 3.2);
-  line-height: .9;
+  font-family: var(--font-sans);
+  font-size: calc(var(--fw) / 4.3);
+  font-weight: 800;
+  line-height: .86;
+  letter-spacing: -.035em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--mint);
@@ -880,16 +897,9 @@ html.motion .concepts__progress {
 /* =====================================================================
    Static layout (no JS, or reduced motion)
    ===================================================================== */
-html:not(.motion) .cuboid-scene { perspective: none; width: auto; height: auto; }
-html:not(.motion) .cuboid { transform: none; display: grid; gap: 4vh; text-align: center; }
-html:not(.motion) .cuboid__face {
-  position: static;
-  transform: none;
-  background: none;
-  display: block;
-}
-html:not(.motion) .hero-name { font-size: min(26vw, 280px); }
-html:not(.motion) .hero-tagline { font-size: clamp(32px, 5.5vw, 80px); }
+html:not(.motion) .story__stage { display: flex; flex-direction: column; }
+html:not(.motion) .story__view { position: relative; order: -1; }   /* the name first, then the journey */
+html:not(.motion) .cuboid { display: grid; gap: 4vh; text-align: center; }
 html:not(.motion) .hero-tagline__line { margin: 0 auto; white-space: normal; width: auto; }
 html:not(.motion) .panel__photo { margin-top: 18vh; }
 html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
@@ -900,15 +910,13 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
 @media (max-width: 760px) {
   :root {
     --pw: 86vw;
-    --fs-step: clamp(24px, 7vw, 30px);
-    --fs-copy: 15px;
+    --fs-2: clamp(24px, 7vw, 30px);
+    --fs-4: 16px;
   }
   .hide-sm { display: none; }
   .site-header nav a { letter-spacing: .1em; }
 
-  .cuboid-scene { --cw: min(88vw, 150vh); }
-  html.motion .journey { left: 150%; }
-  .cuboid { --ry: -24deg; }
+  .hero { --cw: min(88vw, 150vh); }
 
   .panel__half { padding-left: 12%; padding-right: 12%; }
   .panel__photo { width: 42vw; }
@@ -955,10 +963,12 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
     gap: 0;
   }
   .concept__media,
-  html.motion .concept__media { width: 100%; height: 56vh; min-height: 0; }
+  html.motion .concept__media { width: 100%; height: 72vh; min-height: 0; }
+  .phone { width: auto; height: 88%; }
   .concept__body { padding: 24px 20px 28px; }
 
-  .contact { padding-top: 18vh; }
+  .contact__title { white-space: normal; }
+  .button { font-size: 20px; }
   .footer-scene { --fw: 90vw; }
   .footer-name { transform: rotateY(-22deg) rotateX(var(--rx)); }
 }

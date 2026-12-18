@@ -7,8 +7,7 @@
   <meta name="description" content="Mayank Chauhan is an animator turned UI/UX designer. From making things move to making things work: product features that solve real problems, and interaction concepts.">
   <meta name="theme-color" content="#050505">
 
-  <link rel="preload" href="assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/libre-franklin-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script>
@@ -42,39 +41,21 @@
   <main id="main">
 
     <!-- =====================================================================
-         01–03 · The story — one pinned stage, read left to right.
-         The name turns to the tagline on an invisible cuboid. The rope comes
-         in from the left behind the words, then the camera follows it into
-         the journey, where each chapter assembles from small particles.
-         The rope frays out in the black and the whole stage fades away.
+         01–03 · The story — one pinned stage, shot by one camera.
+         The name turns to the tagline on an invisible cuboid. A rope comes
+         in from the back left through the cuboid, the camera swings round
+         to meet it head on, then pulls back as the rope turns right and the
+         journey forms around it. At the last chapter the rope runs up its
+         edge and out of frame, and the chapters scatter into particles.
          ===================================================================== -->
     <section class="story" id="top" data-story>
       <div class="story__stage" data-stage>
 
-        <!-- Chapter backgrounds, assembled from particles (main.js) -->
+        <!-- Chapter colour, assembled from particles (main.js) -->
         <canvas class="story__cells" data-cells aria-hidden="true"></canvas>
 
-        <!-- Hero: an invisible cuboid with a face for each line -->
-        <div class="story__world story__world--mid" data-world>
-          <div class="hero" data-hero>
-            <div class="cuboid-scene" data-scene>
-              <div class="cuboid" data-cuboid>
-                <div class="cuboid__face cuboid__face--front" data-face="front">
-                  <h1 class="hero-name" data-face-text><span data-fit>Mayank</span></h1>
-                </div>
-                <div class="cuboid__face cuboid__face--bottom" data-face="bottom">
-                  <p class="hero-tagline" data-face-text>
-                    <span class="hero-tagline__line" data-fit>From making things move,</span>
-                    <span class="hero-tagline__line" data-fit>to making things work.</span>
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Journey: pastel chapters, assembled as the rope passes through -->
-        <div class="story__world story__world--back" data-world>
+        <!-- Journey: chapter words and drawings, flat to the camera -->
+        <div class="story__plane" data-plane>
           <div class="journey" id="journey" data-journey>
 
             <article class="panel" style="--tone: var(--mint)" data-panel>
@@ -85,14 +66,14 @@
                 </picture>
               </div>
               <div class="panel__half panel__half--bottom">
-                <h2 class="step-title" data-r style="--d:.15">I am <b>Mayank Chauhan</b></h2>
+                <h2 class="step-title" data-r style="--d:.15">I am <em>Mayank Chauhan</em></h2>
                 <p class="step-copy" data-r style="--d:.35">An animator turned UI/UX designer. I design product features that solve real problems.</p>
               </div>
             </article>
 
             <article class="panel" style="--tone: var(--sand)" data-panel>
               <div class="panel__half panel__half--top">
-                <h2 class="step-title" data-r style="--d:0">I studied <b>Animation</b></h2>
+                <h2 class="step-title" data-r style="--d:0">I studied <em>Animation</em></h2>
                 <p class="step-copy" data-r style="--d:.2">BSc in Animation from Fergusson College, Pune.</p>
               </div>
               <div class="panel__half panel__half--bottom">
@@ -130,14 +111,14 @@
                 </div>
               </div>
               <div class="panel__half panel__half--bottom">
-                <h2 class="step-title" data-r style="--d:.2">Developed interest in <b>Micro-interactions</b></h2>
+                <h2 class="step-title" data-r style="--d:.2">Developed interest in <em>Micro-interactions</em></h2>
                 <p class="step-copy" data-r style="--d:.4">I loved how small UI animations can solve real problems.</p>
               </div>
             </article>
 
             <article class="panel" style="--tone: var(--blue)" data-panel>
               <div class="panel__half panel__half--top">
-                <h2 class="step-title" data-r style="--d:0">Further learned <b>UI/UX</b></h2>
+                <h2 class="step-title" data-r style="--d:0">Further learned <em>UI/UX</em></h2>
                 <p class="step-copy" data-r style="--d:.2">Did Master’s in Design (UI/UX) from Chitkara University.</p>
               </div>
               <div class="panel__half panel__half--bottom">
@@ -174,8 +155,25 @@
           </div>
         </div>
 
-        <!-- The rope: sharp in the open, out of focus behind the words -->
+        <!-- The rope, drawn in 3D -->
         <canvas class="rope" data-rope aria-hidden="true"></canvas>
+
+        <!-- Hero: an invisible cuboid with a face for each line -->
+        <div class="story__view" data-view>
+          <div class="hero" data-hero>
+            <div class="cuboid" data-cuboid>
+              <div class="cuboid__face cuboid__face--front" data-face="front">
+                <h1 class="hero-name" data-face-text><span data-fit>Mayank</span></h1>
+              </div>
+              <div class="cuboid__face cuboid__face--bottom" data-face="bottom">
+                <p class="hero-tagline" data-face-text>
+                  <span class="hero-tagline__line" data-fit>From making things move,</span>
+                  <span class="hero-tagline__line" data-fit>to making things work.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -183,14 +181,14 @@
          04 · Case studies — big cards, one after another
          ===================================================================== -->
     <section class="cases" id="work" aria-labelledby="work-title">
-      <h2 class="cases__title" id="work-title" data-blur-words>Some of my recent work</h2>
+      <h2 class="cases__title statement" id="work-title" data-blur-words>Some of my recent work</h2>
       <div class="cases__list">
         <article class="case" style="--tone: var(--mint)" data-case>
           <a class="case__card" href="#">
             <div class="case__cover"></div>
             <div class="case__side">
               <div class="case__text">
-                <h3 class="case__title">Case study <b>Project one</b></h3>
+                <h3 class="case__title">Case study <em>Project one</em></h3>
                 <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
               <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
@@ -202,7 +200,7 @@
             <div class="case__cover"></div>
             <div class="case__side">
               <div class="case__text">
-                <h3 class="case__title">Case study <b>Project two</b></h3>
+                <h3 class="case__title">Case study <em>Project two</em></h3>
                 <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
               <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
@@ -214,7 +212,7 @@
             <div class="case__cover"></div>
             <div class="case__side">
               <div class="case__text">
-                <h3 class="case__title">Case study <b>Project three</b></h3>
+                <h3 class="case__title">Case study <em>Project three</em></h3>
                 <p class="case__copy">A line on the problem, and what changed because of the design.</p>
               </div>
               <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
@@ -238,35 +236,35 @@
           <ol class="reel__drum" data-reel-drum>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <b>Photo one</b></h3>
+                <h3 class="step-title">Add a line about <em>Photo one</em></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/01.jpg" width="1200" height="800" alt="Mayank Chauhan, smiling" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <b>Photo two</b></h3>
+                <h3 class="step-title">Add a line about <em>Photo two</em></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/02.jpg" width="1200" height="800" alt="Placeholder for photo two" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <b>Photo three</b></h3>
+                <h3 class="step-title">Add a line about <em>Photo three</em></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/03.jpg" width="1200" height="800" alt="Mayank wearing his DigiMantra ID card" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <b>Photo four</b></h3>
+                <h3 class="step-title">Add a line about <em>Photo four</em></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/04.jpg" width="1200" height="800" alt="Placeholder for photo four" loading="lazy"></figure>
             </li>
             <li class="reel__row">
               <div class="reel__cap">
-                <h3 class="step-title">Add a line about <b>Photo five</b></h3>
+                <h3 class="step-title">Add a line about <em>Photo five</em></h3>
                 <p class="step-copy">A couple of sentences that sit beside this picture.</p>
               </div>
               <figure class="frame"><img src="assets/img/reel/05.jpg" width="1200" height="800" alt="Placeholder for photo five" loading="lazy"></figure>
@@ -278,7 +276,7 @@
 
     <!-- ================= 06 · Statement — mint fading to black ================= -->
     <section class="mind" aria-label="About how I work">
-      <p class="mind__text" data-blur-words>My mind never <em>switches off.</em> It keeps finding problems to solve and things to improve. I love that.</p>
+      <p class="mind__text statement" data-blur-words>My mind never <em>switches off.</em> It keeps finding problems to solve and things to improve. I love that.</p>
     </section>
 
     <!-- =====================================================================
@@ -360,16 +358,15 @@
       </div>
     </section>
 
-    <!-- ================= 08 · Contact ================= -->
-    <section class="contact" id="contact">
-      <h2 class="contact__title" data-blur-words>Got a problem worth solving? <em>Let’s talk.</em></h2>
-      <a class="contact__mail" href="mailto:your@email.com">your@email.com <span aria-hidden="true">↗</span></a>
-      <ul class="contact__links">
-        <li><a href="#">LinkedIn</a></li>
-        <li><a href="#">Dribbble</a></li>
-        <li><a href="#">Behance</a></li>
-        <li><a href="#">Résumé</a></li>
-      </ul>
+    <!-- ================= 08 · Contact — one screen ================= -->
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <p class="contact__lead">Got a problem worth solving?</p>
+      <h2 class="contact__title" id="contact-title" data-blur-words>Let’s talk.</h2>
+      <div class="contact__actions">
+        <a class="button button--solid" href="mailto:your@email.com">Email me <span aria-hidden="true">↗</span></a>
+        <a class="button" href="#">LinkedIn <span aria-hidden="true">↗</span></a>
+        <a class="button" href="#">Résumé <span aria-hidden="true">↗</span></a>
+      </div>
     </section>
 
   </main>

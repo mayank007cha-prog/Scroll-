@@ -143,13 +143,9 @@
   });
 
   /* ---------------------------------------------------------------------
-     The rope — many thin strings, drawn in world space on one canvas band.
-     Strings run parallel and breathe in thickness along their length,
-     tangle into loose loops where the rope reaches the journey and between
-     chapters, roll over one another at the head while it moves, and fray
-     when the rope comes to rest in the black.
+     Small helpers for the story
      --------------------------------------------------------------------- */
-  function seeded(seed) { // mulberry32: the same rope and dust on every visit
+  function seeded(seed) { // mulberry32: the same rope and particles on every visit
     return function () {
       seed = seed + 0x6D2B79F5 | 0;
       var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -163,128 +159,175 @@
       : 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a.toFixed(3) + ')';
   }
   function mix(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  // Smooth minimum: like Math.min, but eases into the limit
+  function smin(a, b, k) { var h = clamp(0.5 + 0.5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); }
+  // 0 below 0, then a gentle start that settles into a straight line
+  function ramp(d, r) { return d <= 0 ? 0 : d < r ? d * d / (2 * r) : d - r / 2; }
+  // A smooth curve through rising points that never overshoots (Fritsch–Butland)
+  function monotone(xs, ys) {
+    var n = xs.length, d = [], m = [], i;
+    for (i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+    m[0] = d[0] * 0.5;
+    m[n - 1] = d[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]);
+    return function (x) {
+      if (x <= xs[0]) return ys[0];
+      if (x >= xs[n - 1]) return ys[n - 1] + m[n - 1] * (x - xs[n - 1]);
+      var j = 0;
+      while (x > xs[j + 1]) j++;
+      var h = xs[j + 1] - xs[j], t = (x - xs[j]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[j] + (t3 - 2 * t2 + t) * h * m[j] +
+        (-2 * t3 + 3 * t2) * ys[j + 1] + (t3 - t2) * h * m[j + 1];
+    };
+  }
 
+  /* ---------------------------------------------------------------------
+     The camera — one pinhole camera shared by the CSS 3D words and the
+     canvases. World units are CSS px: x right, y down, z towards you.
+     --------------------------------------------------------------------- */
+  function createCamera() {
+    var c = {
+      F: 1400, W: 0, H: 0,
+      cx: 0, cy: 0, cz: 0,          // position
+      rx: 1, ry: 0, rz: 0,          // screen right
+      ux: 0, uy: 1, uz: 0,          // screen down
+      fx: 0, fy: 0, fz: -1          // looking along
+    };
+    // Look at (ax, ay, az) from distance d, turned by yaw and pitch (radians)
+    c.set = function (ax, ay, az, yaw, pitch, d) {
+      var cp = Math.cos(pitch);
+      c.fx = Math.sin(yaw) * cp; c.fy = Math.sin(pitch); c.fz = -Math.cos(yaw) * cp;
+      var n = Math.sqrt(c.fz * c.fz + c.fx * c.fx);
+      c.rx = -c.fz / n; c.ry = 0; c.rz = c.fx / n;
+      c.ux = c.ry * c.fz - c.rz * c.fy;
+      c.uy = c.rz * c.fx - c.rx * c.fz;
+      c.uz = c.rx * c.fy - c.ry * c.fx;
+      c.cx = ax - d * c.fx; c.cy = ay - d * c.fy; c.cz = az - d * c.fz;
+    };
+    // World point -> screen px. out.d is the depth (small or negative: behind you)
+    c.project = function (x, y, z, out) {
+      var qx = x - c.cx, qy = y - c.cy, qz = z - c.cz;
+      var d = qx * c.fx + qy * c.fy + qz * c.fz;
+      out.d = d;
+      if (d <= 1) return d;
+      var k = c.F / d;
+      out.k = k;
+      out.x = c.W / 2 + (qx * c.rx + qy * c.ry + qz * c.rz) * k;
+      out.y = c.H / 2 + (qx * c.ux + qy * c.uy + qz * c.uz) * k;
+      return d;
+    };
+    // The same view as a CSS matrix, for an element whose origin is the
+    // centre of a box with `perspective: F`
+    c.css = function () {
+      var bx = -c.fx, by = -c.fy, bz = -c.fz;
+      var tx = -(c.rx * c.cx + c.ry * c.cy + c.rz * c.cz);
+      var ty = -(c.ux * c.cx + c.uy * c.cy + c.uz * c.cz);
+      var tz = -(bx * c.cx + by * c.cy + bz * c.cz) + c.F;
+      return 'matrix3d(' + [
+        c.rx, c.ux, bx, 0,
+        c.ry, c.uy, by, 0,
+        c.rz, c.uz, bz, 0,
+        tx, ty, tz, 1
+      ].map(function (v) { return v.toFixed(5); }).join(',') + ')';
+    };
+    return c;
+  }
+
+  /* ---------------------------------------------------------------------
+     The rope's route, by distance along it (s):
+     1. straight down the cuboid's long axis, from far behind it
+     2. a quarter turn to the right, into the journey's plane
+     3. straight along the journey
+     4. a tight quarter turn up, round the last chapter's corner
+     5. straight up its edge and out of frame
+     --------------------------------------------------------------------- */
+  function createPath() {
+    var P = {}, g = null;
+    P.build = function (geo) {
+      g = P.g = geo;
+      P.sA1 = g.Zt0 - g.Z0;
+      P.sS2 = P.sA1 + Math.PI * g.R1 / 2;
+      P.sA2 = P.sS2 + (g.xE2 - g.R1);
+      P.sS3 = P.sA2 + Math.PI * g.R2 / 2;
+    };
+    // Position, plus two directions across the rope (a, b)
+    P.at = function (s, o) {
+      var t, c, n;
+      if (s < P.sA1) {
+        o.x = 0; o.y = 0; o.z = g.Z0 + s;
+        o.ax = 1; o.ay = 0; o.az = 0; o.bx = 0; o.by = 1; o.bz = 0;
+      } else if (s < P.sS2) {
+        t = (s - P.sA1) / g.R1; c = Math.cos(t); n = Math.sin(t);
+        o.x = g.R1 - g.R1 * c; o.y = 0; o.z = g.Zt0 + g.R1 * n;
+        o.ax = c; o.ay = 0; o.az = -n; o.bx = 0; o.by = 1; o.bz = 0;
+      } else if (s < P.sA2) {
+        o.x = g.R1 + (s - P.sS2); o.y = 0; o.z = g.Zp;
+        o.ax = 0; o.ay = 0; o.az = -1; o.bx = 0; o.by = 1; o.bz = 0;
+      } else if (s < P.sS3) {
+        t = (s - P.sA2) / g.R2; c = Math.cos(t); n = Math.sin(t);
+        o.x = g.xE2 + g.R2 * n; o.y = -g.R2 + g.R2 * c; o.z = g.Zp;
+        o.ax = 0; o.ay = 0; o.az = -1; o.bx = n; o.by = c; o.bz = 0;
+      } else {
+        o.x = g.xE2 + g.R2; o.y = -g.R2 - (s - P.sS3); o.z = g.Zp;
+        o.ax = 0; o.ay = 0; o.az = -1; o.bx = 1; o.by = 0; o.bz = 0;
+      }
+      return o;
+    };
+    // The longest step that still draws a curve smoothly
+    P.maxStep = function (s) {
+      if (s > P.sA1 - 2 && s < P.sS2) return g.R1 * 0.07;
+      if (s > P.sA2 - 2 && s < P.sS3) return g.R2 * 0.1;
+      return 1e9;
+    };
+    P.sAtX = function (x) { return P.sS2 + (x - g.R1); };   // along the journey
+    P.xAt = function (s) { return g.R1 + (s - P.sS2); };    // ...extended past its end
+    return P;
+  }
+
+  /* ---------------------------------------------------------------------
+     The rope — a bundle of thin strings drawn in 3D. Loose and slowly
+     twisting where it comes through the cuboid, drawn tight into one fine
+     straight line along the journey. Strings roll over one another at the
+     head while it moves. Strokes are batched by width, colour and opacity,
+     so a frame is a few dozen draw calls.
+     --------------------------------------------------------------------- */
   function createRope(cv) {
-    var N = 18;
+    var ctx = cv.getContext('2d');
+    var N = 14;
     var rnd = seeded(11);
     var strands = [];
     for (var i = 0; i < N; i++) {
       strands.push({
-        u: -1 + 2 * (i + 0.5) / N + (rnd() - 0.5) * 0.05, // lane across the bundle
-        th: rnd() * TAU,                                    // twist phase
-        f1: 0.009 + rnd() * 0.016, p1: rnd() * TAU, w1: 0.00035 + rnd() * 0.0006,
-        f2: 0.003 + rnd() * 0.006, p2: rnd() * TAU, w2: 0.0002 + rnd() * 0.0004,
-        lx: rnd() * 1.4,          // how loopy this string gets in a tangle
-        lw: 0.4 + rnd() * 0.55,   // line width
-        a: 0.45 + rnd() * 0.55,   // opacity
-        e: rnd()                  // how far short of the head this string ends
+        ang: TAU * i / N + (rnd() - 0.5) * 0.6,    // where it sits round the bundle
+        rad: 0.35 + 0.65 * Math.sqrt(rnd()),        // and how far out
+        f1: 0.003 + rnd() * 0.005, p1: rnd() * TAU, w1: 0.0003 + rnd() * 0.0005,
+        f2: 0.0015 + rnd() * 0.003, p2: rnd() * TAU,
+        lw: 0.5 + rnd() * 0.55,                     // line width, world px
+        a: 0.5 + rnd() * 0.5,                       // opacity
+        e: rnd()                                    // how far short of the head it ends
       });
     }
-    strands.sort(function (a, b) { return a.a - b.a; }); // faint strings first
-
-    var ctx = cv.getContext('2d');
-    var G = null;
-    var SOFT = [{ w: 2.5, a: 0.26 }, { w: 7, a: 0.11 }, { w: 15, a: 0.05 }];   // the out-of-focus glow
-    var Z = { g: 0, a: 0, l: 0 };
-    var P = { x: 0, y: 0 };
+    var SOFT = [{ w: 2.5, a: 0.26 }, { w: 7, a: 0.11 }, { w: 15, a: 0.05 }];   // out of focus
+    var TWIST = TAU / 1500;
+    var NEAR = 24, CHUNK = 26, STEP = 7;
+    var G = null, cam = null, path = null;
+    var COL = [];
+    var C = {}, pr = { x: 0, y: 0, d: 0, k: 1 };
+    var wx = 0, wy = 0;
+    var B = {}, keys = [];
+    var XS = new Float32Array(4100), YS = new Float32Array(4100);
+    var cn = 0, cS = 0, cD = 0, cX = 0, cWX = 0, cWY = 0, cLen = 0;
     var blank = true;
 
-    function configure(g) {
-      G = g;
+    function configure(g, camera, p) {
+      G = g; cam = camera; path = p;
       cv.width = Math.round(g.w * g.dpr);
       cv.height = Math.round(g.h * g.dpr);
       cv.style.width = g.w + 'px';
       cv.style.height = g.h + 'px';
-      cv.style.top = g.top.toFixed(1) + 'px';
+      COL = [];
+      for (var m = 0; m <= 8; m++) COL.push(css(mix(g.light, g.ink, m / 8)));
       blank = true;
-    }
-
-    // How tangled the rope is at x
-    function zone(x) {
-      Z.g = 0; Z.a = 0; Z.l = 0;
-      for (var i = 0; i < G.zones.length; i++) {
-        var z = G.zones[i];
-        var d = (x - z.c) / z.w;
-        if (d > -1 && d < 1) {
-          var b = 0.5 + 0.5 * Math.cos(Math.PI * d);
-          if (b > Z.g) Z.g = b;
-          Z.a += b * z.a;
-          Z.l += b * z.l;
-        }
-      }
-    }
-
-    // World position of string s at x. Returns true where the string curves
-    // enough to need fine steps.
-    function point(s, x, st) {
-      var t = st.t;
-      // Thin, and never quite the same thickness twice
-      var half = G.t0 * 0.5 * (1 + 0.3 * Math.sin(x * 0.0029 + t * 0.00045) + 0.16 * Math.sin(x * 0.0113 - t * 0.0008));
-      var y = s.u * half + Math.sin(s.th + x * 0.0055 + t * s.w1 * 0.8) * half * 0.18;
-      var dx = 0;
-
-      zone(x);
-      if (Z.g > 0) {
-        var a1 = x * s.f1 + s.p1 + t * s.w1;
-        var w = (Math.sin(a1) * 0.62 + Math.sin(x * s.f2 + s.p2 - t * s.w2) * 0.38) * Z.a;
-        y += (w - y * 0.6) * Z.g;
-        dx = Math.cos(a1) * s.lx * Z.l * Z.g;
-      }
-
-      // The head: strings roll over each other as the rope pushes forward
-      var hz = 1 - smoothstep(0, G.headL, st.head - x);
-      if (hz > 0 && st.roll > 0.001) {
-        var ph = s.th + (x - st.head) * G.kh - st.spin;
-        var k = hz * st.roll;
-        y += (Math.sin(ph) * half * (1 + 2.4 * hz * (1 - hz)) - y) * k;
-        dx += Math.cos(ph) * half * 0.9 * k;
-      }
-
-      // The end: strings come apart and drift
-      var fr = st.settle > 0 ? st.settle * smoothstep(G.endX - G.frayL, G.endX, x) : 0;
-      if (fr > 0) {
-        y += (s.u * half * 2 + Math.sin(x * 0.02 + s.p2 + t * 0.0006) * half * (0.8 + s.e)) * fr;
-      }
-
-      P.x = x + dx;
-      P.y = G.ay + y;
-      return Z.g > 0.002 || hz > 0.002 || fr > 0.002;
-    }
-
-    // How far x is inside the soft zone behind the words (0 outside, 1 inside)
-    function softAt(sf, x) {
-      return clamp(Math.min(x - (sf.x0 - sf.f), sf.x1 + sf.f - x) / sf.f);
-    }
-
-    // Light strings over black, ink strings over the chapters once they've
-    // formed. Behind the words the sharp strings fade out (soft = false) and
-    // the glow fades in (soft = true).
-    function gradient(lo, hi, st, sf, soft) {
-      var gr = ctx.createLinearGradient(lo, 0, hi, 0);
-      var span = hi - lo;
-      var xs = [];
-      for (var i = 0; i <= 16; i++) xs.push(lo + span * i / 16);
-      G.edges.forEach(function (b) { if (b > lo && b < hi) xs.push(b - 0.5, b + 0.5); });
-      if (sf) [sf.x0 - sf.f, sf.x0, sf.x1, sf.x1 + sf.f].forEach(function (b) { if (b > lo && b < hi) xs.push(b); });
-      xs.sort(function (a, b) { return a - b; });
-      xs.forEach(function (x) {
-        var a = !sf ? undefined : soft ? softAt(sf, x) : 1 - 0.9 * softAt(sf, x);
-        gr.addColorStop(clamp((x - lo) / span), css(st.col(x), a));
-      });
-      return gr;
-    }
-
-    function strand(s, from, to, st, coarse, fine) {
-      ctx.beginPath();
-      var x = from;
-      var curvy = point(s, x, st);
-      ctx.moveTo(P.x, P.y);
-      for (var guard = 0; guard < 9000 && x < to; guard++) {
-        x = Math.min(to, x + (curvy ? fine : coarse));
-        curvy = point(s, x, st);
-        ctx.lineTo(P.x, P.y);
-      }
-      ctx.stroke();
     }
 
     function clear() {
@@ -292,47 +335,144 @@
       ctx.clearRect(0, 0, cv.width, cv.height);
     }
 
+    // World position of string sd at s, projected into pr
+    function point(sd, s, st) {
+      path.at(s, C);
+      var t = st.t;
+      var lo = st.loose(s);
+      var r = st.radius(s) * (1 + 0.2 * lo * Math.sin(s * 0.0033 + t * 0.0005));
+      // The whole bundle rolls as it moves, so the twist travels along it
+      var ang = sd.ang + s * TWIST + st.spin + lo * 0.55 * Math.sin(s * sd.f2 + sd.p2 + t * sd.w1);
+      var rad = sd.rad * (1 + 0.24 * lo * Math.sin(s * sd.f1 + sd.p1 + t * sd.w1 * 1.3));
+      var hz = st.roll > 0.001 ? 1 - smoothstep(0, st.headL, st.s1 - s) : 0;
+      if (hz > 0) {
+        ang += hz * st.roll * (s - st.s1) * st.kh;   // the loose end fans out a little
+        rad *= 1 + 1.3 * hz * (1 - hz) * st.roll + 0.5 * hz * hz * st.roll;
+      }
+      var ox = Math.cos(ang) * rad * r, oy = Math.sin(ang) * rad * r;
+      wx = C.x + ox * C.ax + oy * C.bx;
+      wy = C.y + ox * C.ay + oy * C.by;
+      cam.project(wx, wy, C.z + ox * C.az + oy * C.bz, pr);
+    }
+
+    function softAt(sf, x) {
+      return sf.k * clamp(Math.min(x - (sf.x0 - sf.f), sf.x1 + sf.f - x) / sf.f);
+    }
+
+    function bucket(lw, a, m) {
+      var lq = Math.max(2, Math.round(lw * 8));
+      var aq = Math.round(Math.min(1, a) * 24);
+      if (aq <= 0) return null;
+      var key = lq * 1000 + aq * 10 + m;
+      var b = B[key];
+      if (!b) { b = B[key] = { p: new Path2D(), lw: lq / 8, a: aq / 24, m: m }; keys.push(key); }
+      return b;
+    }
+    function add(b) {
+      if (!b) return;
+      b.p.moveTo(XS[0], YS[0]);
+      for (var i = 1; i < cn; i++) b.p.lineTo(XS[i], YS[i]);
+    }
+
+    // Style a run of points by its middle, and file it with its look-alikes
+    function flush(sd, idx, st, s, d, x, ex, ey) {
+      if (cn < 2) return;
+      var dm = (cD + d) / 2;
+      var k = G.F / dm;
+      var lw = sd.lw * k;
+      var al = sd.a * st.alpha * st.alphaAt((cS + s) / 2) * (1 - smoothstep(G.fog0, G.fog1, dm));
+      if (lw < 0.45) { al *= lw / 0.45; lw = 0.45; }
+      if (lw > 7) lw = 7;
+      if (al < 0.01) return;
+      var m = Math.round(clamp(st.mixAt((cWX + ex) / 2, (cWY + ey) / 2)) * 8);
+      var soft = st.soft ? softAt(st.soft, (cX + x) / 2) : 0;
+      add(bucket(lw, al * (1 - 0.9 * soft), m));
+      if (soft > 0.01) {
+        for (var q = 0; q < SOFT.length; q++) {
+          if ((idx + q) % 2) continue;
+          add(bucket(lw + SOFT[q].w * Math.min(k, 2), al * SOFT[q].a * soft, m));
+        }
+      }
+    }
+
+    function walk(sd, idx, a, b, st) {
+      var s = a;
+      var brk = st.breakAfter(a);
+      var ld = 0, lx = 0, lwx = 0, lwy = 0;
+      cn = 0;
+      for (var guard = 0; guard < 8000; guard++) {
+        point(sd, s, st);
+        if (pr.d <= NEAR) {
+          flush(sd, idx, st, s, ld, lx, lwx, lwy);
+          cn = 0;
+        } else {
+          if (cn === 0) { cS = s; cD = pr.d; cX = pr.x; cWX = wx; cWY = wy; cLen = 0; }
+          else cLen += Math.abs(pr.x - XS[cn - 1]) + Math.abs(pr.y - YS[cn - 1]);
+          XS[cn] = pr.x; YS[cn] = pr.y; cn++;
+          ld = pr.d; lx = pr.x; lwx = wx; lwy = wy;
+          if (cn > 1 && (cLen >= CHUNK || s >= brk || cn >= 4096)) {
+            flush(sd, idx, st, s, pr.d, pr.x, wx, wy);
+            XS[0] = pr.x; YS[0] = pr.y; cn = 1;
+            cS = s; cD = pr.d; cX = pr.x; cWX = wx; cWY = wy; cLen = 0;
+          }
+        }
+        if (s >= brk) brk = st.breakAfter(s);
+        if (s >= b) break;
+        var dd = Math.max(pr.d, NEAR);
+        var ds = clamp(STEP * dd / G.F, 1.2, 600);
+        if (st.s1 - s < st.headL * 1.2) ds = Math.min(ds, 3 * dd / G.F + 0.5);
+        ds = Math.min(ds, path.maxStep(s));
+        var ns = Math.min(b, s + ds);
+        if (ns > brk) ns = brk;
+        s = ns;
+      }
+      flush(sd, idx, st, s, ld, lx, lwx, lwy);
+      cn = 0;
+    }
+
+    // The stretch of rope near enough the screen to be worth drawing
+    function visible(st) {
+      var m = 160, sa = -1, sb = -1, s = st.s0, prev = st.s0, ds = 0;
+      for (var guard = 0; guard < 4000; guard++) {
+        path.at(s, C);
+        cam.project(C.x, C.y, C.z, pr);
+        if (pr.d > NEAR && pr.x > -m && pr.x < G.w + m && pr.y > -m && pr.y < G.h + m) {
+          if (sa < 0) sa = prev;
+          sb = s;
+        }
+        if (s >= st.s1) break;
+        ds = Math.min(clamp(24 * Math.max(pr.d, NEAR) / G.F, 3, 900), path.maxStep(s) * 4);
+        prev = s;
+        s = Math.min(st.s1, s + ds);
+      }
+      return sa < 0 ? null : [sa, Math.min(st.s1, sb + ds + 1)];
+    }
+
     function draw(st) {
       if (!G) return;
-      var lo = st.camX - G.ax / st.z - 60;
-      var hi = Math.min(st.head, st.camX + (G.w - G.ax) / st.z + 60);
-      if (hi - lo < 1 || st.alpha < 0.003) {
+      var range = st.alpha > 0.003 && st.s1 - st.s0 > 1 ? visible(st) : null;
+      if (!range) {
         if (!blank) { clear(); blank = true; }
         return;
       }
       clear();
       blank = false;
-      var k = G.dpr * st.z;
-      ctx.setTransform(k, 0, 0, k, G.dpr * (G.ax - st.camX * st.z), G.dpr * (G.ay - G.ay * st.z - G.top));
-      var sf = st.soft && st.soft.x1 + st.soft.f > lo && st.soft.x0 - st.soft.f < hi ? st.soft : null;
-      ctx.strokeStyle = gradient(lo, hi, st, sf, false);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      var coarse = 14 / st.z, fine = 3 / st.z;
-      var i, s, end;
-      for (i = 0; i < N; i++) {
-        s = strands[i];
-        end = Math.min(hi, st.head - s.e * st.stagger);
-        if (end - lo < 1) continue;
-        ctx.globalAlpha = s.a * st.alpha;
-        ctx.lineWidth = s.lw;
-        strand(s, lo, end, st, coarse, fine);
+      ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+      B = {}; keys = [];
+      for (var i = 0; i < N; i++) {
+        var sd = strands[i];
+        var end = Math.min(range[1], st.s1 - sd.e * st.stagger);
+        var start = Math.max(range[0], st.s0);
+        if (end - start > 0.5) walk(sd, i, start, end, st);
       }
-
-      // Behind the words the rope is out of focus: a few wide, faint strokes
-      if (sf) {
-        var a0 = Math.max(lo, sf.x0 - sf.f), a1 = Math.min(hi, sf.x1 + sf.f);
-        ctx.strokeStyle = gradient(a0, a1, st, sf, true);
-        for (var k = 0; k < SOFT.length; k++) {
-          for (i = k % 2; i < N; i += 2) {
-            s = strands[i];
-            end = Math.min(a1, st.head - s.e * st.stagger);
-            if (end - a0 < 1) continue;
-            ctx.globalAlpha = s.a * SOFT[k].a * st.alpha;
-            ctx.lineWidth = s.lw + SOFT[k].w;
-            strand(s, a0, end, st, coarse * 1.5, fine * 2);
-          }
-        }
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'round';
+      for (var j = 0; j < keys.length; j++) {
+        var b = B[keys[j]];
+        ctx.globalAlpha = b.a;
+        ctx.lineWidth = b.lw;
+        ctx.strokeStyle = COL[b.m];
+        ctx.stroke(b.p);
       }
       ctx.globalAlpha = 1;
     }
@@ -342,16 +482,17 @@
 
   /* ---------------------------------------------------------------------
      Chapter backgrounds — each one assembles from small square particles
-     that fly in from the top right and the bottom left as the rope passes.
-     Cells nearest the rope land first, so the words arrive on solid colour.
+     that fly in from the top right and the bottom left, and scatters back
+     the way it came at the end. Cells nearest the rope land first and
+     leave first. Drawn flat: the journey only shows once it faces you.
      --------------------------------------------------------------------- */
   function createCells(cv) {
     var ctx = cv.getContext('2d');
     var G = null;
     var list = [];
     var lastKey = '';
-    var FLY_A = [0.28, 0.5, 0.78, 1];      // opacity on the way in
-    var FLY_W = [0.5, 0.32, 0.16, 0.04];   // share of white on the way in
+    var FLY_A = [0.28, 0.5, 0.78, 1];      // opacity in flight
+    var FLY_W = [0.5, 0.32, 0.16, 0.04];   // share of white in flight
     var WHITE = [255, 255, 255];
 
     function configure(g) {
@@ -363,22 +504,24 @@
       lastKey = '';
       var rnd = seeded(7);
       G.full = g.J + g.Yk + g.L;
+      var top = -g.ph / 2;
       list = g.panels.map(function (p) {
         var cols = Math.max(6, Math.round(p.w / g.cs));
-        var rows = Math.max(6, Math.round(g.h / g.cs));
-        var cw = p.w / cols, ch = g.h / rows;
+        var rows = Math.max(6, Math.round(g.ph / g.cs));
+        var cw = p.w / cols, ch = g.ph / rows;
         var n = cols * rows;
         var D = new Float32Array(n), OX = new Float32Array(n), OY = new Float32Array(n), SW = new Float32Array(n);
         for (var r = 0; r < rows; r++) {
-          var cy = (r + 0.5) * ch;
-          var dy = Math.abs(cy - g.ay) / (g.h / 2);
+          var cy = top + (r + 0.5) * ch;
+          var dy = Math.abs(cy) / (g.ph / 2);
           for (var c = 0; c < cols; c++) {
             var i = r * cols + c;
             D[i] = rnd() * g.J + dy * g.Yk;
-            // Top half mostly from the top right, bottom half from the bottom left
-            var fromTop = (cy < g.ay) !== (rnd() < 0.16);
-            var r1 = (0.16 + rnd() * 0.5) * g.w;
-            var r2 = (0.2 + rnd() * 0.45) * g.h;
+            // Top half mostly from the top right, bottom half from the bottom
+            // left. Short flights, so the particles stay near the chapter.
+            var fromTop = (cy < 0) !== (rnd() < 0.12);
+            var r1 = (0.05 + rnd() * 0.22) * g.w;
+            var r2 = (0.08 + rnd() * 0.34) * g.h;
             OX[i] = fromTop ? r1 : -r1;
             OY[i] = fromTop ? -r2 : r2;
             SW[i] = (rnd() - 0.5) * 0.4;   // how far the path bows sideways
@@ -387,58 +530,64 @@
         return {
           x: p.x, w: p.w, cols: cols, rows: rows, cw: cw, ch: ch,
           D: D, OX: OX, OY: OY, SW: SW,
-          done: p.x + p.w + G.full,
           fill: css(p.tone),
           fly: FLY_W.map(function (m) { return css(mix(p.tone, WHITE, m)); })
         };
       });
     }
 
+    // st: k, ox, oy (screen = o + world * k), inAt(x), outAt(x), key, off
     function draw(st) {
       if (!G) return;
-      var key = st.camX.toFixed(2) + '|' + st.z.toFixed(4) + '|' + st.headU.toFixed(2) + '|' + st.alpha.toFixed(3);
-      if (key === lastKey) return;   // nothing has moved
-      lastKey = key;
+      if (st.key === lastKey) return;   // nothing has moved
+      lastKey = st.key;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
-      if (st.alpha < 0.003) return;
-      var k = G.dpr * st.z;
-      ctx.setTransform(k, 0, 0, k, G.dpr * (G.ax - st.camX * st.z), G.dpr * (G.ay - G.ay * st.z));
-      var lo = st.camX - G.ax / st.z, hi = st.camX + (G.w - G.ax) / st.z;
+      if (st.off) return;
+      var k = st.k, dpr = G.dpr;
+      ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * st.ox, dpr * st.oy);
+      var lo = -st.ox / k - 0.3 * G.w, hi = (G.w - st.ox) / k + 0.3 * G.w;
+      var full = G.full, L = G.L, top = -G.ph / 2, pad = 1 / k;
 
       for (var pi = 0; pi < list.length; pi++) {
         var P = list[pi];
-        if (st.headU <= P.x) break;   // later chapters haven't started
-        if (P.x + P.w < lo - G.w || P.x > hi + G.w) continue;
-        ctx.globalAlpha = st.alpha;
+        if (P.x + P.w < lo || P.x > hi) continue;
+        var xl = P.x + P.cw / 2, xr = P.x + P.w - P.cw / 2;
+        if (st.outAt(xr) >= full + L) continue;                       // all gone
+        ctx.globalAlpha = 1;
         ctx.fillStyle = P.fill;
-        if (st.headU >= P.done) { ctx.fillRect(P.x, 0, P.w + 1, G.h); continue; }
-
+        if (Math.min(st.inAt(xl), st.inAt(xr)) >= full && st.outAt(xl) <= 0) {
+          ctx.fillRect(P.x, top, P.w + pad, G.ph);                    // all in
+          continue;
+        }
         var solid = new Path2D();
         var fly = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
         for (var c = 0; c < P.cols; c++) {
-          var base = st.headU - (P.x + (c + 0.5) * P.cw);
-          if (base <= 0) break;
           var x0 = P.x + c * P.cw;
-          if (base >= G.full) { solid.rect(x0, 0, P.cw + 0.5, G.h); continue; }
+          if (x0 + P.cw < lo || x0 > hi) continue;
+          var xc = x0 + P.cw / 2;
+          var bi = st.inAt(xc), bo = st.outAt(xc);
+          if (bi <= 0 || bo >= full + L) continue;
+          if (bi >= full && bo <= 0) { solid.rect(x0, top, P.cw + pad, G.ph); continue; }
           for (var r = 0; r < P.rows; r++) {
             var i = r * P.cols + c;
-            var p = (base - P.D[i]) / G.L;
+            var d = P.D[i];
+            var p = Math.min((bi - d) / L, 1 - (bo - d) / L);
             if (p <= 0) continue;
-            var y0 = r * P.ch;
-            if (p >= 1) { solid.rect(x0, y0, P.cw + 0.5, P.ch + 0.5); continue; }
+            var y0 = top + r * P.ch;
+            if (p >= 1) { solid.rect(x0, y0, P.cw + pad, P.ch + pad); continue; }
             var inv = (1 - p) * (1 - p) * (1 - p);
             var e = 1 - inv;
             var sw = Math.sin(Math.PI * e) * P.SW[i];
             var size = P.cw * (0.16 + 0.84 * e * e);
-            var cx = x0 + P.cw / 2 + P.OX[i] * inv - P.OY[i] * sw;
+            var cx = xc + P.OX[i] * inv - P.OY[i] * sw;
             var cy = y0 + P.ch / 2 + P.OY[i] * inv + P.OX[i] * sw;
             fly[Math.min(3, (e * 4) | 0)].rect(cx - size / 2, cy - size / 2, size, size);
           }
         }
         ctx.fill(solid);
         for (var b = 0; b < 4; b++) {
-          ctx.globalAlpha = st.alpha * FLY_A[b];
+          ctx.globalAlpha = FLY_A[b];
           ctx.fillStyle = P.fly[b];
           ctx.fill(fly[b]);
         }
@@ -450,21 +599,26 @@
   }
 
   /* ---------------------------------------------------------------------
-     01–03 · Story
-     The name turns to the tagline. The rope comes in from the left behind
-     the words, and the words step back. The camera follows the rope,
-     zooming in as it reaches the journey and back out while the chapters
-     assemble. The rope frays in the black, then the stage fades away.
+     01–03 · Story — one camera, one shot
+     A. The name turns to the tagline on the invisible cuboid.
+     B. The rope comes in from the back left down the cuboid's hollow
+        middle, behind the words; the camera eases back a little.
+     C. The camera swings round to meet the rope head on; the words slide
+        off to the left and fade.
+     D. The rope turns right and the camera pulls back with it, square to
+        the journey, whose first screen assembles at once.
+     E. The camera follows the rope through the journey; each chapter
+        assembles at the right of the screen as the rope draws it in.
+     F. At the last chapter the rope turns up its edge and out of frame.
+     G. The rope's tail follows it out, and the chapters scatter.
      --------------------------------------------------------------------- */
   (function story() {
     var section = document.querySelector('[data-story]');
     if (!section || !motion) return;
 
     var stage = section.querySelector('[data-stage]');
-    var worlds = slice(section.querySelectorAll('[data-world]'));
-    var backWorld = section.querySelector('.story__world--back');
+    var view = section.querySelector('[data-view]');
     var hero = section.querySelector('[data-hero]');
-    var scene = section.querySelector('[data-scene]');
     var cuboid = section.querySelector('[data-cuboid]');
     var front = section.querySelector('[data-face="front"]');
     var bottom = section.querySelector('[data-face="bottom"]');
@@ -472,34 +626,40 @@
     var tagText = bottom.querySelector('[data-face-text]');
     var nameSpan = nameText.querySelector('[data-fit]');
     var tagLines = slice(tagText.querySelectorAll('[data-fit]'));
-    var journey = section.querySelector('[data-journey]');
+    var plane = section.querySelector('[data-plane]');
     var panels = slice(section.querySelectorAll('[data-panel]'));
+    var cam = createCamera();
+    var path = createPath();
     var rope = createRope(section.querySelector('[data-rope]'));
-    var cellsCanvas = section.querySelector('[data-cells]');
-    var cells = createCells(cellsCanvas);
+    var cells = createCells(section.querySelector('[data-cells]'));
     var LIGHT = [229, 230, 225];
     var INK = [12, 12, 12];
 
     var W = 0, H = 0;
     var M = {};
     var inView = true;
-    var angle = 0, angleT = 0;
-    var headU = null, headUT = 0;   // the rope's head, before it stops at the end
-    var prevHead = null, headVel = 0, spin = 0, roll = 0.3;
+    var ts = null, tsT = 0;          // scroll inside the section, eased
+    var headS = null;                // scroll -> how far along the route the head is
+    var prevHead = null, headVel = 0, spin = 0, roll = 0.4;
+    var breaks = [];
+    var HP = {}, Q = {};
+    var pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 1 };
 
-    // Fit both lines to the face, then make the cuboid as deep as it is tall
+    // Fit both lines to the face; the cuboid is as deep as a face is tall,
     // so the second face arrives at the size the first one left at.
     function fitHero() {
       var faceW = cuboid.offsetWidth;
       nameText.style.fontSize = '100px';
-      var nameSize = 100 * faceW * 0.9 / nameSpan.offsetWidth;
+      var nameSize = 100 * faceW * 0.92 / nameSpan.offsetWidth;
       nameText.style.fontSize = nameSize.toFixed(2) + 'px';
       tagText.style.fontSize = '100px';
       var widest = 0;
       tagLines.forEach(function (l) { widest = Math.max(widest, l.offsetWidth); });
-      var tagSize = 100 * faceW * 0.86 / widest;
+      var tagSize = 100 * faceW * 0.9 / widest;
       tagText.style.fontSize = tagSize.toFixed(2) + 'px';
-      scene.style.setProperty('--ch', Math.max(nameSize * 1.04, tagSize * 2.6).toFixed(2) + 'px');
+      var ch = Math.max(nameSize * 0.86, tagSize * 2.25);
+      hero.style.setProperty('--ch', ch.toFixed(2) + 'px');
+      return { cw: faceW, ch: ch };
     }
 
     function toneOf(el) {
@@ -507,118 +667,183 @@
       return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [160, 160, 160];
     }
 
-    // Scroll inside the section -> the head's world x, and back
-    function headAt(s) { return M.h0 + Math.max(0, s - M.e0) * M.v; }
-    function scrollAt(h) { return M.e0 + (h - M.h0) / M.v; }
-
-    // Close in on the rope as it reaches the journey, then pull back out
-    function zoomAt(h) {
-      if (h <= M.z0 || h >= M.z2) return 1;
-      if (h < M.z1) return 1 + (M.zMax - 1) * easeInOut((h - M.z0) / (M.z1 - M.z0));
-      return 1 + (M.zMax - 1) * (1 - easeInOut((h - M.z1) / (M.z2 - M.z1)));
+    function mkPose(x, y, z, yaw, pitch, d) { return { x: x, y: y, z: z, yaw: yaw, pitch: pitch, d: d }; }
+    function mixPose(a, b, e) {
+      pose.x = lerp(a.x, b.x, e); pose.y = lerp(a.y, b.y, e); pose.z = lerp(a.z, b.z, e);
+      pose.yaw = lerp(a.yaw, b.yaw, e); pose.pitch = lerp(a.pitch, b.pitch, e); pose.d = lerp(a.d, b.d, e);
+      return pose;
     }
 
-    function leadAt(h) {
-      var l = lerp(M.leadH, M.leadT, smoothstep(M.lt0, M.lt1, h));
-      return M.endX > M.le0 ? lerp(l, M.leadE, smoothstep(M.le0, M.endX, h)) : l;
+    // Aim the opening shot so the face you see sits in the middle
+    function centreHero(cw, ch, yaw, pitch, F) {
+      var ax = -ch / 2, ay = 0, az = 0;
+      for (var it = 0; it < 16; it++) {
+        cam.set(ax, ay, az, yaw, pitch, F);
+        var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (var c = 0; c < 4; c++) {
+          cam.project(-ch / 2, (c & 1 ? 1 : -1) * ch / 2, (c & 2 ? 1 : -1) * cw / 2, Q);
+          x0 = Math.min(x0, Q.x); x1 = Math.max(x1, Q.x);
+          y0 = Math.min(y0, Q.y); y1 = Math.max(y1, Q.y);
+        }
+        var dx = (x0 + x1) / 2 - W / 2, dy = (y0 + y1) / 2 - H / 2;
+        ax += dx * cam.rx + dy * cam.ux;
+        ay += dx * cam.ry + dy * cam.uy;
+        az += dx * cam.rz + dy * cam.uz;
+      }
+      return { x: ax, y: ay, z: az };
     }
 
-    function ropeCol(x) {
-      if (x < M.jx || x > M.x5) return LIGHT;
-      return mix(LIGHT, INK, clamp((headU - x - 0.3 * M.pw) / (0.35 * M.pw)));
+    // Where along the cuboid's axis the head is just off the left edge
+    function entryZ(P0, margin) {
+      var lo = path.g.Z0, hi = 0;
+      cam.set(P0.x, P0.y, P0.z, P0.yaw, P0.pitch, P0.d);
+      for (var it = 0; it < 40; it++) {
+        var mid = (lo + hi) / 2;
+        cam.project(0, 0, mid, Q);
+        if (Q.d > 1 && Q.x > -margin) hi = mid; else lo = mid;
+      }
+      return lo;
+    }
+
+    // Scroll at which the head reaches s
+    function scrollAtHead(s) {
+      var lo = M.k0, hi = M.k4 + 60 * H;
+      for (var it = 0; it < 50; it++) {
+        var mid = (lo + hi) / 2;
+        if (headS(mid) < s) lo = mid; else hi = mid;
+      }
+      return hi;
+    }
+
+    function breakAfter(s) {
+      for (var i = 0; i < breaks.length; i++) if (breaks[i] > s + 1e-6) return breaks[i];
+      return Infinity;
     }
 
     var sectionTop = function () { return section.getBoundingClientRect().top + window.scrollY; };
     anchors.top = function () { return 0; };
-    anchors.journey = function () { return sectionTop() + scrollAt(M.journeyAt); };
+    anchors.journey = function () { return sectionTop() + M.g1; };
 
     function measure() {
       W = stage.clientWidth;
       H = stage.clientHeight;
       var mobile = W <= 760;
+      var dims = fitHero();
+      var cw = dims.cw, ch = dims.ch;
+      var F = 1.25 * cw;               // the old cuboid's perspective
+      M.F = F;
+      cam.F = F; cam.W = W; cam.H = H;
+      view.style.perspective = F.toFixed(1) + 'px';
+      M.cw = cw; M.ch = ch;
 
-      fitHero();
-
-      // Resting pose: centre the face you see
-      worlds.forEach(function (w) { w.style.transform = 'none'; w._s_transform = 'none'; });
-      hero.style.transform = 'none'; hero._s_transform = 'none';
-      scene.style.transform = 'none';
-      cuboid.style.setProperty('--rx', '0deg');
-      var sr = stage.getBoundingClientRect();
-      var f = front.getBoundingClientRect();
-      scene.style.transform = 'translateX(' + ((sr.left + W / 2) - (f.left + f.width / 2)).toFixed(1) + 'px)';
-      cuboid.style.setProperty('--rx', angle.toFixed(3) + 'deg');
-
-      M.ax = W / 2;                    // the camera zooms about the middle of the screen,
-      M.ay = H / 2;                    // which is where the rope runs
-      M.jx = journey.offsetLeft;
+      /* The world: the cuboid's centre is the origin and its long axis runs
+         along z. The rope comes down that axis from far behind, meets the
+         camera head on at Zh, then turns right into the journey's plane. */
+      M.Zh = 0.85 * cw;
+      M.R1 = clamp(0.2 * W, 120, 320);
+      M.Zp = M.Zh + M.R1;
+      M.xJ = M.R1;                     // the first chapter starts where the rope runs straight
       M.pw = panels[0].offsetWidth;
-      M.panelX = panels.map(function (p) { return M.jx + p.offsetLeft; });
+      M.panelX = panels.map(function (p) { return M.xJ + p.offsetLeft; });
       M.x5 = M.panelX[panels.length - 1] + M.pw;
-      // Particle flight, scatter, and lag away from the rope. On phones a
-      // chapter is nearly the screen's width, so it forms over less distance.
+      M.rHero = clamp(0.0105 * H, 6, 11);              // bundle radius through the cuboid
+      M.rLine = mobile ? 1.2 : clamp(0.0016 * H, 1.2, 1.8);  // ...and along the journey
+      M.R2 = clamp(0.05 * H, 28, 52);
+      var xRise = M.x5 + M.rLine + 4;                  // runs up just outside the last chapter
+      path.build({ Z0: -6.5 * cw, Zt0: M.Zh, R1: M.R1, Zp: M.Zp, R2: M.R2, xE2: xRise - M.R2 });
+      breaks = [path.sA1, path.sS2, path.sAtX(M.x5), path.sA2, path.sS3].sort(function (a, b) { return a - b; });
+
+      // Particles: flight, scatter, and lag away from the rope
       var a = mobile ? 0.4 : 1;
-      var L = 0.42 * a * M.pw, J = 0.3 * a * M.pw, Yk = 0.22 * a * M.pw;
-      var full = L + J + Yk;           // a column is solid this far behind the head
-      // The words start once most of the colour under them is in
-      M.q0 = mobile ? 0.45 * M.pw + 0.6 * full : 0.95 * full;
-      M.q1 = (mobile ? 0.85 : 0.7) * full;
-      M.back = mobile ? 0.2 : 0.36;    // how far the words step back for the rope
+      M.L = 0.42 * a * M.pw; M.J = 0.3 * a * M.pw; M.Yk = 0.22 * a * M.pw;
+      M.full = M.L + M.J + M.Yk;
+      M.groupEnd = M.xJ + W;           // everything on the journey's first screen forms together
 
-      // How far right of the middle the head sits. On phones it runs off
-      // screen through the journey, so each chapter has formed by the time
-      // it's centred, then comes back into view to fray in the black.
-      M.leadH = (mobile ? 0.34 : 0.28) * W;
-      M.leadT = mobile ? 0.7 * W : M.leadH;
-      M.leadE = mobile ? 0.38 * W : M.leadH;
-      M.endX = mobile ? M.x5 + full + 0.6 * W : M.x5 + 0.33 * W;
-      M.lt0 = M.jx - 0.5 * W;
-      M.lt1 = M.jx + 0.5 * M.pw;
-      M.le0 = mobile ? M.x5 + full + 0.1 * W : M.endX;
-      M.camEnd = M.endX - M.leadE;
-      M.journeyAt = M.jx + (mobile ? 0.5 * M.pw + M.leadT : 1.6 * M.pw);   // the first chapter, formed
-
-      M.zMax = mobile ? 1.35 : 1.55;
-      M.z0 = Math.max(M.ax + M.leadH + 0.04 * W, M.jx - 0.6 * W);
-      M.z1 = M.jx + 0.08 * M.pw;
-      M.z2 = M.jx + 1.15 * M.pw;
+      // Camera poses
+      var yaw0 = 56 * RAD, pitch0 = (mobile ? 3 : 4) * RAD;
+      var aim = centreHero(cw, ch, yaw0, pitch0, F);
+      M.P0 = mkPose(aim.x, aim.y, aim.z, yaw0, pitch0, F);
+      M.P1 = mkPose(aim.x, aim.y, aim.z, yaw0, pitch0, F * (mobile ? 1.12 : 1.2));
+      M.P2 = mkPose(0, 0, M.Zh, 12 * RAD, 10 * RAD, 0.22 * F);
+      M.P2b = mkPose(0, 0, M.Zh, 12 * RAD, 10 * RAD, 0.2 * F);
+      M.cam0 = M.xJ + W / 2;           // journey: the first chapter's edge on the screen's edge
+      M.lead = (mobile ? 0.62 : 0.38) * W;   // the head, right of the middle
+      M.camEnd = M.x5 + W / 2 - W * (mobile ? 0.93 : 0.62);   // the last chapter's edge stops here
+      M.v = 1.1;                       // world px per px of scroll along the journey
 
       // Scroll map, in px of scroll inside the section
-      M.rot0 = 0.06 * H;
-      M.rot1 = 0.9 * H;
-      M.e0 = 0.84 * H;                 // the rope starts coming in
-      M.h0 = -(0.05 * W + 70);         // ...from just off the left edge
-      M.v = 1.1;                       // world px the head moves per px of scroll
-      M.f0 = Math.max(M.x5 + full, M.endX) + 0.22 * H;   // everything has formed; hold, then fade
-      M.f1 = M.f0 + 0.8 * H;
-      section.style.height = Math.round(scrollAt(M.f1) + H) + 'px';
+      M.rot0 = 0.06 * H; M.rot1 = 0.9 * H;       // A
+      M.k0 = 0.84 * H;                           // B: the rope starts in
+      M.k1 = M.k0 + 1.1 * H;                     // C: the camera starts round
+      M.k2 = M.k1 + 0.95 * H;                    // head on
+      M.k3 = M.k2 + 0.3 * H;                     // D: the turn
+      M.k4 = M.k3 + 1.3 * H;                     // E: the journey
+      M.g0 = M.k3 + 0.7 * (M.k4 - M.k3);         // the first screen of chapters forms
+      M.g1 = M.k4 + 0.15 * H;
 
-      M.faceW = f.width;               // the rope goes out of focus behind this much of the words
+      // The head is still short of its place when the journey starts, so the
+      // camera holds still until the first screen has formed
+      M.hold = (M.g1 - M.k4 + 0.2 * H) * M.v;
+      var z0 = path.g.Z0;
+      var hs4 = path.sAtX(M.cam0 + M.lead - M.hold);
+      headS = monotone(
+        [M.k0, M.k1, M.k2, M.k3, M.k4, M.k4 + H],
+        [entryZ(M.P0, 0.04 * W + 30) - z0, cw / 2 - z0, M.Zh - 0.05 * cw - z0, path.sA1, hs4, hs4 + M.v * H]
+      );
+
+      // F, G: out the top, then the tail follows
+      M.r0 = Math.max(
+        scrollAtHead(path.sS3 + 0.7 * H),                          // the head is well out of frame
+        scrollAtHead(path.sAtX(M.camEnd + M.lead + 0.12 * W))      // and the camera has stopped
+      );
+      M.r1 = M.r0 + 1.0 * H;
+      M.tail0 = path.sAtX(M.camEnd - W / 2 - 80);
+      M.tail1 = Math.max(path.sS3 + 0.62 * H, path.sAtX(M.x5) + M.full + M.L + 20);   // gone, and the chapters with it
+      // The section lets go while the last particles leave, so the case
+      // studies arrive under them instead of after a blank screen
+      M.end = M.r0 + 0.8 * (M.r1 - M.r0);
+      section.style.height = Math.round(M.end + H) + 'px';
 
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      var zones = [{ c: M.jx - 0.1 * M.pw, w: Math.max(0.55 * M.pw, 180), a: 0.07 * H, l: 40 }];
-      for (var k = 1; k < panels.length; k++) {
-        zones.push({ c: M.jx + k * M.pw, w: 0.24 * M.pw, a: 0.04 * H, l: 24 });
-      }
-      var headL = clamp(0.12 * W, 110, 220);
-      var band = Math.round(0.7 * H);
+      M.headL = clamp(0.1 * W, 90, 170);
       rope.configure({
-        w: W, h: band, top: M.ay - band / 2, ax: M.ax, ay: M.ay, dpr: dpr,
-        t0: mobile ? clamp(0.02 * H, 12, 18) : clamp(0.024 * H, 14, 24),
-        zones: zones,
-        headL: headL,
-        kh: TAU / (headL * 0.9),
-        endX: M.endX,
-        frayL: (mobile ? 0.2 : 0.12) * W,
-        edges: [M.jx, M.x5]
-      });
+        w: W, h: H, dpr: dpr, F: F,
+        fog0: 2.4 * F, fog1: 5.2 * F,
+        light: LIGHT, ink: INK
+      }, cam, path);
       cells.configure({
-        w: W, h: H, ax: M.ax, ay: M.ay, dpr: dpr,
-        cs: mobile ? 10 : clamp(M.pw / 42, 9, 14),
-        L: L, J: J, Yk: Yk,
+        w: W, h: H, ph: H, dpr: dpr,
+        cs: mobile ? 10 : clamp(M.pw / 38, 10, 15),
+        L: M.L, J: M.J, Yk: M.Yk,
         panels: panels.map(function (p, i) { return { x: M.panelX[i], w: M.pw, tone: toneOf(p) }; })
       });
       prevHead = null;
+    }
+
+    // The camera at scroll t, with the head at hp
+    function poseAt(t, hs, hp) {
+      if (t <= M.k0) return mixPose(M.P0, M.P0, 0);
+      if (t <= M.k1) return mixPose(M.P0, M.P1, easeInOut((t - M.k0) / (M.k1 - M.k0)));
+      if (t <= M.k2) return mixPose(M.P1, M.P2, easeInOut((t - M.k1) / (M.k2 - M.k1)));
+      if (t <= M.k3) return mixPose(M.P2, M.P2b, smoothstep(M.k2, M.k3, t));
+      if (t <= M.k4) {
+        // Pull back from the head and square up to the journey. Halfway,
+        // the aim hands over to a spot that keeps the first chapter's edge
+        // on the screen's left edge, so you never see it inside the frame.
+        var u = (t - M.k3) / (M.k4 - M.k3);
+        var e = easeInOut(u), ea = smoothstep(0, 0.55, u), w = smoothstep(0.15, 0.7, u);
+        pose.d = lerp(M.P2b.d, M.F, e);
+        pose.yaw = lerp(M.P2b.yaw, 0, ea);
+        pose.pitch = lerp(M.P2b.pitch, 0, ea);
+        pose.x = lerp(hp.x, M.xJ + (W / 2) * pose.d / M.F, w);
+        pose.y = lerp(hp.y, 0, w);
+        pose.z = lerp(hp.z, M.Zp, w);
+        return pose;
+      }
+      pose.yaw = 0; pose.pitch = 0; pose.d = M.F; pose.y = 0; pose.z = M.Zp;
+      var x = M.cam0 + ramp(path.xAt(hs) - M.lead - M.cam0, 0.15 * W);
+      pose.x = smin(x, M.camEnd, 0.25 * W);
+      return pose;
     }
 
     modules.push({
@@ -626,63 +851,101 @@
       read: function () {
         var r = section.getBoundingClientRect();
         inView = r.bottom > 0 && r.top < vh;
-        var s = -r.top;
-        angleT = 90 * easeInOut(clamp((s - M.rot0) / (M.rot1 - M.rot0)));
-        headUT = headAt(s);
+        tsT = clamp(-r.top, 0, M.r1);
       },
-      write: function (now, dt) {
+      write: function (now) {
         if (!inView) return;
-        if (headU === null) headU = headUT;
-        angle = approach(angle, angleT, 0.14);
-        headU = approach(headU, headUT, 0.16, 0.05);
+        if (ts === null) ts = tsT;
+        ts = approach(ts, tsT, 0.14, 0.05);
+        var t = ts;
 
-        var head = Math.min(headU, M.endX);
-        var fade = easeInOut(clamp((headU - M.f0) / (M.f1 - M.f0)));
-        var z = zoomAt(head);
-        var camX = clamp(head - leadAt(head) / z, M.ax, M.camEnd);
-
-        /* The words: the name tips away, the tagline rolls up, and once
-           the rope is in they step back */
-        setVar(cuboid, '--rx', angle.toFixed(3) + 'deg');
-        var co = Math.cos(angle * RAD);
-        var si = Math.sin(angle * RAD);
-        setStyle(nameText, 'opacity', smoothstep(0.12, 0.72, co).toFixed(3));
-        setStyle(tagText, 'opacity', smoothstep(0.12, 0.72, si).toFixed(3));
-        setStyle(nameText, 'filter', blurValue((1 - co) * 7));
-        setStyle(tagText, 'filter', blurValue((1 - si) * 7));
-        var back = easeInOut(clamp((head - M.h0 - 0.04 * W) / (0.6 * W)));
-        var hs = 1 - M.back * back;
-        setStyle(hero, 'transform', back > 0 ? 'scale(' + hs.toFixed(4) + ')' : 'none');
+        /* Rope head and tail */
+        var hs = headS(t);
+        path.at(hs, HP);
+        var ru = clamp((t - M.r0) / (M.r1 - M.r0));
+        var tail = t <= M.r0 ? -1e9 : lerp(M.tail0, M.tail1, ru * ru * (2 - ru));   // eases in, leaves at speed
+        if (prevHead === null) prevHead = hs;
+        headVel = lerp(headVel, (hs - prevHead) / dtScale, 0.2);
+        prevHead = hs;
+        roll = approach(roll, 0.3 + Math.min(Math.abs(headVel) * 0.06, 0.7), 0.08);
+        spin = (spin + 0.004 * dtScale + headVel * 0.0012 * dtScale) % TAU;
 
         /* Camera */
-        var tf = 'translate3d(' + (M.ax - camX * z).toFixed(2) + 'px,' + (M.ay - M.ay * z).toFixed(2) + 'px,0) scale(' + z.toFixed(5) + ')';
-        worlds.forEach(function (w) { setStyle(w, 'transform', tf); });
-        // Fade whole layers, so overlapping edges never show through
-        setStyle(backWorld, 'opacity', (1 - fade).toFixed(3));
-        setStyle(cellsCanvas, 'opacity', (1 - fade).toFixed(3));
+        var p = poseAt(t, hs, HP);
+        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d);
+        var square = Math.abs(p.yaw) < 1e-4 && Math.abs(p.pitch) < 1e-4;
 
-        /* Rope head */
-        if (prevHead === null) prevHead = head;
-        headVel = lerp(headVel, (head - prevHead) / dtScale, 0.2);
-        prevHead = head;
-        var settle = smoothstep(M.endX - 90, M.endX, head);
-        roll = approach(roll, (0.3 + Math.min(Math.abs(headVel) * 0.08, 0.7)) * (1 - settle), 0.08);
-        spin += 0.0012 * dt + headVel * 0.03 * dtScale;
+        /* The words: the name tips away and the tagline rolls up; then
+           they slide off to the left as the camera swings round */
+        var angle = 90 * easeInOut(clamp((t - M.rot0) / (M.rot1 - M.rot0)));
+        var co = Math.cos(angle * RAD), si = Math.sin(angle * RAD);
+        var away = smoothstep(M.k1 + 0.05 * H, M.k1 + 0.55 * H, t);
+        var nameO = smoothstep(0.12, 0.72, co);
+        var tagO = smoothstep(0.12, 0.72, si) * (1 - away);
+        var heroOn = nameO > 0.002 || tagO > 0.002;
+        setStyle(hero, 'visibility', heroOn ? 'visible' : 'hidden');
+        if (heroOn) {
+          setStyle(hero, 'transform', cam.css());
+          setVar(cuboid, '--rx', angle.toFixed(3) + 'deg');
+          setStyle(nameText, 'opacity', nameO.toFixed(3));
+          setStyle(tagText, 'opacity', tagO.toFixed(3));
+          setStyle(nameText, 'filter', blurValue((1 - co) * 7));
+          setStyle(tagText, 'filter', blurValue((1 - si) * 7 + away * 8));
+        }
 
-        /* Chapters: the words follow their background in */
-        panels.forEach(function (p, i) {
-          setVar(p, '--q', clamp((headU - M.panelX[i] - M.q0) / M.q1).toFixed(3));
+        /* Behind the words the rope goes out of focus */
+        var soft = null;
+        if (tagO > 0.01) {
+          cam.project(-M.ch / 2, 0, -M.cw / 2, Q); var xa = Q.x;
+          cam.project(-M.ch / 2, 0, M.cw / 2, Q); var xb = Q.x;
+          var x0 = Math.min(xa, xb), x1 = Math.max(xa, xb);
+          soft = { x0: x0 + 0.03 * (x1 - x0), x1: x1 - 0.03 * (x1 - x0), f: 0.1 * (x1 - x0), k: tagO };
+        }
+
+        /* Chapters: the first screen forms at once, the rest as the rope
+           draws them in at the right; all scatter after the rope's tail */
+        var gp = easeInOut(clamp((t - M.g0) / (M.g1 - M.g0)));
+        var headX = path.xAt(hs);
+        var inAt = function (x) { return x < M.groupEnd ? gp * (1.25 * M.full + 2) : headX - x; };   // overshoots, so the words land too
+        var outAt = function (x) { return tail - path.sAtX(x); };
+        var formed = square && (gp > 0 || t > M.k4);
+        var k = square ? M.F / (cam.cz - M.Zp) : 1;
+        var ox = W / 2 - cam.cx * k, oy = H / 2 - cam.cy * k;
+
+        setStyle(plane, 'visibility', formed ? 'visible' : 'hidden');
+        if (formed) {
+          setStyle(plane, 'transform', 'translate3d(' + (ox + M.xJ * k).toFixed(2) + 'px,' + (oy - (H / 2) * k).toFixed(2) + 'px,0) scale(' + k.toFixed(5) + ')');
+          panels.forEach(function (el, i) {
+            var qi = clamp((inAt(M.panelX[i] + 0.35 * M.pw) - 0.85 * M.full) / (0.3 * M.full));
+            var qo = 1 - clamp(outAt(M.panelX[i] + 0.3 * M.pw) / (0.35 * M.full));
+            setVar(el, '--q', Math.min(qi, qo).toFixed(3));
+          });
+        }
+        cells.draw({
+          off: !formed,
+          k: k, ox: ox, oy: oy, inAt: inAt, outAt: outAt,
+          key: formed ? [k.toFixed(4), ox.toFixed(1), oy.toFixed(1), gp.toFixed(4), hs.toFixed(1), tail.toFixed(1)].join('|') : 'off'
         });
 
-        cells.draw({ camX: camX, z: z, headU: headU, alpha: fade < 1 ? 1 : 0 });
+        /* The rope */
+        var fu = smoothstep(M.k3 + 0.05 * (M.k4 - M.k3), M.k3 + 0.65 * (M.k4 - M.k3), t);   // its way in fades once it has turned
+        var sFade = fu > 0 ? lerp(path.sA1 - 1.5 * M.cw, path.sS2 - 0.35 * W, fu) : -1e9;
+        var fadeLen = 0.3 * W;
+        var taper0 = path.sA1 - 0.2 * W, taper1 = path.sS2;
         rope.draw({
-          camX: camX, z: z, head: head,
-          spin: spin, roll: roll, settle: settle,
-          stagger: 24 + 80 * settle,
-          alpha: 1 - fade,
-          col: ropeCol,
-          soft: { x0: W / 2 - 0.47 * M.faceW * hs, x1: W / 2 + 0.47 * M.faceW * hs, f: 0.12 * M.faceW * hs },
-          t: now
+          s0: Math.max(0, tail, sFade), s1: hs,
+          t: now, alpha: 1,
+          radius: function (s) { return lerp(M.rHero, M.rLine, smoothstep(taper0, taper1, s)); },
+          loose: function (s) { return 1 - smoothstep(taper0, taper1, s); },
+          alphaAt: function (s) { return clamp((s - sFade) / fadeLen); },
+          mixAt: function (x, y) {
+            if (!formed || x < M.xJ || x > M.x5 || y < -H / 2 || y > H / 2) return 0;
+            return clamp((inAt(x) - 0.6 * M.full) / (0.4 * M.full)) * (1 - clamp(outAt(x) / (0.5 * M.full)));
+          },
+          soft: soft,
+          roll: roll, spin: spin, headL: M.headL, kh: TAU / (M.headL * 2.6),
+          stagger: clamp(0.02 * W, 14, 30),
+          breakAfter: breakAfter
         });
       }
     });
@@ -852,8 +1115,8 @@
         setStyle(track, 'transform', 'translate3d(' + (-pos * stepW).toFixed(1) + 'px,0,0)');
         cards.forEach(function (card, i) {
           var d = Math.min(Math.abs(i - pos), 1);
-          setStyle(card, 'opacity', (1 - 0.65 * d).toFixed(3));
-          setStyle(card, 'transform', 'scale(' + (1 - 0.06 * d).toFixed(4) + ')');
+          setStyle(card, 'opacity', (1 - 0.7 * d).toFixed(3));
+          setStyle(card, 'transform', 'scale(' + (1 - 0.05 * d).toFixed(4) + ')');
         });
         setStyle(bar, 'transform', 'scaleX(' + ((pos + 1) / n).toFixed(4) + ')');
       }

@@ -22,17 +22,19 @@ The type, spacing and scroll feel follow liminalrecruitment.com. Colours and the
 
 ## The flow
 
-1. **Hero.** Only the words are shown, written on the faces of an invisible cuboid. MAYANK sits on the front face. On scroll the cuboid turns, MAYANK tips up and away, and the tagline comes up from below. The cuboid itself stays in place.
-2. **The rope comes in.** A rope of many thin strings enters from the left edge and passes behind the tagline. Where it passes behind the words it goes soft and out of focus. Once the rope is in, the words step back and get smaller.
-3. **Journey.** The camera follows the rope to the right. It zooms in as the rope reaches the timeline, where the strings tangle, then zooms back out while the chapters form. Each chapter (mint, sand, teal, blue, lavender) assembles from small square particles that fly in from the top right and the bottom left as the rope passes. The words land once their colour is in. The rope's head rolls as it moves forward.
-4. **The end of the rope.** The rope frays out in black space, then the chapters and the rope fade into the black together.
-5. **Case studies.** Big cards, one after another, each rising into place as it scrolls in.
-6. **Film reel.** The background fades to mint. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it.
-7. **Statement.** "My mind never switches off…" blurs in one word at a time.
-8. **Concepts.** On black, three interaction-concept cards slide in one at a time as you scroll.
-9. **Contact,** then a footer with MAYANK, which rotates into place the same way as the hero.
+The first three folds are one continuous camera shot. A single 3D camera in `main.js` films the words (as CSS 3D) and the rope (on a canvas), so both share the same perspective.
 
-On phones the rope's head runs just off screen through the journey, so each chapter has formed by the time it is centred. It comes back into view at the end to fray in the black.
+1. **Hero.** Only the words are shown, written on the faces of an invisible cuboid that is seen at an angle. MAYANK sits on the front face. On scroll the cuboid turns, MAYANK tips up and away, and the tagline comes up from below.
+2. **The rope comes in.** A rope of many thin strings comes from the back left, along the cuboid's long axis and in the same perspective as the words. It passes behind the tagline, going soft and out of focus there, and the camera eases back a little.
+3. **Head on.** The camera swings round to face the rope's end, and the words slide away to the left and fade.
+4. **The turn.** The rope turns to the right and the camera pulls back with it until it faces the journey square on. The part of the rope that came in fades into the distance.
+5. **Journey.** The first three chapters (mint, sand, teal) assemble from small square particles together, and the first chapter's left edge stays on the screen's left edge. After that the camera follows the rope, and each later chapter (blue, lavender) assembles at the right of the screen as the rope reaches it. Along the journey the rope is one fine, straight line.
+6. **The end of the rope.** The rope turns up the right edge of the lavender chapter and leaves through the top of the screen. Its tail follows, and the chapters break back up into particles behind it as the case studies arrive.
+7. **Case studies.** Big cards, one after another, each rising into place as it scrolls in.
+8. **Film reel.** The background fades to mint. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it.
+9. **Statement.** "My mind never switches off…" blurs in one word at a time.
+10. **Concepts.** On black, three tall interaction-concept cards slide in one at a time as you scroll. The next card waits at the right edge, dimmed.
+11. **Contact** fills one screen: a short line, "Let’s talk." and three buttons. Then a footer with MAYANK, which rotates into place the same way as the hero.
 
 ## Things to replace
 
@@ -40,42 +42,56 @@ On phones the rope's head runs just off screen through the journey, so each chap
 - **Film reel captions:** the five `.reel__cap` blocks in `index.html` ("Add a line about Photo one…").
 - **Case studies:** the three `.case` cards. Each has a coloured cover (swap in an image), a title, a short line, and a `href="#"` link to point at your case study.
 - **Concept cards 2 and 3:** placeholders. Card 1 uses the Spotify floating-disc copy from the Figma.
-- **Contact:** `your@email.com`, plus the LinkedIn, Dribbble, Behance and Résumé links (all `#` for now).
+- **Contact:** `your@email.com` on the Email me button, plus the LinkedIn and Résumé links (both `#` for now).
 
 ## Tuning
 
+Most of the story's numbers live in `measure()` inside `story()` in `main.js`. Distances are in CSS px, and scroll stages are in screen heights (`H`).
+
 | What | Where |
 | --- | --- |
-| Size of the hero words | `--cw` on `.cuboid-scene` in `style.css` |
-| How far the words step back for the rope | `M.back` in `story.measure` in `main.js` |
-| Panel width | `--pw` in the tokens at the top of `style.css` |
-| Space kept clear around the rope | `--rope-gap` in the tokens |
-| The black stretch before the first chapter | `left` on `html.motion .journey` (`130%`, or `150%` on phones) |
-| When the cuboid turns and when the rope comes in | `M.rot0`, `M.rot1`, `M.e0` in `story.measure` |
-| How fast the rope travels per scroll | `M.v` in `story.measure` |
-| How close the camera zooms, and where | `M.zMax`, `M.z0`, `M.z1`, `M.z2` in `story.measure` |
-| How the chapters assemble | `L` (flight), `J` (scatter) and `Yk` (lag away from the rope) in `story.measure`; particle size `cs` in the `cells.configure` call |
-| Rope thickness | `t0` in the `rope.configure` call; number of strings is `N` in `createRope` |
-| How loopy the tangles are | `zones` in `story.measure` (`a` is the loop size, `l` the length) |
+| Size of the hero words | `--cw` on `.hero` in `style.css` |
+| The opening camera angle | `yaw0` and `pitch0` in `story.measure` |
+| The head-on shot | `M.P2` and `M.P2b` (aim, yaw, pitch, distance) |
+| Scroll stages | `M.rot0`/`M.rot1` (the turn of the words), `M.k0` (rope in), `M.k1`/`M.k2` (camera swings to head on), `M.k3`/`M.k4` (the rope turns into the journey), `M.r0`/`M.r1` (the tail leaves and the chapters scatter) |
+| When the first three chapters form | `M.g0`, `M.g1` |
+| How fast the rope travels along the journey | `M.v` (world px per px of scroll) |
+| Where the rope's head sits on screen | `M.lead` (0.38 of the width right of centre; 0.62 on phones) |
+| Where the camera stops at the end | `M.camEnd` (the lavender chapter's edge at 62% of the width) |
+| How the chapters assemble | `M.L` (flight), `M.J` (scatter) and `M.Yk` (lag away from the rope); particle size `cs` in the `cells.configure` call |
+| Rope thickness | `M.rHero` (through the words) and `M.rLine` (along the journey); number of strings is `N` in `createRope` |
+| The turn radii | `M.R1` (into the journey) and `M.R2` (up the last chapter) |
 | The out-of-focus glow behind the words | `SOFT` in `createRope` |
+| Panel width | `--pw` in the tokens at the top of `style.css` |
+| Concept card size | `--card-w`, `--card-h` on `.concepts` |
 | Scroll length of the reel and concepts | `height` on `html.motion .reel` and `html.motion .concepts` |
 | Smooth-scroll weight | `approach(current, target, 0.1, …)` in the `smooth` module (smaller is floatier) |
 
 Smooth wheel scrolling is turned off on touch devices, which keep their own native scrolling.
 
-## Fonts
+## Type
 
-| Role | Font | Why |
+The type follows liminalrecruitment.com: a light serif for headlines and copy, and Libre Franklin (the sans liminal itself uses) for the wordmarks and labels. There are two families and one scale, set as tokens at the top of `style.css`. The wordmarks (MAYANK and the M) are sized to fit instead, and phones step a few sizes down.
+
+| Token | Size (desktop) | Used for |
 | --- | --- | --- |
-| MAYANK | Anton | Closest free match to the condensed lettering in the Figma |
-| Tagline | Instrument Serif | Matches the tagline serif in the Figma |
-| Headlines and copy | Newsreader, and Newsreader Italic for emphasis | Free stand-in for liminal's Denton |
-| Labels, chapter titles and small text | Libre Franklin (weights 100–900) | The sans that liminal itself uses |
+| `--fs-hero` | up to 200px | “Let’s talk.” |
+| `--fs-1` | 64px | Statements: “Some of my recent work”, “My mind never switches off…” |
+| `--fs-2` | 40px | Chapter and case-study titles |
+| `--fs-3` | 28px | Concept titles, contact buttons |
+| `--fs-4` | 20px | Body copy |
+| `--fs-5` | 15px | Notes and captions |
+| `--fs-label` | 12px | Navigation (Libre Franklin, uppercase) |
 
-If you hold a Denton licence, add its `@font-face` and put `"Denton"` first in `--font-serif`.
+| Role | Font |
+| --- | --- |
+| MAYANK (hero and footer), the M mark, navigation | Libre Franklin |
+| Headlines (light, 300), copy (400), emphasis (italic) | Newsreader, a free stand-in for liminal's Denton |
+
+MAYANK on the hero is fitted to the face of the cuboid, so it has no fixed size. If you hold a Denton licence, add its `@font-face` and put `"Denton"` first in `--font-serif`.
 
 ## Accessibility
 
-- With *reduce motion* turned on, nothing moves with scroll. The hero words stack flat, the journey becomes a grid of cards, the reel becomes a plain list, and the concept cards stack.
+- With *reduce motion* turned on, nothing moves with scroll. The hero words stack flat above the journey, the journey becomes a row of cards, the reel becomes a plain list, and the concept cards stack.
 - The header uses a difference blend, so it stays readable over black, pastel and mint sections.
 - The rope and the particle canvas are decorative and hidden from screen readers. The cloned reel rows are hidden from screen readers too.
