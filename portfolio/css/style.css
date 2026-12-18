@@ -69,10 +69,11 @@
   /* liminal's scale at 1440 wide: 112 / 64 / 40 / 28 / 20 / 16 / 12 */
   --fs-hero: clamp(64px, 11vw, 200px);     /* the one line on the contact screen */
   --fs-1: clamp(38px, 4.45vw, 64px);       /* section statements */
-  --fs-chapter: clamp(30px, 3.6vw, 52px);  /* journey chapter titles */
+  --fs-chapter: clamp(38px, 4.5vw, 72px);  /* journey chapter titles: the key words */
+  --fs-chapter-in: clamp(20px, 2.1vw, 32px);  /* ...and the words that lead in to them */
   --fs-2: clamp(28px, 2.78vw, 40px);       /* card titles */
   --fs-3: clamp(21px, 1.95vw, 28px);       /* buttons, lead lines */
-  --fs-lead: clamp(18px, 1.67vw, 24px);    /* journey chapter copy */
+  --fs-lead: clamp(18px, 1.75vw, 27px);    /* journey chapter copy */
   --fs-4: clamp(17px, 1.39vw, 20px);       /* copy */
   --fs-5: 15px;                             /* notes */
   --fs-label: 12px;                         /* navigation */
@@ -81,7 +82,7 @@
   --serif-book: 400;
 
   --gutter: clamp(20px, 2.3vw, 34px);
-  --pw: clamp(340px, 34.4vw, 560px);          /* journey chapter width */
+  --pw: clamp(380px, 46vw, 780px);            /* journey chapter width */
   --rope-gap: clamp(34px, 6vh, 64px);          /* space kept clear above and below the rope */
   --ease-out: cubic-bezier(.2, .7, .1, 1);
 }
@@ -388,19 +389,33 @@ html.motion .panel {
 .panel__half {
   display: flex;
   flex-direction: column;
-  padding: 0 10%;
+  padding: 0 11%;
 }
 .panel__half--top    { justify-content: flex-end;   padding-bottom: var(--rope-gap); }
 .panel__half--bottom { justify-content: flex-start; padding-top: var(--rope-gap); }
 
+/* Three steps: a quiet line that leads in, the key words big and in
+   italic, then the copy, a little softer */
 .panel .step-title {
+  font-size: var(--fs-chapter-in);
+  font-weight: var(--serif-light);
+  line-height: 1.2;
+  letter-spacing: -.01em;
+}
+.panel .step-title em {
+  margin-top: .12em;
   font-size: var(--fs-chapter);
+  line-height: 1.04;
+  letter-spacing: -.022em;
   text-wrap: balance;
 }
 .panel .step-copy {
+  margin-top: 1.05em;
   font-size: var(--fs-lead);
   line-height: 1.45;
-  max-width: 17em;
+  max-width: 19em;
+  opacity: .8;
+  text-wrap: balance;
 }
 
 .panel__photo {
@@ -419,18 +434,18 @@ html.motion .panel {
 
 .step-logo {
   display: block;
-  width: clamp(200px, 22vw, 330px);
+  width: clamp(210px, 24vw, 380px);
   height: auto;
-  margin-top: .3em;
+  margin-top: .45em;
 }
 
 .drawing {
-  width: clamp(200px, 24vw, 350px);
+  width: clamp(210px, 27vw, 410px);
   color: var(--on-pastel);
 }
 .drawing svg { display: block; width: 100%; height: auto; overflow: visible; }
-.drawing--toggle { width: clamp(150px, 17.5vw, 252px); }
-.drawing--window { width: clamp(160px, 17.5vw, 252px); }
+.drawing--toggle { width: clamp(160px, 19.5vw, 300px); }
+.drawing--window { width: clamp(170px, 20vw, 310px); }
 
 /* Micro-interaction loop: the knob flips, the cursor clicks, the burst pops */
 .toggle__knob { animation: knob 3.6s var(--ease-out) infinite; }
@@ -454,6 +469,34 @@ html.motion .panel {
   transform-box: fill-box;
   transform-origin: left center;
   transform: scaleX(var(--r, 1));
+}
+
+/* Quiet loops on the drawings (never the photos): dashed outlines creep
+   along, the window floats off its shadow, its lines of text ease in and
+   out like copy being edited, and the sun in its picture drifts */
+.dash-march { animation: march 1.8s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -11; } }
+.window__front { animation: float 6.4s ease-in-out infinite; }
+@keyframes float {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(-2px, -4px); }
+}
+.window__type {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: edit 5.6s ease-in-out infinite;
+}
+.window__type:nth-of-type(2) { animation-delay: -.7s; }
+.window__type:nth-of-type(3) { animation-delay: -1.4s; }
+.window__type:nth-of-type(4) { animation-delay: -2.8s; animation-duration: 7.2s; }
+@keyframes edit {
+  0%, 100% { transform: scaleX(1); }
+  50%      { transform: scaleX(.7); }
+}
+.window__sun { animation: sun 6.4s ease-in-out infinite; }
+@keyframes sun {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(2px, -3px); }
 }
 
 /* Reveal: every [data-r] follows its chapter's --q, staggered by --d */
@@ -864,7 +907,8 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
 @media (max-width: 760px) {
   :root {
     --pw: 86vw;
-    --fs-chapter: clamp(28px, 8.4vw, 36px);
+    --fs-chapter: clamp(28px, 8.6vw, 38px);
+    --fs-chapter-in: 18px;
     --fs-2: clamp(24px, 7vw, 30px);
     --fs-lead: 17px;
     --fs-4: 16px;

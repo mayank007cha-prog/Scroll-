@@ -851,8 +851,9 @@
       M.rLine = mobile ? 4.2 : clamp(0.0075 * H, 5.5, 9);   // ...and the cable along the journey
       M.R2 = clamp(0.05 * H, 28, 52);
       // How far each line of the tagline moves away from the rope (em):
-      // enough to clear it, which on small screens is more of the type
-      M.part = Math.max(0.14, 1.3 * M.rHero / parseFloat(tagText.style.fontSize));
+      // enough to leave clear space either side of it, which on small
+      // screens is more of the type
+      M.part = Math.max(0.27, 1.9 * M.rHero / parseFloat(tagText.style.fontSize));
       var zRise = M.x5 - M.rLine - 1.2;                // runs up flush with the inside of the last chapter's edge
       path.build({ Z0: -6.5 * cw, zE2: zRise - M.R2, R2: M.R2 });
       breaks = M.panelX.concat([M.x5]).map(path.sAtX).concat([path.sA2, path.sS3]).sort(function (a, b) { return a - b; });
@@ -879,7 +880,7 @@
       M.leadJ = (hp - 0.5 - 0.075) * W;
       M.camEnd = M.x5 - W / 2;
       M.stopD = Math.max(0.06 * W, 2 * ((path.g.zE2 - M.camEnd) - (hp - 0.5) * W));
-      M.v = 1.1;                       // world px per px of scroll along the journey
+      M.v = 1;                         // world px per px of scroll along the journey
 
       // Scroll map, in px of scroll inside the section
       M.rot0 = 0.06 * H; M.rot1 = 0.9 * H;       // A
@@ -988,7 +989,7 @@
           // its head as it crosses behind them
           var part = M.part * smoothstep(-0.55 * M.cw, 0.5 * M.cw, headX);
           setStyle(tagLines[0], 'transform', 'translateY(' + (-part).toFixed(4) + 'em)');
-          setStyle(tagLines[1], 'transform', 'translateY(' + part.toFixed(4) + 'em)');
+          setStyle(tagLines[1], 'transform', 'translateY(' + (1.3 * part).toFixed(4) + 'em)');   // its tall letters reach up further than the first line's tails reach down
         }
 
         /* Behind the words the rope goes out of focus */

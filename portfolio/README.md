@@ -28,7 +28,7 @@ The first three folds are one continuous camera shot. A single 3D camera in `mai
 2. **The rope comes in.** A rope of many thin strings comes from the back left, along the cuboid's long axis and in the same perspective as the words. It passes behind the tagline, going soft and out of focus there, and the tagline's two lines ease apart as it crosses, so the rope ends up running through a clear gap between them. The camera eases back a little.
 3. **Square on.** The camera swings round until it faces the words and the rope square on. The rope is now one straight line running left to right behind the tagline. It never turns.
 4. **The pan.** The rope's head waits while the camera moves on to where the journey starts. The words slide away to the left and fade, until only the tip of the rope is left at the screen's left edge, where the first chapter begins.
-5. **Journey.** The rope runs on to the right, now a cable of twelve fine strings, in the clean line style of the first rope, that wind loosely round each other and keep slowly turning, so you can see them pass over one another. Each string is one continuous line, so the cable never breaks up as it moves. Each chapter assembles from small square particles as the rope reaches it: mint, then sand, then teal. Once the head is near the right of the screen, the camera follows it again, and the blue and lavender chapters assemble the same way. The rope fades smoothly from light to dark where it crosses a chapter.
+5. **Journey.** The rope runs on to the right, now a cable of twelve fine strings, in the clean line style of the first rope, that wind loosely round each other and keep slowly turning, so you can see them pass over one another. Each string is one continuous line, so the cable never breaks up as it moves. Each chapter assembles from small square particles as the rope reaches it: mint, then sand, then teal. Once the head is near the right of the screen, the camera follows it again, and the blue and lavender chapters assemble the same way. The rope fades smoothly from light to dark where it crosses a chapter. Each chapter is nearly half the screen wide, so there is time to read it. Its title is in three steps: a quiet line that leads in, the key words big and in italic, then softer copy. The drawings keep moving quietly: the dashed outlines creep along, the keyframe dot travels its path, the toggle flips, and the UI/UX window floats off its shadow while its lines of text ease in and out. The photos stay still.
 6. **The end of the rope.** The camera slows to a stop with the lavender chapter's right edge on the screen's right edge. The rope bends up there, flush with the edge, and runs up out of the top of the screen. As it touches the top of the screen, its tail sweeps through and the chapters break back up into particles behind it, and the case studies arrive.
 7. **Case studies.** Big cards, one after another, each rising into place as it scrolls in.
 8. **Film reel.** The background fades to mint. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it.
@@ -53,7 +53,7 @@ Most of the story's numbers live in `measure()` inside `story()` in `main.js`. D
 | Size of the hero words | `--cw` on `.hero` in `style.css` |
 | The opening camera angle | `yaw0` and `pitch0` in `story.measure` |
 | The camera's pull-back as the rope comes in | `M.P1` (distance) |
-| How far the tagline's lines part for the rope | `M.part` (in em, for each line; larger on phones so the gap clears the rope) |
+| How far the tagline's lines part for the rope | `M.part` (in em; the second line moves 1.3 times as far, and phones get more so the gap clears the rope) |
 | Scroll stages | `M.rot0`/`M.rot1` (the turn of the words), `M.k0` (rope in), `M.k1`/`M.k2` (camera swings to square on), `M.k3` (the camera reaches the journey; the rope runs on from here), `M.r0`/`M.r1` (the rope touches the top; the tail sweeps through and the chapters scatter) |
 | Where the rope's head is at each stage | `z1`, `z2` and `zA`, next to the scroll stages |
 | Where the journey starts | `M.xJ` (the first chapter's left edge, measured from the words) |
@@ -66,7 +66,8 @@ Most of the story's numbers live in `measure()` inside `story()` in `main.js`. D
 | The cable | In `createRope`: `NC` (number of strings), `C_TWIST` (how tightly they wind), `C_TURN` (how fast they keep turning), `TIERS` (width and opacity of the three weights of line) |
 | The bend up the last chapter | `M.R2` (radius) |
 | The out-of-focus glow behind the words | `SOFT` in `createRope` |
-| Panel width | `--pw` in the tokens at the top of `style.css` |
+| Panel width | `--pw` in the tokens at the top of `style.css` (46% of the screen width) |
+| The drawings' loops | `march`, `float`, `edit` and `sun` keyframes after the drawings in `style.css` |
 | Concept card size | `--card-w`, `--card-h` on `.concepts` |
 | Scroll length of the reel and concepts | `height` on `html.motion .reel` and `html.motion .concepts` |
 | Smooth-scroll weight | `approach(current, target, 0.1, …)` in the `smooth` module (smaller is floatier) |
@@ -81,10 +82,11 @@ The type follows liminalrecruitment.com: a light serif for headlines and copy, a
 | --- | --- | --- |
 | `--fs-hero` | up to 200px | “Let’s talk.” |
 | `--fs-1` | 64px | Statements: “Some of my recent work”, “My mind never switches off…” |
-| `--fs-chapter` | 30–52px | Journey chapter titles |
+| `--fs-chapter` | 38–72px | Journey chapter titles: the key words, in italic |
+| `--fs-chapter-in` | 20–32px | Journey chapter titles: the words that lead in |
 | `--fs-2` | 40px | Case-study titles |
 | `--fs-3` | 28px | Contact buttons |
-| `--fs-lead` | 18–24px | Journey chapter copy |
+| `--fs-lead` | 18–27px | Journey chapter copy |
 | `--fs-4` | 20px | Body copy, concept titles |
 | `--fs-5` | 15px | Notes, captions and the concept-card lists |
 | `--fs-label` | 12px | Navigation (Libre Franklin, uppercase) |
