@@ -25,7 +25,7 @@ The type, spacing and scroll feel follow liminalrecruitment.com. Colours and the
 The first three folds are one continuous camera shot. A single 3D camera in `main.js` films the words (as CSS 3D) and the rope (on a canvas), so both share the same perspective.
 
 1. **Hero.** Only the words are shown, written on the faces of an invisible cuboid that is seen at an angle. MAYANK sits on the front face. On scroll the cuboid turns, MAYANK tips up and away, and the tagline comes up from below.
-2. **The rope comes in.** A rope of many thin strings comes from the back left, along the cuboid's long axis and in the same perspective as the words. It passes behind the tagline, going soft and out of focus there, and the camera eases back a little.
+2. **The rope comes in.** A rope of many thin strings comes from the back left, along the cuboid's long axis and in the same perspective as the words. It passes behind the tagline, going soft and out of focus there, and the tagline's two lines ease apart as it crosses, so the rope ends up running through a clear gap between them. The camera eases back a little.
 3. **Square on.** The camera swings round until it faces the words and the rope square on. The rope is now one straight line running left to right behind the tagline. It never turns.
 4. **The pan.** The rope's head waits while the camera moves on to where the journey starts. The words slide away to the left and fade, until only the tip of the rope is left at the screen's left edge, where the first chapter begins.
 5. **Journey.** The rope runs on to the right, now a cable of five strings that wind round each other and keep slowly turning, so you can see them pass over one another. Each string is one continuous line, so the cable never breaks up as it moves. Each chapter assembles from small square particles as the rope reaches it: mint, then sand, then teal. Once the head is near the right of the screen, the camera follows it again, and the blue and lavender chapters assemble the same way. The rope fades smoothly from light to dark where it crosses a chapter.
@@ -53,6 +53,7 @@ Most of the story's numbers live in `measure()` inside `story()` in `main.js`. D
 | Size of the hero words | `--cw` on `.hero` in `style.css` |
 | The opening camera angle | `yaw0` and `pitch0` in `story.measure` |
 | The camera's pull-back as the rope comes in | `M.P1` (distance) |
+| How far the tagline's lines part for the rope | `M.part` (in em, for each line; larger on phones so the gap clears the rope) |
 | Scroll stages | `M.rot0`/`M.rot1` (the turn of the words), `M.k0` (rope in), `M.k1`/`M.k2` (camera swings to square on), `M.k3` (the camera reaches the journey; the rope runs on from here), `M.r0`/`M.r1` (the rope touches the top; the tail sweeps through and the chapters scatter) |
 | Where the rope's head is at each stage | `z1`, `z2` and `zA`, next to the scroll stages |
 | Where the journey starts | `M.xJ` (the first chapter's left edge, measured from the words) |
