@@ -1414,12 +1414,17 @@
     });
     var faceTexts = [nameText, tagText, more[0].text, more[1].text, role];   // the role goes with the name
 
-    // At rest the cuboid turns from face to face by itself, with a rhythm
-    // of its own, like a drum of words: mostly one face on, now and then
-    // two, three or a whole turn and more at once, quick and settling
-    // slowly, either way round. Each face stays long enough to read, the
-    // longer lines a little longer. Angles in degrees; face k is at 90k.
-    var HOLD = [3200, 3600, 3900, 4500];
+    // At rest the cuboid turns from face to face by itself, in a set
+    // order: the name, the third face, the tagline, the fourth, and back to
+    // the name; one way round, then the other, by turns. So it flips over
+    // two faces, rolls back one, flips over two again, then spins back
+    // through three to the name: quick off, settling slowly. Each face
+    // stays as long as it takes to read its words. Angles in degrees;
+    // face k is at 90k.
+    var ORDER = [0, 2, 1, 3];
+    var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent, more[0].text.textContent, more[1].text.textContent]
+      .map(function (s) { return Math.max(2000, 1200 + 220 * s.trim().split(/\s+/).length); });
+    var TURN = [0, 950, 1250, 1550];   // ms to turn over one, two or three faces
     var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, base: null, target: 0 };
     function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
     function faceAt(a) { return ((Math.round(a / 90) % 4) + 4) % 4; }
@@ -1432,7 +1437,7 @@
         if (Math.abs(near - I.a) > 0.5) { I.from = I.a; I.to = near; I.t0 = now; I.dur = 700; I.ease = easeInOut; }
         else { I.a = near; I.dur = 0; I.next = now + HOLD[faceAt(near)]; }
       }
-      if (I.next < 0) I.next = now + HOLD[0] + 800;   // the name first, a little longer
+      if (I.next < 0) I.next = now + HOLD[0] + 1000;   // the name first, a little longer
       if (I.dur > 0) {
         var u = clamp((now - I.t0) / I.dur);
         I.a = lerp(I.from, I.to, I.ease(u));
@@ -1442,12 +1447,14 @@
           I.next = now + HOLD[faceAt(I.a)];
         }
       } else if (now >= I.next) {
-        var r = Math.random(), n, dur, ease = spinEase;
-        if (r < 0.55) { n = 1; dur = 1150; ease = easeInOut; }
-        else if (r < 0.8) { n = r < 0.68 ? 2 : 3; dur = 1250 + 250 * n; }
-        else { n = r < 0.9 ? 5 : 6; dur = 1300 + 230 * n; }
-        I.from = I.a; I.to = I.a + (Math.random() < 0.65 ? 1 : -1) * 90 * n;
-        I.t0 = now; I.dur = dur; I.ease = ease;
+        // On to the next face in the order: forwards from the name and the
+        // tagline, backwards from the other two
+        var face = faceAt(I.a), i = ORDER.indexOf(face);
+        var d = ((ORDER[(i + 1) % 4] - face) % 4 + 4) % 4;
+        if (i % 2) d -= 4;
+        var n = Math.abs(d);
+        I.from = I.a; I.to = I.a + 90 * d;
+        I.t0 = now; I.dur = TURN[n]; I.ease = n > 1 ? spinEase : easeInOut;
       }
       return I.a;
     }
