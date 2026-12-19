@@ -1323,6 +1323,9 @@
       // enough to leave clear space either side of it, which on small
       // screens is more of the type
       M.part = Math.max(0.27, 1.9 * M.rHero / parseFloat(tagText.style.fontSize));
+      // ...and how far they slide apart as it cuts through, the upper one
+      // to the left and the lower one to the right (em; a share of the face)
+      M.slide = 0.07 * cw / parseFloat(tagText.style.fontSize);
       M.zRun = M.x5 + Math.max(0.32 * M.CW, M.R2 + 0.04 * W);   // where the rope runs down, a little past the last card
       path.build({ Z0: -6.5 * cw, zE2: M.zRun - M.R2, R2: M.R2 });
       breaks = M.panelX.concat([M.x5]).map(path.sAtX).concat([path.sA2, path.sS3]).sort(function (a, b) { return a - b; });
@@ -1542,10 +1545,12 @@
           setStyle(nameText, 'filter', blurValue((1 - co) * 7));
           setStyle(tagText, 'filter', blurValue((1 - si) * 7));   // fading out it only dims: a blur on words this big costs frames
           // The two lines part to let the rope through, keeping pace with
-          // its head as it crosses behind them
-          var part = M.part * smoothstep(-0.55 * M.cw, 0.5 * M.cw, headX);
-          setStyle(tagLines[0], 'transform', 'translateY(' + (-part).toFixed(4) + 'em)');
-          setStyle(tagLines[1], 'transform', 'translateY(' + (1.3 * part).toFixed(4) + 'em)');   // its tall letters reach up further than the first line's tails reach down
+          // its head as it crosses behind them, and slide apart as if it
+          // had sliced between them: the upper left, the lower right
+          var cut = smoothstep(-0.55 * M.cw, 0.5 * M.cw, headX);
+          var part = M.part * cut, slide = M.slide * easeOut(cut);
+          setStyle(tagLines[0], 'transform', 'translate(' + (-slide).toFixed(4) + 'em,' + (-part).toFixed(4) + 'em)');
+          setStyle(tagLines[1], 'transform', 'translate(' + slide.toFixed(4) + 'em,' + (1.3 * part).toFixed(4) + 'em)');   // its tall letters reach up further than the first line's tails reach down
         }
 
         /* Behind the words the rope goes out of focus */
@@ -1675,7 +1680,7 @@
     });
 
     var parts = slice(drum.children).map(function (row) {
-      return { row: row, cap: row.querySelector('.reel__cap'), frame: row.querySelector('.frame'), img: row.querySelector('.frame img') };
+      return { row: row, cap: row.querySelector('.reel__cap'), frame: row.querySelector('.frame') };
     });
     var step = 360 / parts.length;
     var R = 300, target = 0, angle = 0, inView = false;
@@ -1683,7 +1688,7 @@
     modules.push({
       measure: function () {
         var h = parts[0].row.offsetHeight;
-        R = h / (2 * Math.tan(step / 2 * RAD)) + 2;
+        R = h / (2 * Math.tan(step / 2 * RAD));   // the frames meet edge to edge, so the strip runs on unbroken
         // On phones, push the drum back so the front frame keeps its true size
         var phone = root.clientWidth <= 760;
         drum.style.transform = phone ? 'translateZ(' + (-R).toFixed(1) + 'px)' : 'none';
@@ -1713,9 +1718,6 @@
           setStyle(pt.cap, 'opacity', Math.pow(cs, 7).toFixed(3));
           setStyle(pt.cap, 'filter', blurValue((1 - cs) * 14));
           setStyle(pt.frame, 'opacity', smoothstep(0.03, 0.45, cs).toFixed(3));
-          // Frames are negatives until they turn to face you
-          var neg = smoothstep(4, 22, Math.abs(a));
-          setStyle(pt.img, 'filter', neg > 0.005 ? 'invert(' + neg.toFixed(3) + ') sepia(' + (neg * 0.25).toFixed(3) + ')' : 'none');
         });
       }
     });
