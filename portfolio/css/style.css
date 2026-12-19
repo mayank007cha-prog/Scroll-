@@ -120,6 +120,27 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* The page's colour, behind everything. With motion the sections between
+   the work and the concepts are see-through, and main.js eases this from
+   black to mint and back as they arrive: the whole screen changes colour
+   at once, in about a second, the way the reference does, with no
+   gradient band scrolling past. The grain is worked into the mint and
+   leaves the black as it is. Fixed, so scrolling never repaints it. */
+.backdrop { display: none; }
+html.motion .backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--grain) 0 0 / 200px 200px;
+  background-color: var(--ink);
+  background-blend-mode: overlay;
+  transition: background-color 1s cubic-bezier(.22, .61, .36, 1);
+  will-change: transform;
+}
+html.motion .backdrop.is-mint { background-color: var(--mint); }
+
 h1, h2, h3, p, figure, blockquote, ul, ol { margin: 0; padding: 0; }
 h1, h2, h3 { font-weight: inherit; font-size: inherit; }
 ul, ol { list-style: none; }
@@ -242,6 +263,7 @@ body::after {
   position: relative;
   background: var(--ink);
 }
+html.motion .story { background: none; }   /* the page's colour shows through (.backdrop) */
 
 html.motion .story__stage {
   position: sticky;
@@ -249,10 +271,10 @@ html.motion .story__stage {
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  background: var(--ink);
 }
 
 /* Layers, back to front */
+html.motion .story__rock  { z-index: 0; }   /* the meteoroid, furthest back */
 html.motion .story__dust  { z-index: 0; }   /* particles floating in the space behind the journey */
 html.motion .story__cells { z-index: 1; }   /* the cards' colour, assembled from particles */
 html.motion .story__plane { z-index: 3; }   /* the cards' words, photos and drawings */
@@ -362,15 +384,24 @@ html.motion .hero-tagline { will-change: opacity, filter; }
 /* ---------- Rope and particles ---------- */
 .rope,
 .story__cells,
-.story__dust { display: none; }
+.story__dust,
+.story__rock { display: none; }
 html.motion .rope,
 html.motion .story__cells,
-html.motion .story__dust {
+html.motion .story__dust,
+html.motion .story__rock {
   display: block;
   position: absolute;
   left: 0;
   top: 0;
   pointer-events: none;
+}
+/* The meteoroid: drawn once at its largest and moved and scaled on screen
+   (main.js); it fades in as the last card forms */
+html.motion .story__rock {
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
 }
 
 /* ---------- Journey: cards above and below the rope (Figma 327:653) ---------- */
@@ -551,23 +582,15 @@ html.motion .panel .drawing[data-r] {
   color: var(--paper);
   padding: var(--cases-top) var(--gutter) 22vh;
 }
-/* The wire: a screen-sized layer pinned behind the title and cards. It
-   starts --seam above the section, where it cross-fades with the rope
-   coming down from the journey (main.js) */
-.cases__wire { display: none; }
-html.motion .cases__wire {
-  --seam: 28px;
-  display: block;
-  position: sticky;
-  top: calc(-1 * var(--seam));
-  width: calc(100% + 2 * var(--gutter));
-  height: calc(100vh + var(--seam));
-  margin: calc(-1 * var(--cases-top) - var(--seam)) calc(-1 * var(--gutter)) calc(var(--cases-top) - 100vh);
-  pointer-events: none;
+/* With motion the section scrolls in over the story's last shot, which
+   stays pinned behind it (main.js pulls it up by its own height), so the
+   meteoroid and the dust stay in the space behind the title and cards */
+html.motion .cases {
+  z-index: 2;
+  background: none;
 }
-html.motion .cases__title,
-html.motion .cases__list { position: relative; z-index: 1; }
 .cases__title { text-align: center; }
+html.motion .cases__title { will-change: transform, opacity; }
 .cases__list {
   display: grid;
   gap: clamp(72px, 16vh, 180px);
@@ -584,7 +607,7 @@ html.motion .cases__list { position: relative; z-index: 1; }
 }
 html.motion .case__card {
   opacity: 0;
-  transform-origin: 50% 0;
+  transform-origin: 50% 30%;
   will-change: transform, opacity;
 }
 .case__cover {
@@ -617,17 +640,6 @@ html.motion .case__card {
 }
 .case__card:hover .case__cta { opacity: .55; }
 
-/* ---------- Black → mint, and mint → black ----------
-   Eased steps, worked out in OKLab so the blend is even to the eye, with
-   no visible start or end; the grain worked in so it never bands */
-.fade {
-  position: relative;
-  height: 70vh;
-  background-blend-mode: overlay, normal;
-}
-.fade--to-mint { background: var(--grain) 0 0 / 200px 200px, linear-gradient(180deg, #050505 0%, #050505 6.2%, #060707 12.5%, #0a0b0a 18.8%, #111412 25%, #1b221e 31.2%, #29332d 37.5%, #39483f 43.8%, #4b6053 50%, #5e7968 56.2%, #70917d 62.5%, #81a790 68.8%, #8eb99f 75%, #98c6aa 81.2%, #9eceb1 87.5%, #a1d1b4 93.8%, #a1d2b4 100%); }
-.fade--to-ink  { height: 56vh; background: var(--grain) 0 0 / 200px 200px, linear-gradient(180deg, #a1d2b4 0%, #a1d1b4 6.2%, #9eceb1 12.5%, #98c6aa 18.8%, #8eb99f 25%, #81a790 31.2%, #70917d 37.5%, #5e7968 43.8%, #4b6053 50%, #39483f 56.2%, #29332d 62.5%, #1b221e 68.8%, #111412 75%, #0a0b0a 81.2%, #060707 87.5%, #050505 93.8%, #050505 100%); }
-
 /* =====================================================================
    05 · Film reel
    ===================================================================== */
@@ -641,7 +653,7 @@ html.motion .case__card {
   color: var(--on-pastel);
   padding: 14vh var(--gutter);
 }
-html.motion .reel { height: 440vh; padding: 0; }
+html.motion .reel { height: 440vh; padding: 0; background: none; }
 
 .reel__stage { position: relative; }
 html.motion .reel__stage {
@@ -692,7 +704,15 @@ html.motion .reel__row {
 }
 
 .reel__cap { text-align: right; }
-.reel__cap .step-copy { margin-left: auto; max-width: 17em; }
+/* The same sizes as the words on the journey's cards, as you see them:
+   the front of the drum is nearer you than the page, which makes it look
+   larger, so main.js sets --reel-k to undo that */
+.reel__cap .step-title { font-size: calc(var(--card-w) * .051 * var(--reel-k, 1)); line-height: 1.26; }
+.reel__cap .step-copy {
+  margin-left: auto;
+  max-width: 19em;
+  font-size: calc(max(15px, var(--card-w) * .025) * var(--reel-k, 1));
+}
 html.motion .reel__cap { will-change: opacity, filter; }
 
 /* A strip of negative film: sprocket holes punched through to the mint */
@@ -728,6 +748,10 @@ html.motion .reel__cap { will-change: opacity, filter; }
   color: #141414;
   background: var(--grain-mint) 0 0 / 200px 200px, var(--mint);
 }
+/* With motion the page's backdrop turns from mint back to black under the
+   statement, so its ink turns light with it, over the same second */
+html.motion .mind { background: none; color: var(--paper); transition: color 1s cubic-bezier(.22,.61,.36,1); }
+html.motion.on-mint .mind { color: #141414; }
 .mind__text {
   max-width: 12.5em;
   margin: 0 auto;
@@ -750,7 +774,7 @@ html.motion .reel__cap { will-change: opacity, filter; }
   color: var(--paper);
   padding: 16vh var(--gutter);
 }
-html.motion .concepts { height: 330vh; padding: 0; }
+html.motion .concepts { height: 330vh; padding: 0; background: none; }
 
 html.motion .concepts__stage {
   position: sticky;
@@ -802,10 +826,6 @@ html.motion .concept {
   min-height: 560px;
   display: grid;
   place-items: center;
-  background: var(--grain) 0 0 / 200px 200px, #f1f1ed;
-  background-blend-mode: overlay, normal;
-  overflow: hidden;
-  transition: background-color .6s var(--ease-out);
 }
 html.motion .concept__media { min-height: 0; }
 
@@ -842,9 +862,6 @@ html.motion .concept__media { min-height: 0; }
     border-color: var(--tone);
     color: var(--on-pastel);
   }
-  .concept:hover .concept__media {
-    background-color: color-mix(in srgb, var(--tone) 38%, #f6f6f2);
-  }
 }
 
 /* An empty phone, ready for a recording of the concept */
@@ -853,13 +870,14 @@ html.motion .concept__media { min-height: 0; }
   aspect-ratio: 9 / 18.5;
   padding: 8px;
   border-radius: 36px;
-  background: #0d0d0d;
-  box-shadow: 0 40px 70px -34px rgba(0, 0, 0, .5);
+  background: #121212;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 40px 70px -34px rgba(0, 0, 0, .5);
 }
 .phone__screen {
   height: 100%;
   border-radius: 29px;
-  background: #1b1b1b;
+  background: var(--grain) 0 0 / 200px 200px, linear-gradient(180deg, #fbfbf8 0%, #f1f1ec 100%);
+  background-blend-mode: overlay, normal;
 }
 
 /* =====================================================================
@@ -1016,6 +1034,7 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   .reel__cap { width: 100%; text-align: left; }
   .reel__cap .step-copy { margin-left: 0; }
   .reel__cap .step-title { font-size: 22px; }
+  .reel__cap .step-copy { font-size: 15px; }
 
   /* On phones the concept cards stack and scroll normally */
   html.motion .concepts { height: auto; padding: 16vh var(--gutter); }

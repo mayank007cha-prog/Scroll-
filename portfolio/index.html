@@ -39,6 +39,10 @@
     </nav>
   </header>
 
+  <!-- The page's colour behind everything: black, easing to mint for the
+       photos and the statement and back again (main.js) -->
+  <div class="backdrop" data-backdrop aria-hidden="true"></div>
+
   <main id="main">
 
     <!-- =====================================================================
@@ -47,12 +51,16 @@
          in from the back left through the cuboid, the camera swings round
          to meet it head on, then follows it along the journey: cards above
          and below the rope, each assembling from particles as the rope
-         reaches it, the camera's angle drifting as it goes. At the end the
-         camera closes in as the rope turns down, and the page carries on
-         down with it into the work.
+         reaches it, the camera's angle drifting as it goes. Past the last
+         card the rope turns down and ends, and the camera flies on, in and
+         to the right, towards a meteoroid far back in the space. The work
+         comes in over that same shot, with the meteoroid behind it.
          ===================================================================== -->
     <section class="story" id="top" data-story>
       <div class="story__stage" data-stage>
+
+        <!-- A meteoroid far back in the space, slowly turning (main.js) -->
+        <canvas class="story__rock" data-rock aria-hidden="true"></canvas>
 
         <!-- Particles floating in the space behind the journey (main.js) -->
         <canvas class="story__dust" data-dust aria-hidden="true"></canvas>
@@ -180,11 +188,9 @@
     <!-- =====================================================================
          04 · Case studies — big cards, one after another
          ===================================================================== -->
-    <section class="cases" id="work" aria-labelledby="work-title">
-      <!-- The rope, carried on from the journey: down from the top centre,
-           then off past the right edge above the title. It settles back,
-           finer and faded, and the cards scroll over it. -->
-      <canvas class="cases__wire" data-case-wire aria-hidden="true"></canvas>
+    <!-- With motion it scrolls in over the story's last shot, so the
+         meteoroid stays behind the title and the cards (main.js) -->
+    <section class="cases" id="work" aria-labelledby="work-title" data-cases>
       <h2 class="cases__title statement" id="work-title" data-blur-words>Some of my recent work</h2>
       <div class="cases__list">
         <article class="case" style="--tone: var(--mint)" data-case>
@@ -225,9 +231,6 @@
         </article>
       </div>
     </section>
-
-    <!-- Black to mint, the way the Figma column fades -->
-    <div class="fade fade--to-mint" aria-hidden="true"></div>
 
     <!-- =====================================================================
          05 · Film reel — five frames on a turning drum, tilted left. Each
@@ -282,9 +285,6 @@
     <section class="mind" aria-label="About how I work">
       <p class="mind__text statement" data-blur-words>My mind never <strong>switches off.</strong> It keeps finding problems to solve and things to improve. I love that.</p>
     </section>
-
-    <!-- Mint back to black -->
-    <div class="fade fade--to-ink" aria-hidden="true"></div>
 
     <!-- =====================================================================
          07 · Interaction concepts — three cards, changed by scroll

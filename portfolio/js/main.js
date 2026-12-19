@@ -182,8 +182,7 @@
   }
 
   /* ---------------------------------------------------------------------
-     The cable's strings. The journey's rope and the wire over the work
-     share them, so the one carries on into the other string for string.
+     The cable's strings: the rope along the journey
      --------------------------------------------------------------------- */
   var CABLE = (function () {
     var rnd = seeded(23), list = [];
@@ -204,26 +203,6 @@
       STEP: 5              // samples on a fixed grid along the rope, so nothing shimmers
     };
   })();
-  // What the journey's rope hands on to the wire over the work (main.js
-  // fills it in as it measures and draws)
-  var ROPE = { spin: 0, end: null };
-
-  // Where the two meet they overlap by SEAM px and cross-fade, so the join
-  // never shows as a line, at any pixel ratio. Across the band (t, 0 at
-  // its top to 1 at the section's top) the wire comes in as t and the
-  // rope above keeps seamKeep(t), which together hold the strings' strength.
-  var SEAM = 28;
-  function seamKeep(t) { return (1 - t) / (1 - 0.75 * t); }
-  // Erase a band of a canvas with a vertical ramp: keep(t) of it stays
-  function seamMask(ctx, w, y0, h, keep) {
-    var g = ctx.createLinearGradient(0, y0, 0, y0 + h);
-    for (var i = 0; i <= 8; i++) g.addColorStop(i / 8, 'rgba(0,0,0,' + (1 - keep(i / 8)).toFixed(4) + ')');
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = g;
-    ctx.fillRect(0, y0, w, h);
-    ctx.globalCompositeOperation = 'source-over';
-  }
-
   // The rope's colours: the site's pastels, a little lighter, one after
   // another along its length
   var PASTEL = [[161, 210, 180], [114, 210, 207], [130, 166, 229], [151, 126, 214], [222, 212, 152]];
@@ -643,8 +622,6 @@
       }
       drawCable(st, stroke.cable);
       ctx.globalAlpha = 1;
-      // Fade out into the wire over the work, below
-      if (st.seam) seamMask(ctx, G.w, G.h - SEAM, SEAM, seamKeep);
     }
 
     return { configure: configure, draw: draw };
@@ -785,7 +762,9 @@
   /* ---------------------------------------------------------------------
      Dust — small particles floating in the space behind the journey, at
      every depth, so the empty black between the cards has some life and
-     the camera's drifting angle shows how deep the space is.
+     the camera's drifting angle shows how deep the space is. Past the end
+     there is more of it, where the camera flies on; those it passes close
+     to thin out, and the meteoroid hides those behind it.
      --------------------------------------------------------------------- */
   function createDust(cv) {
     var ctx = cv.getContext('2d');
@@ -803,19 +782,22 @@
       blank = true;
       var rnd = seeded(41);
       pts = [];
-      for (var i = 0; i < g.n; i++) {
-        pts.push({
-          x: 40 + Math.pow(rnd(), 1.6) * g.depth,      // behind the cards, more of them near
-          y: lerp(g.y0, g.y1, rnd()),
-          z: lerp(g.z0, g.z1, rnd()),
-          s: 1.4 + Math.pow(rnd(), 2) * 4.6,           // size, world px: mostly small, a few larger
-          c: (rnd() * COLS.length) | 0,
-          a: 0.35 + 0.65 * rnd(),
-          ph: rnd() * TAU,
-          w: 0.00014 + rnd() * 0.00022,                // how quickly it drifts
-          amp: 8 + rnd() * 22
-        });
-      }
+      [g, g.more].forEach(function (b) {
+        if (!b) return;
+        for (var i = 0; i < b.n; i++) {
+          pts.push({
+            x: 40 + Math.pow(rnd(), 1.6) * g.depth,    // behind the cards, more of them near
+            y: lerp(b.y0, b.y1, rnd()),
+            z: lerp(b.z0, b.z1, rnd()),
+            s: 1.4 + Math.pow(rnd(), 2) * 4.6,         // size, world px: mostly small, a few larger
+            c: (rnd() * COLS.length) | 0,
+            a: 0.35 + 0.65 * rnd(),
+            ph: rnd() * TAU,
+            w: 0.00014 + rnd() * 0.00022,              // how quickly it drifts
+            amp: 8 + rnd() * 22
+          });
+        }
+      });
     }
 
     function clear() {
@@ -823,7 +805,8 @@
       ctx.clearRect(0, 0, cv.width, cv.height);
     }
 
-    // st: on, alpha, t
+    // st: on, alpha, t, and hide: a disc on screen (x, y, r) at depth d
+    // that hides what is further away
     function draw(st) {
       if (!G) return;
       if (!st.on || st.alpha < 0.01) {
@@ -835,17 +818,19 @@
       ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
       var paths = [];
       for (var j = 0; j < COLS.length * LEVELS; j++) paths.push(null);
-      var t = st.t;
+      var t = st.t, hd = st.hide, near0 = 0.1 * G.F, near1 = 0.42 * G.F;
       for (var i = 0; i < pts.length; i++) {
         var p = pts[i];
         var y = p.y + Math.sin(t * p.w + p.ph) * p.amp;
         var z = p.z + Math.cos(t * p.w * 0.7 + p.ph) * p.amp * 0.7;
         cam.project(p.x, y, z, Q);
-        if (Q.d <= 20 || Q.x < -8 || Q.x > G.w + 8 || Q.y < -8 || Q.y > G.h + 8) continue;
+        if (Q.d <= near0 || Q.x < -8 || Q.x > G.w + 8 || Q.y < -8 || Q.y > G.h + 8) continue;
+        if (hd && Q.d > hd.d && (Q.x - hd.x) * (Q.x - hd.x) + (Q.y - hd.y) * (Q.y - hd.y) < hd.r * hd.r) continue;
         var far = clamp((Q.d - G.F) / G.depth);
-        var a = p.a * (0.65 + 0.35 * Math.sin(t * p.w * 3.1 + p.ph * 2)) * (1 - 0.6 * far);
+        var a = p.a * (0.65 + 0.35 * Math.sin(t * p.w * 3.1 + p.ph * 2)) * (1 - 0.6 * far) * smoothstep(near0, near1, Q.d);
+        if (a < 0.02) continue;
         var lv = Math.min(LEVELS - 1, (a * LEVELS) | 0);
-        var sz = Math.max(0.8, p.s * Q.k);
+        var sz = Math.min(7, Math.max(0.8, p.s * Q.k));
         var k = p.c * LEVELS + lv;
         (paths[k] || (paths[k] = new Path2D())).rect(Q.x - sz / 2, Q.y - sz / 2, sz, sz);
       }
@@ -859,6 +844,277 @@
     }
 
     return { configure: configure, draw: draw };
+  }
+
+  /* ---------------------------------------------------------------------
+     The meteoroid — a lump of stone far back in the space past the end of
+     the journey, slowly turning. Built once, when the page is idle, as a
+     sphere pushed out of round, with lumps, a fine rough surface and
+     craters with raised rims; drawn with WebGL, with a warm light from the
+     top left, a faint pastel rim from behind, and the site's grain. Its
+     canvas is as big as the stone ever gets; the stone is drawn into it at
+     about its size on screen, and only drawn again once it has turned or
+     grown enough to see (it turns slowly), the screen scaling it between.
+     Without WebGL there is simply no stone.
+     --------------------------------------------------------------------- */
+  function createRock(cv) {
+    var gl = null;
+    try {
+      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
+    } catch (e) { gl = null; }
+    if (!gl) return null;
+
+    var ready = false, fine = 0, coarse = 0, prog = null, loc = {}, buf = null, ibuf = null;
+    var size = 0, drawnAt = null, drawnK = 1, drawnT = 0;
+
+    /* Gradient noise (improved Perlin), seeded, for the stone's shape */
+    var rnd = seeded(91);
+    var perm = new Uint8Array(512);
+    (function () {
+      var p = [], i, j, k, t;
+      for (i = 0; i < 256; i++) p.push(i);
+      for (j = 255; j > 0; j--) { k = (rnd() * (j + 1)) | 0; t = p[j]; p[j] = p[k]; p[k] = t; }
+      for (i = 0; i < 512; i++) perm[i] = p[i & 255];
+    })();
+    function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+    function grad(h, x, y, z) {
+      h &= 15;
+      var u = h < 8 ? x : y, v = h < 4 ? y : (h === 12 || h === 14 ? x : z);
+      return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+    }
+    function noise(x, y, z) {
+      var X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+      x -= X; y -= Y; z -= Z; X &= 255; Y &= 255; Z &= 255;
+      var u = fade(x), v = fade(y), w = fade(z);
+      var A = perm[X] + Y, AA = perm[A] + Z, AB = perm[A + 1] + Z;
+      var B = perm[X + 1] + Y, BA = perm[B] + Z, BB = perm[B + 1] + Z;
+      return lerp(
+        lerp(lerp(grad(perm[AA], x, y, z), grad(perm[BA], x - 1, y, z), u),
+             lerp(grad(perm[AB], x, y - 1, z), grad(perm[BB], x - 1, y - 1, z), u), v),
+        lerp(lerp(grad(perm[AA + 1], x, y, z - 1), grad(perm[BA + 1], x - 1, y, z - 1), u),
+             lerp(grad(perm[AB + 1], x, y - 1, z - 1), grad(perm[BB + 1], x - 1, y - 1, z - 1), u), v), w);
+    }
+    function fbm(x, y, z, oct) {
+      var s = 0, a = 0.5;
+      for (var i = 0; i < oct; i++) { s += a * noise(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; }
+      return s;
+    }
+    function smax(a, b, k) { return -smin(-a, -b, k); }
+
+    // A sphere of triangles: an icosahedron, each face split in four, `levels` times
+    function sphere(levels) {
+      var g = (1 + Math.sqrt(5)) / 2;
+      var V = [-1, g, 0, 1, g, 0, -1, -g, 0, 1, -g, 0, 0, -1, g, 0, 1, g, 0, -1, -g, 0, 1, -g, g, 0, -1, g, 0, 1, -g, 0, -1, -g, 0, 1];
+      var F = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+        3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+      var pos = [], i;
+      for (i = 0; i < V.length; i += 3) {
+        var l = Math.hypot(V[i], V[i + 1], V[i + 2]);
+        pos.push(V[i] / l, V[i + 1] / l, V[i + 2] / l);
+      }
+      var coarse = F;
+      for (var lv = 0; lv < levels; lv++) {
+        var cache = {}, nf = [];
+        coarse = F;
+        var mid = function (a, b) {
+          var key = a < b ? a * 100000 + b : b * 100000 + a;
+          var m = cache[key];
+          if (m !== undefined) return m;
+          var x = pos[3 * a] + pos[3 * b], y = pos[3 * a + 1] + pos[3 * b + 1], z = pos[3 * a + 2] + pos[3 * b + 2];
+          var l = Math.hypot(x, y, z);
+          m = pos.length / 3;
+          pos.push(x / l, y / l, z / l);
+          cache[key] = m;
+          return m;
+        };
+        for (i = 0; i < F.length; i += 3) {
+          var a = F[i], b = F[i + 1], c = F[i + 2];
+          var ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+          nf.push(a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca);
+        }
+        F = nf;
+      }
+      // Each level keeps the points before it, so the level below indexes
+      // the same points: a lighter mesh for when the stone is small
+      return { pos: pos, idx: F, coarse: coarse };
+    }
+
+    function geometry() {
+      var sp = sphere(5), pos = sp.pos, idx = sp.idx;
+      var n = pos.length / 3, i, k;
+      var craters = [];
+      for (k = 0; k < 20; k++) {
+        var cu = rnd() * 2 - 1, th = rnd() * TAU, cs = Math.sqrt(1 - cu * cu);
+        craters.push({ x: cs * Math.cos(th), y: cs * Math.sin(th), z: cu, r: 0.09 + Math.pow(rnd(), 2) * 0.4, h: 0.22 + 0.16 * rnd() });
+      }
+      var P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n);
+      for (i = 0; i < n; i++) {
+        var x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2];
+        var lump = 0.2 * fbm(x * 1.15 + 3.1, y * 1.15, z * 1.15 - 1.7, 3);
+        var pits = 0;
+        for (k = 0; k < craters.length; k++) {
+          var C = craters[k];
+          var d = Math.hypot(x - C.x, y - C.y, z - C.z) / C.r;
+          if (d > 1.7) continue;
+          var bowl = smax(d * d - 1, -0.62, 0.35);             // the hollow, with a flat-ish floor
+          var rim = 0.5 * Math.pow(Math.min(d - 1.45, 0), 2);  // and the ridge round it
+          pits += smin(bowl, rim, 0.3) * C.h * C.r;
+        }
+        var rough = 0.05 * fbm(x * 4.6 + 11, y * 4.6, z * 4.6, 4);
+        var r = 1 + lump + pits + rough;
+        P[3 * i] = x * r * 1.3; P[3 * i + 1] = y * r * 0.9; P[3 * i + 2] = z * r * 1.02;   // longer than it is tall
+        // How light the stone is there: patchy, darker in the hollows
+        A[i] = clamp(0.86 + 0.55 * fbm(x * 2.1 - 4, y * 2.1 + 1, z * 2.1, 3) + 1.6 * Math.min(pits, 0) + 1.8 * rough, 0.42, 1.2);
+      }
+      // Smooth normals, each face weighted by its size; outward whichever way the face winds
+      for (i = 0; i < idx.length; i += 3) {
+        var a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2];
+        var ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+        var vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+        var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        if (nx * (P[a] + P[b] + P[c]) + ny * (P[a + 1] + P[b + 1] + P[c + 1]) + nz * (P[a + 2] + P[b + 2] + P[c + 2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+        for (var q = 0; q < 3; q++) {
+          var j = 3 * idx[i + q];
+          N[j] += nx; N[j + 1] += ny; N[j + 2] += nz;
+        }
+      }
+      // A fine, rough grain of stone, worked into the light: the slope of a
+      // little noise tips each point's surface this way and that
+      function bump(x, y, z) {
+        return 0.66 * noise(7 * x, 7 * y, 7 * z) + 0.34 * noise(17 * (0.8 * y + 0.6 * z) + 5.2, 17 * (-0.8 * x + 0.36 * y - 0.48 * z), 17 * (-0.6 * x - 0.48 * y + 0.64 * z));
+      }
+      var data = new Float32Array(n * 7), e = 0.01;
+      for (i = 0; i < n; i++) {
+        var px = P[3 * i], py = P[3 * i + 1], pz = P[3 * i + 2];
+        var l = Math.hypot(N[3 * i], N[3 * i + 1], N[3 * i + 2]) || 1;
+        var nx = N[3 * i] / l, ny = N[3 * i + 1] / l, nz = N[3 * i + 2] / l;
+        var b0 = bump(px, py, pz);
+        var gx = (bump(px + e, py, pz) - b0) / e, gy = (bump(px, py + e, pz) - b0) / e, gz = (bump(px, py, pz + e) - b0) / e;
+        var gn = gx * nx + gy * ny + gz * nz;
+        gx -= gn * nx; gy -= gn * ny; gz -= gn * nz;
+        nx -= 0.03 * gx; ny -= 0.03 * gy; nz -= 0.03 * gz;
+        l = Math.hypot(nx, ny, nz) || 1;
+        data.set([px, py, pz, nx / l, ny / l, nz / l, A[i] * (0.82 + 0.36 * clamp(0.5 + 0.7 * b0))], 7 * i);
+      }
+      return { data: data, idx: new Uint16Array(idx.concat(sp.coarse)), fine: idx.length, coarse: sp.coarse.length };
+    }
+
+    var VS =
+      'attribute vec3 aP;attribute vec3 aN;attribute float aA;' +
+      'uniform mat3 uR;uniform float uS;' +
+      'varying vec3 vN;varying float vA;' +
+      'void main(){vec3 p=uR*aP;vN=uR*aN;vA=aA;gl_Position=vec4(p.xy*uS,-p.z*0.25,1.0);}';
+    var FS =
+      'precision mediump float;' +
+      'varying vec3 vN;varying float vA;' +
+      'uniform vec3 uL;uniform vec3 uB;' +
+      'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
+      'void main(){' +
+      'vec3 n=normalize(vN);' +
+      'float key=max(dot(n,uL),0.0);key=key*(0.92+0.08*key);' +
+      'float rim=pow(1.0-max(n.z,0.0),2.2)*max(dot(n,uB),0.0);' +
+      'vec3 col=vec3(0.41,0.395,0.38)*vA*(vec3(1.0,0.96,0.9)*key*1.45+vec3(0.022,0.024,0.032)+vec3(0.05,0.04,0.03)*max(-n.y,0.0))' +
+      '+vec3(0.58,0.6,0.98)*rim*0.55;' +
+      'col+=(hash(gl_FragCoord.xy)-0.5)*0.035;' +   // the grain
+      'gl_FragColor=vec4(max(col,0.0),1.0);}';
+
+    function shader(type, src) {
+      var sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+    }
+
+    function init() {
+      if (gl.isContextLost()) return;
+      var vs = shader(gl.VERTEX_SHADER, VS), fs = shader(gl.FRAGMENT_SHADER, FS);
+      if (!vs || !fs) return;
+      prog = gl.createProgram();
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+      var geo = geometry();
+      fine = geo.fine; coarse = geo.coarse;
+      buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, geo.data, gl.STATIC_DRAW);
+      ibuf = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.idx, gl.STATIC_DRAW);
+      gl.useProgram(prog);
+      ['aP', 'aN', 'aA'].forEach(function (k) { loc[k] = gl.getAttribLocation(prog, k); });
+      ['uR', 'uS', 'uL', 'uB'].forEach(function (k) { loc[k] = gl.getUniformLocation(prog, k); });
+      gl.enableVertexAttribArray(loc.aP);
+      gl.enableVertexAttribArray(loc.aN);
+      gl.enableVertexAttribArray(loc.aA);
+      gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 28, 0);
+      gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 28, 12);
+      gl.vertexAttribPointer(loc.aA, 1, gl.FLOAT, false, 28, 24);
+      gl.uniform1f(loc.uS, 1 / 1.75);                       // radius 1 is 1/3.5 of the canvas
+      var l = [-0.86, 0.42, 0.3], b = [0.8, 0.15, -0.58];
+      var nl = Math.hypot(l[0], l[1], l[2]), nb = Math.hypot(b[0], b[1], b[2]);
+      gl.uniform3f(loc.uL, l[0] / nl, l[1] / nl, l[2] / nl);   // the light, low from the top left, so the relief shows
+      gl.uniform3f(loc.uB, b[0] / nb, b[1] / nb, b[2] / nb);   // the rim, from behind on the right
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.clearColor(0, 0, 0, 0);
+      ready = true;
+      drawnAt = null;
+    }
+
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); ready = false; }, false);
+    cv.addEventListener('webglcontextrestored', init, false);
+    (window.requestIdleCallback || function (f) { return setTimeout(f, 300); })(init);
+
+    // Rotation about an axis, row by row
+    function axisAngle(x, y, z, a) {
+      var l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+      var c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+      return [t * x * x + c, t * x * y - s * z, t * x * z + s * y,
+              t * x * y + s * z, t * y * y + c, t * y * z - s * x,
+              t * x * z - s * y, t * y * z + s * x, t * z * z + c];
+    }
+    function mul(a, b) {
+      var o = [];
+      for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) o.push(a[3 * r] * b[c] + a[3 * r + 1] * b[3 + c] + a[3 * r + 2] * b[6 + c]);
+      return o;
+    }
+    var TILT = mul(axisAngle(1, 0, 0, 0.42), axisAngle(0, 0, 1, -0.3));
+
+    return {
+      // The canvas: px CSS px square, at the screen's pixel ratio (within reason)
+      size: function (px, dpr) {
+        var dev = Math.min(1100, Math.round(px * Math.min(dpr, 1.5)));
+        if (dev === size) return;
+        size = dev;
+        drawnAt = null;
+        cv.width = cv.height = dev;
+        cv.style.width = cv.style.height = px + 'px';
+      },
+      // Show it turned by `turn` (radians) at k of its largest size (px
+      // across, at that size). Returns how much the screen should scale
+      // what is drawn, or 0 if there is nothing to show yet.
+      draw: function (turn, k, px, now) {
+        if (!ready || !size) return 0;
+        // Draw a touch bigger than needed and let the page shrink it, so a
+        // small change of size draws nothing; the slow turn is drawn at most
+        // every 50ms, and only once it has moved most of a pixel
+        var fits = drawnAt !== null && k <= drawnK && k > drawnK * 0.86;
+        if (fits && (Math.abs(turn - drawnAt) * k * px < 0.7 || now - drawnT < 50)) return k / drawnK;
+        drawnAt = turn; drawnT = now;
+        drawnK = Math.min(1, k * 1.08);
+        var R = mul(axisAngle(0.25, 1, 0.18, turn), TILT);
+        var side = Math.max(2, Math.round(size * drawnK));
+        gl.viewport(((size - side) / 2) | 0, ((size - side) / 2) | 0, side, side);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        // WebGL wants it column by column
+        gl.uniformMatrix3fv(loc.uR, false, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
+        // Under about 75 device pixels across the radius, the finer mesh adds nothing you can see
+        if (side < 200) gl.drawElements(gl.TRIANGLES, coarse, gl.UNSIGNED_SHORT, fine * 2);
+        else gl.drawElements(gl.TRIANGLES, fine, gl.UNSIGNED_SHORT, 0);
+        return k / drawnK;
+      }
+    };
   }
 
   /* ---------------------------------------------------------------------
@@ -876,10 +1132,14 @@
      F. The camera follows the rope through the journey, its angle
         drifting a little as it goes, with dust floating in the space
         behind the cards.
-     G. Past the last card the rope turns down. The camera closes in on
-        the turn and settles with the rope running down the middle of the
-        screen, out through the bottom; then the page carries on down with
-        it, into the work.
+     G. Past the last card the rope turns down, out through the bottom of
+        the screen, and ends. The camera stops while the last card forms and
+        for a moment to read it; a meteoroid hangs far back at the top right.
+     H. Then the camera flies on: in, to the right and a little up,
+        towards the meteoroid, and the cards and the rope slide away out of
+        the frame, the dust streaming past. The work scrolls in over this
+        same shot (the stage stays pinned behind it), the camera still
+        drifting slowly towards the meteoroid behind the title and cards.
      --------------------------------------------------------------------- */
   (function story() {
     var section = document.querySelector('[data-story]');
@@ -904,6 +1164,9 @@
     var rope = createRope(section.querySelector('[data-rope]'));
     var cells = createCells(section.querySelector('[data-cells]'));
     var dust = createDust(section.querySelector('[data-dust]'));
+    var rockCv = section.querySelector('[data-rock]');
+    var rock = rockCv ? createRock(rockCv) : null;
+    var work = document.querySelector('[data-cases]');   // scrolls in over the last shot
     var SIDE = Math.PI / 2;          // camera yaw that faces the words square on
 
     var W = 0, H = 0;
@@ -916,6 +1179,9 @@
     var Q = {};
     var pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 1 };
     var side = { x: 0, y: 0, z: 0, yaw: SIDE, pitch: 0, d: 1 };
+    var ROCK = null;                 // the meteoroid: where it is in the world, and how big
+    var leave = 1;                   // how much of the last shot is still on screen as it scrolls away
+    var RQ = {};
 
     // Fit both lines to the face; the cuboid is as deep as a face is tall,
     // so the second face arrives at the size the first one left at.
@@ -1089,11 +1355,13 @@
       M.swayYaw = (mobile ? 2.6 : 5) * RAD;
       M.swayPitch = (mobile ? 1.4 : 2.6) * RAD;
       M.swayP = 2.8 * M.CW;
-      // At the end it comes closer, with the rope's turn just above the
-      // middle of the screen and its run down the middle
-      M.kEnd = mobile ? 1.3 : 1.5;
-      M.dEnd = F / M.kEnd;
-      M.yEnd = 0.04 * H / M.kEnd;      // the turn stays near the middle, so the drop below it is short
+      // H: the flight at the end: how far in (world px towards the space
+      // behind the cards), to the right and up, and how far it turns
+      M.flyX = 0.7 * F;
+      M.flyZ = (mobile ? 1.25 : 1.1) * W;
+      M.flyY = 0.3 * H;
+      M.flyYaw = (mobile ? 6 : 9) * RAD;
+      M.flyPitch = 3 * RAD;
 
       // Scroll map, in px of scroll inside the section
       M.rot0 = 0.06 * H; M.rot1 = 0.9 * H;       // A
@@ -1114,32 +1382,34 @@
 
       // G: the camera stops as the rope turns down past the last card,
       // with the card and the turn in view, and holds while the card forms
-      // and for a pause to read it. Then it closes in on the rope's run
-      // down the middle, and the page moves on.
-      var yBottom = M.yEnd + H / 2 / M.kEnd;      // the bottom of the screen then, in world y
-      var sJoin = path.sS3 + (yBottom - M.R2);    // where the rope leaves the screen
+      // and for a pause to read it.
+      var sJoin = path.sS3 + (H / 2 - M.R2);      // where the rope leaves the bottom of the screen
       M.headL = clamp(0.1 * W, 90, 170);
       M.sStop = sJoin + 1.5 * M.headL;            // the head stops well past it, so its loose end is out of sight
       M.stopR = 0.25 * W;                         // how gently the camera stops
       M.sRead = path.sAtX(M.x5 + 1.15 * M.full - M.ahead);   // the last card is in, words, grain and all
       M.z0 = Math.max(scrollAtHead(M.sRead), scrollAtHead(path.sAtX(M.zRun + M.stopR / 2))) + (mobile ? 0.5 : 0.42) * H;
-      M.zt = M.z0;
-      M.z1 = M.z0 + (mobile ? 0.85 : 0.75) * H;
-      M.end = Math.max(M.z1 + 0.1 * H, scrollAtHead(M.sStop) + 0.05 * H);
+      // H: then it flies on until zF. The work starts in from the bottom of
+      // the screen at zW, near the end of the flight, and the stage stays
+      // pinned behind it until it has gone by
+      M.zF = M.z0 + (mobile ? 1.5 : 1.4) * H;
+      M.zW = M.zF - 0.45 * H;
+      var workH = 0;
+      if (work) {
+        work.style.marginTop = '';
+        workH = work.offsetHeight;
+        work.style.marginTop = (-workH) + 'px';
+      }
+      M.end = Math.max(M.zF + 0.1 * H, M.zW + workH);
       section.style.height = Math.round(M.end + H) + 'px';
-
-      // The rope as it leaves the bottom of the screen, string for string,
-      // for the wire over the work to carry on from
-      ROPE.end = {
-        r: M.rLine * M.kEnd,                       // the bundle's radius on screen
-        twist: CABLE.TWIST / M.kEnd,               // its twist, per screen px
-        phase: sJoin * CABLE.TWIST,
-        lwK: Math.pow(M.kEnd, 0.65),
-        alpha: alphaFor(M.sStop - path.sA2),
-        u: (M.zRun - M.palZ0) / M.palStep,        // where it is in the pastels
-        step: M.palStep * M.kEnd                   // and how far, on screen, one pastel runs
-      };
-      ROPE.end.colour = pastelAt(ROPE.end.u);
+      // After the flight the camera keeps drifting on towards the meteoroid
+      // while the work goes by: this much further in all
+      var xEnd = (M.end - M.z0) / (M.zF - M.z0);
+      var drEnd = Math.max(1, ramp(xEnd - 0.55, 0.6));
+      M.driftX = 0.16 * F / drEnd;
+      M.driftZ = 0.1 * W / drEnd;
+      M.rockIn0 = scrollAtHead(path.sAtX(M.x5 - 0.6 * M.CW));   // the meteoroid fades in as the last card forms
+      M.rockIn1 = M.z0 - 0.15 * H;
 
       // The rope is as it was through the words, then draws into a fine,
       // tightly wound cable before the journey
@@ -1165,27 +1435,64 @@
         n: mobile ? 260 : 560,
         z0: M.xJ - 0.6 * W, z1: M.zRun + 1.3 * W,
         y0: -1.15 * H, y1: 2.1 * H,
-        depth: 2.4 * F
+        depth: 2.4 * F,
+        // ...and more where the camera flies on at the end
+        more: { n: mobile ? 170 : 380, z0: M.x5 - 0.3 * W, z1: M.zRun + 3 * W, y0: -2.4 * H, y1: 0.9 * H }
       }, cam);
+      placeRock(mobile, dpr);
       prevHead = null;
+    }
+
+    // The meteoroid: far back at the top right while the camera holds on
+    // the last card, and nearer once it has flown on, clear of the title.
+    // It drifts a little through the space between the two as the camera
+    // flies (it is a meteoroid), which lets both shots sit right.
+    function placeRock(mobile, dpr) {
+      ROCK = null;
+      if (!rock) return;
+      var m = Math.min(W, H);
+      var e0 = mobile ? [0.8, 0.13, 0.1 * m] : [0.85, 0.16, 0.068 * m];   // at the hold: where (share of the screen) and how big (radius, px)
+      var e1 = mobile ? [0.72, 0.17, 0.15 * m] : [0.84, 0.165, 0.105 * m];   // once it has flown on
+      var r = e1[2] * 1.35;                      // its radius in the world: 1.35 F from the camera then
+      function along(t, e) {
+        var p = poseAt(t, M.zRun);
+        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d);
+        var a = cam.F, b = (e[0] - 0.5) * W, c = (e[1] - 0.5) * H;
+        var d = [a * cam.fx + b * cam.rx + c * cam.ux, a * cam.fy + b * cam.ry + c * cam.uy, a * cam.fz + b * cam.rz + c * cam.uz];
+        var dist = r * cam.F / e[2] * Math.hypot(d[0], d[1], d[2]) / a;   // depth along the view, to look e[2] across
+        var len = Math.hypot(d[0], d[1], d[2]);
+        return [cam.cx + dist * d[0] / len, cam.cy + dist * d[1] / len, cam.cz + dist * d[2] / len];
+      }
+      ROCK = { p0: along(M.z0, e0), p1: along(M.zF, e1), r: r, x: 0, y: 0, z: 0 };
+      // Drawn at the largest it gets, at the very end
+      var pe = poseAt(M.end, M.zRun);
+      cam.set(pe.x, pe.y, pe.z, pe.yaw, pe.pitch, pe.d);
+      cam.project(ROCK.p1[0], ROCK.p1[1], ROCK.p1[2], RQ);
+      ROCK.big = r * RQ.k * 1.04;
+      ROCK.px = Math.ceil(3.5 * ROCK.big);
+      rock.size(ROCK.px, dpr);
     }
 
     // The camera at scroll t, with the head at z = hz along the journey
     function poseAt(t, hz) {
       if (t <= M.k0) return mixPose(M.P0, M.P0, 0);
       if (t <= M.k1) return mixPose(M.P0, M.P1, easeInOut((t - M.k0) / (M.k1 - M.k0)));
-      var u = easeInOut(clamp((t - M.z0) / (M.z1 - M.z0)));   // closing in at the end
-      var uy = easeInOut(clamp((t - M.zt) / (M.z1 - M.zt)));  // and following the rope down as it turns
+      // H: the flight at the end, and the slow drift that carries on from
+      // it (it gathers pace as the flight slows, so the camera never stops)
+      var x = (t - M.z0) / (M.zF - M.z0);
+      var u = easeInOut(clamp(x));
+      var dr = ramp(x - 0.55, 0.6);
       var c = camZ(t, hz);
       // Along the journey the angle drifts as the camera moves on, so you
       // see the cards a little from one side, then the other
       var sw = smoothstep(M.k3 - 0.4 * H, M.k3 + 0.5 * H, t) * (1 - u);
       var ph = TAU * (c - M.cam0) / M.swayP;
-      side.z = lerp(c, M.zRun, u);
-      side.y = M.yEnd * uy;
-      side.d = lerp(M.F, M.dEnd, u);
-      side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9);
-      side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2);
+      side.x = M.flyX * u + M.driftX * dr;
+      side.z = c + M.flyZ * u + M.driftZ * dr;
+      side.y = -M.flyY * u;
+      side.d = M.F;
+      side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9) + M.flyYaw * u;
+      side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2) - M.flyPitch * u;
       if (t <= M.k2) return mixPose(M.P1, side, easeInOut((t - M.k1) / (M.k2 - M.k1)));
       return side;
     }
@@ -1196,6 +1503,7 @@
         var r = section.getBoundingClientRect();
         inView = r.bottom > 0 && r.top < vh;
         tsT = clamp(-r.top, 0, M.end);
+        leave = smoothstep(0.7 * vh, 0.99 * vh, r.bottom);   // 1 while pinned, 0 by the time the colour changes
       },
       write: function (now) {
         if (!inView) return;
@@ -1212,7 +1520,6 @@
         prevHead = hs;
         roll = approach(roll, 0.3 + Math.min(Math.abs(headVel) * 0.06, 0.7), 0.08);
         spin = (spin + 0.004 * dtScale + headVel * 0.0012 * dtScale) % TAU;
-        ROPE.spin = spin;
 
         /* Camera */
         var p = poseAt(t, headZ);
@@ -1250,8 +1557,10 @@
           soft = { x0: x0 + 0.03 * (x1 - x0), x1: x1 - 0.03 * (x1 - x0), f: 0.1 * (x1 - x0), k: tagO };
         }
 
-        /* The journey: cards form where the rope's head reaches them */
-        var formed = t > M.k2;
+        /* The journey: cards form where the rope's head reaches them. Once
+           the camera has flown on they are out of the frame, and rest */
+        var flown = t > M.z0 + 0.8 * (M.zF - M.z0);
+        var formed = t > M.k2 && !flown;
         var inAt = function (x) { return headX + M.ahead - x; };
         setStyle(plane, 'visibility', formed ? 'visible' : 'hidden');
         if (formed) {
@@ -1269,12 +1578,31 @@
           ? [cam.cx, cam.cy, cam.cz, cam.fx * 1e3, cam.fy * 1e3].map(function (v) { return v.toFixed(1); }).join('|') + '|' + hs.toFixed(1)
           : 'off';
         cells.draw({ off: !formed, inAt: inAt, key: key });
-        dust.draw({ on: formed, alpha: smoothstep(M.k2, M.k3, t), t: now });
+
+        /* The meteoroid, far back, slowly turning; the dust behind it hidden */
+        var hide = null;
+        if (rock && ROCK) {
+          var ro = smoothstep(M.rockIn0, M.rockIn1, t);
+          var rm = easeInOut(clamp((t - M.z0) / (M.zF - M.z0)));
+          ROCK.x = lerp(ROCK.p0[0], ROCK.p1[0], rm);
+          ROCK.y = lerp(ROCK.p0[1], ROCK.p1[1], rm);
+          ROCK.z = lerp(ROCK.p0[2], ROCK.p1[2], rm);
+          cam.project(ROCK.x, ROCK.y, ROCK.z, RQ);
+          var rr = RQ.d > 1 ? ROCK.r * RQ.k : 0;
+          var shown = ro > 0.005 && rr > 1 && RQ.x > -2 * rr && RQ.x < W + 2 * rr && RQ.y > -2 * rr && RQ.y < H + 2 * rr;
+          var sk = shown ? rock.draw(now * 0.00013, rr / ROCK.big, 2 * ROCK.big, now) : 0;
+          if (sk) {
+            setStyle(rockCv, 'opacity', ro.toFixed(3));
+            setStyle(rockCv, 'transform', 'translate3d(' + (RQ.x - ROCK.px / 2).toFixed(1) + 'px,' + (RQ.y - ROCK.px / 2).toFixed(1) + 'px,0) scale(' + sk.toFixed(4) + ')');
+            hide = { x: RQ.x, y: RQ.y, r: 0.92 * rr, d: RQ.d };
+          } else setStyle(rockCv, 'opacity', '0');
+        }
+        dust.draw({ on: t > M.k2, alpha: smoothstep(M.k2, M.k3, t) * leave, t: now, hide: hide });
 
         /* The rope */
         rope.draw({
           s0: 0, s1: hs,
-          t: now, alpha: 1,
+          t: now, alpha: flown ? 0 : 1,
           radius: function (s) { return lerp(M.rHero, M.rLine, smoothstep(M.taper0, M.taper1, s)); },
           loose: function (s) { return 1 - smoothstep(M.taper0, M.taper1, s); },
           colourAt: colourAt,
@@ -1284,27 +1612,30 @@
           ta: M.taper0, tb: M.taper1,
           roll: roll, spin: spin, headL: M.headL, kh: TAU / (M.headL * 2.6),
           stagger: clamp(0.02 * W, 14, 30),
-          breakAfter: breakAfter,
-          seam: t > M.z1
+          breakAfter: breakAfter
         });
       }
     });
   })();
 
   /* ---------------------------------------------------------------------
-     04 · Case studies — each card rises into place as it scrolls in
+     04 · Case studies — the title and each card come in out of the space
+     as they scroll in: from further back, tipped away a little, settling
+     flat and full size
      --------------------------------------------------------------------- */
   (function cases() {
     if (!motion) return;
+    var title = document.querySelector('.cases__title');
     var items = slice(document.querySelectorAll('[data-case]')).map(function (el) {
       return { el: el, card: el.querySelector('.case__card'), p: 0, cur: 0, on: false };
     });
+    if (title) items.unshift({ el: title, card: title, p: 0, cur: 0, on: false, title: true });
 
     modules.push({
       read: function () {
         items.forEach(function (it) {
           var r = it.el.getBoundingClientRect();   // the article never moves, its card does
-          it.p = clamp((vh - r.top) / (0.75 * vh));
+          it.p = clamp((vh - r.top) / ((it.title ? 0.5 : 0.75) * vh));
           it.on = r.top < 1.3 * vh && r.bottom > -0.3 * vh;
         });
       },
@@ -1312,170 +1643,15 @@
         items.forEach(function (it) {
           if (!it.on && it.cur === it.p) return;
           it.cur = approach(it.cur, it.p, 0.12);
-          var e = easeOut(it.cur);
+          var e = easeOut(it.cur), q = 1 - e;
+          if (it.title) {
+            setStyle(it.card, 'opacity', smoothstep(0, 0.6, it.cur).toFixed(3));
+            setStyle(it.card, 'transform', 'translate3d(0,' + (q * 0.06 * vh).toFixed(1) + 'px,0) scale(' + (0.9 + 0.1 * e).toFixed(4) + ')');
+            return;
+          }
           setStyle(it.card, 'opacity', e.toFixed(3));
-          setStyle(it.card, 'transform', 'translate3d(0,' + ((1 - e) * 0.14 * vh).toFixed(1) + 'px,0) scale(' + (0.93 + 0.07 * e).toFixed(4) + ')');
+          setStyle(it.card, 'transform', 'perspective(1400px) translate3d(0,' + (q * 0.12 * vh).toFixed(1) + 'px,' + (-q * 240).toFixed(1) + 'px) rotateX(' + (q * 9).toFixed(3) + 'deg)');
         });
-      }
-    });
-  })();
-
-  /* ---------------------------------------------------------------------
-     The wire over the work — the journey's rope, carried on. It comes in
-     at the top centre exactly as the rope left the bottom of the screen
-     above, string for string; the two overlap by SEAM px and cross-fade,
-     so the join never shows. As the section rises it curves away in one
-     soft sweep and off past the right edge above the title. As the title
-     comes in the camera seems to draw back: the wire settles behind,
-     finer and fainter, and stays there while the cards scroll over it.
-     --------------------------------------------------------------------- */
-  (function caseWire() {
-    if (!motion) return;
-    var cv = document.querySelector('[data-case-wire]');
-    if (!cv) return;
-    var section = cv.parentNode;
-    var ctx = cv.getContext('2d');
-    var strands = CABLE.list, TIERS = CABLE.TIERS;
-    var NB = 16;                     // steps of settling back, each drawn as its own strokes
-    var W = 0, H = 0, dpr = 1, L = 1;
-    var PX = [], PY = [], NX = [], NY = [], LS = [];
-    var p = 0, back = 0, top = 0, on = false, drawn = false;
-    var FALLBACK = { r: 6, twist: CABLE.TWIST / 1.8, phase: 0, lwK: 1.5, alpha: 1, u: 1.3, step: 1100 };
-
-    function bez(a, b, c, d, t) { var u = 1 - t; return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d; }
-
-    function measure() {
-      W = vw; H = vh;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round((H + SEAM) * dpr);   // it starts SEAM px above the section, over the rope's end
-      cv.style.height = (H + SEAM) + 'px';
-      // From SEAM px above the top centre, where the rope comes in, it
-      // bends away at once in one long, soft curve and sweeps out past the
-      // right edge. Canvas y is the section's y + SEAM.
-      var y0 = SEAM;
-      var segs = [
-        [0.5 * W, 0, 0.5 * W, y0 / 3, 0.5 * W, 2 * y0 / 3, 0.5 * W, y0],
-        [0.5 * W, y0, 0.5 * W, y0 + 0.13 * H, 0.6 * W, y0 + 0.21 * H, 0.76 * W, y0 + 0.215 * H],
-        [0.76 * W, y0 + 0.215 * H, 0.856 * W, y0 + 0.218 * H, 0.97 * W, y0 + 0.2 * H, 1.04 * W + 20, y0 + 0.172 * H]
-      ];
-      var steps = [8, 110, 90];
-      PX = []; PY = [];
-      segs.forEach(function (g, k) {
-        for (var j = k ? 1 : 0; j <= steps[k]; j++) {
-          PX.push(bez(g[0], g[2], g[4], g[6], j / steps[k]));
-          PY.push(bez(g[1], g[3], g[5], g[7], j / steps[k]));
-        }
-      });
-      // Distance along it, from the section's top (so negative over the seam)
-      LS = []; NX = []; NY = []; L = -y0;
-      for (var m = 0; m < PX.length; m++) {
-        if (m) L += Math.hypot(PX[m] - PX[m - 1], PY[m] - PY[m - 1]);
-        LS.push(L);
-        var a = Math.max(0, m - 1), b = Math.min(PX.length - 1, m + 1);
-        var dx = PX[b] - PX[a], dy = PY[b] - PY[a], len = Math.hypot(dx, dy) || 1;
-        NX.push(-dy / len); NY.push(dx / len);
-      }
-      drawn = false;
-    }
-
-    function clear() {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, cv.width, cv.height);
-    }
-
-    // How far the wire has settled back at sm along it: not at all where
-    // it meets the rope above while that is on screen, all the way once
-    // the title is in
-    function settle(sm) { return back * smoothstep(0, 0.24 * H, sm + Math.max(0, -top)); }
-
-    function band(arr, i) { return arr[i] || (arr[i] = new Path2D()); }
-
-    modules.push({
-      measure: measure,
-      read: function () {
-        var r = section.getBoundingClientRect();
-        top = r.top;
-        on = r.top < vh && r.bottom > 0;
-        // It runs on as the section rises into view...
-        p = easeInOut(clamp((vh - r.top) / (0.95 * vh)));
-        // ...and settles back as the title comes in
-        back = smoothstep(0.62 * vh, 0.08 * vh, r.top);
-      },
-      write: function (now) {
-        if (!on || p <= 0) {
-          if (drawn) { clear(); drawn = false; }
-          return;
-        }
-        var E = ROPE.end || FALLBACK;
-        clear();
-        drawn = true;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.lineCap = 'butt';            // its steps join end to end, with no doubled-up ends
-        ctx.lineJoin = 'round';
-        // The colours carry on from where the rope left off
-        var grad = ctx.createLinearGradient(0.5 * W, 0, 1.04 * W, 0);
-        var run = 0.54 * W / E.step;
-        for (var g = 0; g <= 4; g++) grad.addColorStop(g / 4, css(pastelAt(E.u + run * g / 4)));
-        ctx.strokeStyle = grad;
-
-        var head = p * L;                  // the seam above the section is always drawn: LS < 0 there
-        var phase = E.phase + ROPE.spin + now * CABLE.TURN;
-        var lines = [], cores = [];
-        for (var i = 0; i < strands.length + 1; i++) {
-          var sd = strands[i];
-          var core = i === strands.length;      // the middle line, for the glow
-          var end = core ? head : head - sd.e * 14 * (1 - p);   // the strings end a little apart while it runs on
-          if (end <= -SEAM) continue;
-          var prev = -1, lx = 0, ly = 0;
-          // Each string steps back at its own point, so their joins never line up across the bundle
-          var jit = core ? 0 : ((i * 0.618034) % 1) - 0.5;
-          for (var m = 0; m < PX.length; m++) {
-            var sm = Math.min(LS[m], end);
-            var x = PX[m], y = PY[m];
-            if (LS[m] > end && m) {          // the tip, between two samples
-              var f = (end - LS[m - 1]) / Math.max(1e-6, LS[m] - LS[m - 1]);
-              x = lerp(PX[m - 1], PX[m], f); y = lerp(PY[m - 1], PY[m], f);
-            }
-            var st = settle(sm);
-            var b = Math.max(0, Math.min(NB - 1, Math.round(st * (NB - 1) + jit)));
-            if (!core) {
-              // Round the bundle, drawn together at the tip while it runs on
-              var o = sd.rad * E.r * (1 - 0.58 * st) * Math.sin(sd.ph + sm * E.twist + phase) *
-                (p < 1 ? Math.min(1, 0.4 + (head - Math.max(sm, 0)) / 80) : 1);
-              x += NX[m] * o; y += NY[m] * o;
-            }
-            var ln = core ? band(cores, b) : band(lines, sd.tier * NB + b);
-            if (prev < 0) ln.moveTo(x, y);
-            else if (b !== prev) { ln.moveTo(lx, ly); ln.lineTo(x, y); }
-            else ln.lineTo(x, y);
-            prev = b; lx = x; ly = y;
-            if (LS[m] >= end) break;
-          }
-        }
-        // Glow first, then the strings, each step a little finer and fainter
-        for (var k = 0; k < NB; k++) {
-          if (!cores[k]) continue;
-          var sk = k / (NB - 1);
-          for (var q = 0; q < GLOW.length; q++) {
-            ctx.globalAlpha = GLOW[q].a * lerp(E.alpha, 0.2, sk);
-            ctx.lineWidth = 2 * E.r * (1 - 0.58 * sk) + GLOW[q].w * lerp(E.lwK, 0.8, sk);
-            ctx.stroke(cores[k]);
-          }
-        }
-        for (var t = 0; t < 3; t++) {
-          for (var n = 0; n < NB; n++) {
-            var pl = lines[t * NB + n];
-            if (!pl) continue;
-            var sn = n / (NB - 1);
-            ctx.globalAlpha = TIERS[t].a * lerp(E.alpha, 0.3, sn);
-            ctx.lineWidth = TIERS[t].lw * lerp(E.lwK, 0.8, sn);
-            ctx.stroke(pl);
-          }
-        }
-        ctx.globalAlpha = 1;
-        // Fade in over the rope's end, above the section
-        seamMask(ctx, W, 0, SEAM, function (t) { return t; });
       }
     });
   })();
@@ -1509,7 +1685,12 @@
         var h = parts[0].row.offsetHeight;
         R = h / (2 * Math.tan(step / 2 * RAD)) + 2;
         // On phones, push the drum back so the front frame keeps its true size
-        drum.style.transform = root.clientWidth <= 760 ? 'translateZ(' + (-R).toFixed(1) + 'px)' : 'none';
+        var phone = root.clientWidth <= 760;
+        drum.style.transform = phone ? 'translateZ(' + (-R).toFixed(1) + 'px)' : 'none';
+        // Elsewhere its front is nearer you than the page, which makes the
+        // captions look larger: scale their type back to the journey's sizes
+        var P = parseFloat(getComputedStyle(section.querySelector('.reel__stage')).perspective) || 1700;
+        section.style.setProperty('--reel-k', phone ? '1' : ((P - R) / P).toFixed(4));
         section.style.height = Math.round(vh + (total - 1) * 0.8 * vh + 0.5 * vh) + 'px';
       },
       read: function () {
@@ -1536,6 +1717,32 @@
           var neg = smoothstep(4, 22, Math.abs(a));
           setStyle(pt.img, 'filter', neg > 0.005 ? 'invert(' + neg.toFixed(3) + ') sepia(' + (neg * 0.25).toFixed(3) + ')' : 'none');
         });
+      }
+    });
+  })();
+
+  /* ---------------------------------------------------------------------
+     The page's colour — black, then mint for the photos and the statement,
+     then black again for the concepts. The whole screen eases from one to
+     the other (a CSS transition, about a second) once a section is well
+     on screen, like the reference, instead of a gradient scrolling past.
+     --------------------------------------------------------------------- */
+  (function backdrop() {
+    var el = document.querySelector('[data-backdrop]'), root = document.documentElement;
+    var from = document.querySelector('[data-reel]');
+    var to = document.querySelector('[data-concepts]');
+    if (!el || !from || !to || !motion) return;
+    var mint = false, want = false;
+    modules.push({
+      read: function () {
+        var a = from.getBoundingClientRect().top, b = to.getBoundingClientRect().top;
+        want = a < 0.7 * vh && b > 0.6 * vh;
+      },
+      write: function () {
+        if (want === mint) return;
+        mint = want;
+        el.classList.toggle('is-mint', mint);
+        root.classList.toggle('on-mint', mint);   // the statement's ink follows it
       }
     });
   })();

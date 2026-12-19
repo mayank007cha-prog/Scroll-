@@ -22,19 +22,22 @@ The spacing and scroll feel follow liminalrecruitment.com. Colours, the order of
 
 ## The flow
 
-The first three folds are one continuous camera shot. A single 3D camera in `main.js` films the words (as CSS 3D) and the rope (on a canvas), so both share the same perspective.
+The first three folds and the start of the work are one continuous camera shot. A single 3D camera in `main.js` films the words (as CSS 3D), the rope (on a canvas) and a stone meteoroid (WebGL), so all of them share the same perspective.
+
+Behind every section sits one fixed backdrop. It is black, and turns mint for the film reel and the statement and black again for the concepts: the whole screen eases from one colour to the other over about a second once a section is well on screen, as on the reference site, instead of a gradient band scrolling past.
 
 1. **Hero.** Only the words are shown, written on the faces of an invisible cuboid that is seen at an angle. MAYANK sits on the front face. On scroll the cuboid turns, MAYANK tips up and away, and the tagline comes up from below.
 2. **The rope comes in.** A rope of many thin strings comes from the back left, along the cuboid's long axis and in the same perspective as the words. It passes behind the tagline, going soft and out of focus there, and the tagline's two lines ease apart as it crosses, so the rope ends up running through a clear gap between them. The camera eases back a little.
 3. **Square on.** The camera swings round until it faces the words and the rope square on. The rope is now one straight line running left to right behind the tagline. It never turns.
 4. **The pan.** The rope's head waits while the camera moves on to where the journey starts. The words slide away to the left and fade, until only the tip of the rope is left at the screen's left edge, where the first card begins.
 5. **Journey.** The cards are laid out as in the Figma: a checkerboard, mint, teal and lavender above the line and sand and blue below it, with the black between them left empty. The rope runs on to the right between the two rows as a fine cable of twelve strings that wind loosely round each other and keep slowly turning. It is a soft pastel gradient (mint, teal, blue, lavender, sand), with a faint glow, and its colour never matches the card beside it. Once it is long enough to cross the screen, its tail fades towards the back. Each card assembles from small square particles as the rope reaches it. The photo or drawing comes in as its side lands, the words once theirs has, and last a fine paper grain settles into the card's colour. The camera's angle drifts a few degrees as it moves, so the cards are seen in perspective, and small particles float at every depth in the space behind them. The two photos stand on the rope. The drawings keep moving quietly: the dashed outlines creep along, the keyframe dot travels its path, the toggle flips, and the UI/UX window floats off its shadow. The photos stay still. On a phone, one card fills the width, and the rope's head runs just off the right edge so each card has formed by the time it reaches the middle.
-6. **The end of the journey.** The camera eases to a stop as the rope reaches its last stretch, and the lavender DigiMantra card stays on screen, fully formed and readable, for a moment of scrolling. Then the rope bends down in a wide, soft curve, the camera comes a little closer with the curve near the middle of the screen, and the rope runs on down out of the bottom of it. Nothing vanishes: the page simply moves on down.
-7. **Case studies.** The rope carries straight on into this section: it comes in at the top centre exactly where it left the screen above, string for string and colour for colour, so it reads as one line. Where the two meet they overlap by a few pixels and cross-fade, so there is no seam at any screen density. It curves straight away into one smooth sweep off past the right edge above "Some of my recent work", with no long straight drop. As the title comes in, the camera seems to draw back: the wire settles behind, finer and fainter, and stays there while the cards scroll up over it one after another.
-8. **Film reel.** The background fades to mint through an eased, grained blend. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it.
-9. **Statement.** "My mind never switches off…", set large across the screen, blurs in one word at a time. Then the mint fades back to black, the same eased, grained way.
-10. **Concepts.** On black, three tall interaction-concept cards slide in one at a time as you scroll. The next card waits at the right edge, dimmed. Each card holds an empty phone screen. On hover, a card fills with its pastel (mint, sand or blue) and its text turns dark.
-11. **Contact** fills one screen: a short line, "Let’s talk." and three buttons. Then a footer with MAYANK, which rotates into place the same way as the hero.
+6. **The end of the journey.** The camera eases to a stop as the rope reaches its last stretch, and the lavender DigiMantra card stays on screen, fully formed and readable, for a moment of scrolling. A rough stone meteoroid has drifted in, small and far off, at the top right, slowly turning, with a cool pastel light on its rim and the same grain as the rest of the page. The rope bends down and ends here: it does not carry on into the work.
+7. **The flight.** The camera moves in and flies on to the right, toward the meteoroid, through the floating particles, which drift past at every depth. The meteoroid grows as you near it but stays in the back, at the top right.
+8. **Case studies.** "Some of my recent work" and then the three cards come in over that same shot, out of the depth of the space: each eases forward from a little way back and tilted, as if the camera were passing it, while the meteoroid stays behind them. The camera keeps drifting slowly on until the last card has passed.
+9. **Film reel.** The screen turns mint. Five photos sit on a negative film reel that rolls as you scroll, tilted to the left, with its top and bottom dissolving into the background. Each frame develops from negative to colour as it reaches the front, and its caption rolls in beside it, at the same size on screen as the journey cards' text.
+10. **Statement.** "My mind never switches off…", set large across the screen, blurs in one word at a time. Then the screen turns back to black and the statement's text turns light with it.
+11. **Concepts.** On black, three tall interaction-concept cards slide in one at a time as you scroll. The next card waits at the right edge, dimmed. Each card holds a phone: a dark body with a whitish screen and no panel behind it. On hover, a card fills with its pastel (mint, sand or blue) and its text turns dark.
+12. **Contact** fills one screen: a short line, "Let’s talk." and three buttons. Then a footer with MAYANK, which rotates into place the same way as the hero.
 
 ## Things to replace
 
@@ -54,7 +57,7 @@ Most of the story's numbers live in `measure()` inside `story()` in `main.js`. D
 | The opening camera angle | `yaw0` and `pitch0` in `story.measure` |
 | The camera's pull-back as the rope comes in | `M.P1` (distance) |
 | How far the tagline's lines part for the rope | `M.part` (in em; the second line moves 1.3 times as far, and phones get more so the gap clears the rope) |
-| Scroll stages | `M.rot0`/`M.rot1` (the turn of the words), `M.k0` (rope in), `M.k1`/`M.k2` (camera swings to square on), `M.k3` (the camera reaches the journey; the rope runs on from here), then `M.z0`–`M.end` (the close-up at the end) |
+| Scroll stages | `M.rot0`/`M.rot1` (the turn of the words), `M.k0` (rope in), `M.k1`/`M.k2` (camera swings to square on), `M.k3` (the camera reaches the journey; the rope runs on from here), then `M.z0` (the flight starts), `M.zW` (the work starts coming in), `M.zF` (the flight ends) and `M.end` |
 | Where the rope's head is at each stage | `z1`, `z2` and `zA`, next to the scroll stages |
 | Where the journey starts | `M.xJ` (the first card's left edge, measured from the words) |
 | Where the Journey link lands | `M.jAt` |
@@ -62,22 +65,24 @@ Most of the story's numbers live in `measure()` inside `story()` in `main.js`. D
 | Where the rope's head sits on screen | `M.lead` while the words turn (0.38 of the width right of centre; 0.62 on phones), then `hp` in `measure` along the journey (0.84 of the width; 1.12 on phones, just off the edge) |
 | The camera's drift along the journey | `M.swayYaw`, `M.swayPitch` (how many degrees either way) and `M.swayP` (over how far) |
 | The pause on the last card | `M.stopR` (how gently the camera stops at the turn), `M.sRead` (where the last card has fully formed); `M.z0` waits for both, then a further reading pause (0.42 of a screen; 0.5 on phones) |
-| The close-up at the end | `M.kEnd` (how much closer), `M.yEnd` (where the turn sits), and the scroll points `M.z0`, `M.zt` and `M.z1` |
+| The flight toward the meteoroid | `M.flyX` (how far in), `M.flyZ` (how far right), `M.flyY` (how far up), `M.flyYaw` and `M.flyPitch` (how much the camera turns toward it, in degrees); `M.driftX` and `M.driftZ` (the slow drift on while the cards pass) |
+| The meteoroid's place and size | `placeRock` in `story()`: `e0` (at the hold) and `e1` (after the flight), each as a share of the screen across and down plus a radius in px; `M.rockIn0`/`M.rockIn1` (when it fades in) |
+| The meteoroid's look | `createRock()` in `main.js`: the shape in `geometry()` (lumps, 20 craters, rough grain, and how much longer than tall it is), the key and rim light directions `l` and `b`, and the colours in the fragment shader `FS`; how fast it turns is the `now * 0.00013` in the story's `write` |
 | How the cards assemble | `M.L` (flight), `M.J` (scatter), `M.Yk` (lag away from the rope) and `M.ahead` (how far ahead of the rope the particles start); particle size `cs` in the `cells.configure` call |
 | Rope thickness | `M.rHero` (through the words) and `M.rLine` (the cable along the journey); number of loose strings through the words is `N` in `createRope` |
-| The cable | `CABLE`: `TWIST` (how tightly the strings wind), `TURN` (how fast they keep turning), `TIERS` (width and opacity of the three weights of line). The rope and the wire over the work share it |
+| The cable | `CABLE`: `TWIST` (how tightly the strings wind), `TURN` (how fast they keep turning), `TIERS` (width and opacity of the three weights of line) |
 | The rope's colours and glow | `PASTEL` (the colours in turn), `GLOW` (width and opacity of the glow), `M.palStep` (how far one colour runs), `alphaFor` (the fade towards the tail) |
 | The turn down after the last card | `M.R2` (radius; larger is softer) and `M.zRun` (where it turns) |
-| The join between the rope and the wire over the work | `SEAM` in `main.js` (how many px they overlap and cross-fade); `--seam` on `.cases__wire` must match it |
-| The particles behind the cards | the `dust.configure` call: `n` (how many) and `depth` |
+| The particles behind the cards | the `dust.configure` call: `n` (how many) and `depth`; `more` is the second batch spread along the flight |
 | The out-of-focus glow behind the words | `SOFT` in `createRope` |
 | Card size | `--card-w` and `--card-h` in the tokens at the top of `style.css`; the layout inside a card follows the card's width (`cqw`) |
-| The grain | `--grain` in the tokens at the top of `style.css`: one noise for every pastel and gradient (the journey cards, the black/mint blends, the reel and statement, the case covers and the concept cards on hover). It is the top background layer with `background-blend-mode: overlay`. `--grain-mint` is the same noise already blended into the mint, for the tall mint sections, where it is cheaper to paint; change both together |
+| The grain | `--grain` in the tokens at the top of `style.css`: one noise for every pastel and gradient (the journey cards, the backdrop, the reel and statement, the case covers, the phone screens and the concept cards on hover). It is the top background layer with `background-blend-mode: overlay`. `--grain-mint` is the same noise already blended into the mint, for the tall mint sections, where it is cheaper to paint; change both together |
 | The drawings' loops | `march`, `float`, `edit` and `sun` keyframes after the drawings in `style.css` |
 | Concept card size | `--card-w`, `--card-h` on `.concepts` |
-| The wire behind the case studies | `caseWire()` in `main.js`: its path is in `measure`; how far and how quickly it settles back is `settle` and `back` in `read` |
+| How the work comes in | the `cases` module in `main.js`: the title's and cards' opacity, rise, scale and tilt |
 | Case card size | `width` on `.cases__list` (`min(960px, 70vw)`; full width on phones) |
-| The black/mint blends | `.fade--to-mint` and `.fade--to-ink` in `style.css`; their stops are worked out in OKLab with an ease at both ends |
+| The black/mint colour change | `.backdrop` in `style.css` (the colours and the 1s transition); where it changes is `want` in the `backdrop` module in `main.js` |
+| Reel caption size | `.reel__cap` in `style.css`; `--reel-k` (set in the reel's `measure`) shrinks it by as much as the reel's perspective enlarges it, so on screen it matches the journey cards |
 | Scroll length of the reel and concepts | `height` on `html.motion .reel` and `html.motion .concepts` |
 | Smooth-scroll weight | `approach(current, target, 0.1, …)` in the `smooth` module (smaller is floatier) |
 
@@ -110,4 +115,4 @@ The journey cards size their type from the card's own width, as in the Figma (a 
 
 - With *reduce motion* turned on, nothing moves with scroll. The hero words stack flat above the journey, the journey becomes a grid of cards, the reel becomes a plain list, and the concept cards stack.
 - The header uses a difference blend, so it stays readable over black, pastel and mint sections.
-- The rope, the particles and the dust are decorative and hidden from screen readers. The cloned reel rows are hidden from screen readers too.
+- The rope, the particles, the dust and the meteoroid are decorative and hidden from screen readers. Without WebGL the meteoroid is simply left out. The cloned reel rows are hidden from screen readers too.
