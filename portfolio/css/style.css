@@ -68,6 +68,15 @@
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
 
+  /* Grain: a fine paper noise worked into every pastel and gradient, the
+     same everywhere. Use it as the top background layer, 200px tiles, with
+     background-blend-mode: overlay, so it is painted with the surface and
+     leaves black as it is. --grain-mint is the same grain already worked
+     into the mint, for the big mint sections: a plain image is cheaper to
+     paint while their words and photos move. */
+  --grain-mint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.72 0 0 0 .14 .72 0 0 0 .14 .72 0 0 0 .14 0 0 0 0 1' result='g'/%3E%3CfeFlood flood-color='%23a1d2b4'/%3E%3CfeBlend in='g' mode='overlay'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.72 0 0 0 .14 .72 0 0 0 .14 .72 0 0 0 .14 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
   --fs-hero: clamp(64px, 11vw, 200px);     /* the one line on the contact screen */
   --fs-1: clamp(38px, 4.45vw, 64px);       /* section statements */
   --fs-2: clamp(26px, 2.5vw, 38px);        /* card titles */
@@ -401,7 +410,7 @@ html.motion .panel {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.72 0 0 0 .14 .72 0 0 0 .14 .72 0 0 0 .14 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 200px 200px, var(--tone);
+  background: var(--grain) 0 0 / 200px 200px, var(--tone);
   background-blend-mode: overlay, normal;
 }
 html.motion .panel::before { opacity: var(--qf, 0); }
@@ -542,15 +551,18 @@ html.motion .panel .drawing[data-r] {
   color: var(--paper);
   padding: var(--cases-top) var(--gutter) 22vh;
 }
-/* The wire: a screen-sized layer pinned behind the title and cards */
+/* The wire: a screen-sized layer pinned behind the title and cards. It
+   starts --seam above the section, where it cross-fades with the rope
+   coming down from the journey (main.js) */
 .cases__wire { display: none; }
 html.motion .cases__wire {
+  --seam: 28px;
   display: block;
   position: sticky;
-  top: 0;
+  top: calc(-1 * var(--seam));
   width: calc(100% + 2 * var(--gutter));
-  height: 100vh;
-  margin: calc(-1 * var(--cases-top)) calc(-1 * var(--gutter)) calc(var(--cases-top) - 100vh);
+  height: calc(100vh + var(--seam));
+  margin: calc(-1 * var(--cases-top) - var(--seam)) calc(-1 * var(--gutter)) calc(var(--cases-top) - 100vh);
   pointer-events: none;
 }
 html.motion .cases__title,
@@ -559,7 +571,7 @@ html.motion .cases__list { position: relative; z-index: 1; }
 .cases__list {
   display: grid;
   gap: clamp(72px, 16vh, 180px);
-  width: min(1120px, 84vw);
+  width: min(960px, 70vw);
   margin: clamp(56px, 12vh, 140px) auto 0;
 }
 
@@ -577,7 +589,8 @@ html.motion .case__card {
 }
 .case__cover {
   flex: 514 0 0;
-  background: var(--tone);       /* swap for the project's cover image */
+  background: var(--grain) 0 0 / 200px 200px, var(--tone);   /* swap for the project's cover image */
+  background-blend-mode: overlay, normal;
 }
 .case__side {
   flex: 355 0 0;
@@ -606,23 +619,14 @@ html.motion .case__card {
 
 /* ---------- Black → mint, and mint → black ----------
    Eased steps, worked out in OKLab so the blend is even to the eye, with
-   no visible start or end; a fine grain over it so it never bands */
+   no visible start or end; the grain worked in so it never bands */
 .fade {
   position: relative;
   height: 70vh;
+  background-blend-mode: overlay, normal;
 }
-.fade--to-mint { background: linear-gradient(180deg, #050505 0%, #050505 6.2%, #060707 12.5%, #0a0b0a 18.8%, #111412 25%, #1b221e 31.2%, #29332d 37.5%, #39483f 43.8%, #4b6053 50%, #5e7968 56.2%, #70917d 62.5%, #81a790 68.8%, #8eb99f 75%, #98c6aa 81.2%, #9eceb1 87.5%, #a1d1b4 93.8%, #a1d2b4 100%); }
-.fade--to-ink  { height: 56vh; background: linear-gradient(180deg, #a1d2b4 0%, #a1d1b4 6.2%, #9eceb1 12.5%, #98c6aa 18.8%, #8eb99f 25%, #81a790 31.2%, #70917d 37.5%, #5e7968 43.8%, #4b6053 50%, #39483f 56.2%, #29332d 62.5%, #1b221e 68.8%, #111412 75%, #0a0b0a 81.2%, #060707 87.5%, #050505 93.8%, #050505 100%); }
-.fade::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  mix-blend-mode: overlay;   /* opaque grey grain: it textures the blend without lightening it */
-  opacity: .35;
-}
+.fade--to-mint { background: var(--grain) 0 0 / 200px 200px, linear-gradient(180deg, #050505 0%, #050505 6.2%, #060707 12.5%, #0a0b0a 18.8%, #111412 25%, #1b221e 31.2%, #29332d 37.5%, #39483f 43.8%, #4b6053 50%, #5e7968 56.2%, #70917d 62.5%, #81a790 68.8%, #8eb99f 75%, #98c6aa 81.2%, #9eceb1 87.5%, #a1d1b4 93.8%, #a1d2b4 100%); }
+.fade--to-ink  { height: 56vh; background: var(--grain) 0 0 / 200px 200px, linear-gradient(180deg, #a1d2b4 0%, #a1d1b4 6.2%, #9eceb1 12.5%, #98c6aa 18.8%, #8eb99f 25%, #81a790 31.2%, #70917d 37.5%, #5e7968 43.8%, #4b6053 50%, #39483f 56.2%, #29332d 62.5%, #1b221e 68.8%, #111412 75%, #0a0b0a 81.2%, #060707 87.5%, #050505 93.8%, #050505 100%); }
 
 /* =====================================================================
    05 · Film reel
@@ -633,7 +637,7 @@ html.motion .case__card {
   --cap-w: clamp(220px, 23vw, 360px);
   --rgap: clamp(28px, 5vw, 84px);
   position: relative;
-  background: var(--mint);
+  background: var(--grain-mint) 0 0 / 200px 200px, var(--mint);
   color: var(--on-pastel);
   padding: 14vh var(--gutter);
 }
@@ -722,7 +726,7 @@ html.motion .reel__cap { will-change: opacity, filter; }
 .mind {
   padding: 22vh var(--gutter) 12vh;
   color: #141414;
-  background: var(--mint);
+  background: var(--grain-mint) 0 0 / 200px 200px, var(--mint);
 }
 .mind__text {
   max-width: 12.5em;
@@ -777,7 +781,8 @@ html.motion .concepts__track {
   margin: 0 auto;
   padding-right: clamp(24px, 3vw, 48px);
   border: 1px solid rgba(255, 255, 255, .5);
-  background-color: var(--ink);
+  background: var(--grain) 0 0 / 200px 200px, var(--ink);
+  background-blend-mode: overlay, normal;   /* the grain shows once it fills with its pastel */
   transition: background-color .6s var(--ease-out), border-color .6s var(--ease-out), color .6s var(--ease-out);
 }
 html.motion .concept {
@@ -797,7 +802,8 @@ html.motion .concept {
   min-height: 560px;
   display: grid;
   place-items: center;
-  background: #f1f1ed;
+  background: var(--grain) 0 0 / 200px 200px, #f1f1ed;
+  background-blend-mode: overlay, normal;
   overflow: hidden;
   transition: background-color .6s var(--ease-out);
 }

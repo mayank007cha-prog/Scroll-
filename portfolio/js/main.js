@@ -208,6 +208,22 @@
   // fills it in as it measures and draws)
   var ROPE = { spin: 0, end: null };
 
+  // Where the two meet they overlap by SEAM px and cross-fade, so the join
+  // never shows as a line, at any pixel ratio. Across the band (t, 0 at
+  // its top to 1 at the section's top) the wire comes in as t and the
+  // rope above keeps seamKeep(t), which together hold the strings' strength.
+  var SEAM = 28;
+  function seamKeep(t) { return (1 - t) / (1 - 0.75 * t); }
+  // Erase a band of a canvas with a vertical ramp: keep(t) of it stays
+  function seamMask(ctx, w, y0, h, keep) {
+    var g = ctx.createLinearGradient(0, y0, 0, y0 + h);
+    for (var i = 0; i <= 8; i++) g.addColorStop(i / 8, 'rgba(0,0,0,' + (1 - keep(i / 8)).toFixed(4) + ')');
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   // The rope's colours: the site's pastels, a little lighter, one after
   // another along its length
   var PASTEL = [[161, 210, 180], [114, 210, 207], [130, 166, 229], [151, 126, 214], [222, 212, 152]];
@@ -627,6 +643,8 @@
       }
       drawCable(st, stroke.cable);
       ctx.globalAlpha = 1;
+      // Fade out into the wire over the work, below
+      if (st.seam) seamMask(ctx, G.w, G.h - SEAM, SEAM, seamKeep);
     }
 
     return { configure: configure, draw: draw };
@@ -1034,12 +1052,12 @@
       journey.style.transform = 'translate3d(0px,' + (-(M.CH + M.band / 2)) + 'px,' + M.xJ.toFixed(2) + 'px) rotateY(-90deg)';
       M.panelX = panels.map(function (p, i) { return M.xJ + i * M.CW; });
       M.x5 = M.xJ + panels.length * M.CW;
-      M.R2 = clamp(0.05 * H, 28, 52);
+      M.R2 = clamp(0.13 * H, 70, 140);              // the turn down after the last card: soft
       // How far each line of the tagline moves away from the rope (em):
       // enough to leave clear space either side of it, which on small
       // screens is more of the type
       M.part = Math.max(0.27, 1.9 * M.rHero / parseFloat(tagText.style.fontSize));
-      M.zRun = M.x5 + 0.32 * M.CW;                     // where the rope runs down, a little past the last card
+      M.zRun = M.x5 + Math.max(0.32 * M.CW, M.R2 + 0.04 * W);   // where the rope runs down, a little past the last card
       path.build({ Z0: -6.5 * cw, zE2: M.zRun - M.R2, R2: M.R2 });
       breaks = M.panelX.concat([M.x5]).map(path.sAtX).concat([path.sA2, path.sS3]).sort(function (a, b) { return a - b; });
       // Its colours change once a card, and never match the card beside it
@@ -1071,11 +1089,11 @@
       M.swayYaw = (mobile ? 2.6 : 5) * RAD;
       M.swayPitch = (mobile ? 1.4 : 2.6) * RAD;
       M.swayP = 2.8 * M.CW;
-      // At the end it comes closer, with the rope's turn a little above the
+      // At the end it comes closer, with the rope's turn just above the
       // middle of the screen and its run down the middle
-      M.kEnd = mobile ? 1.5 : 1.85;
+      M.kEnd = mobile ? 1.3 : 1.5;
       M.dEnd = F / M.kEnd;
-      M.yEnd = 0.2 * H / M.kEnd;
+      M.yEnd = 0.04 * H / M.kEnd;      // the turn stays near the middle, so the drop below it is short
 
       // Scroll map, in px of scroll inside the section
       M.rot0 = 0.06 * H; M.rot1 = 0.9 * H;       // A
@@ -1094,16 +1112,20 @@
       );
       M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.leadJ));   // the Journey link: the first cards in view
 
-      // G: the camera closes in from when the head is half a screen short
-      // of the turn until it has run down out of the frame, then holds
+      // G: the camera stops as the rope turns down past the last card,
+      // with the card and the turn in view, and holds while the card forms
+      // and for a pause to read it. Then it closes in on the rope's run
+      // down the middle, and the page moves on.
       var yBottom = M.yEnd + H / 2 / M.kEnd;      // the bottom of the screen then, in world y
       var sJoin = path.sS3 + (yBottom - M.R2);    // where the rope leaves the screen
       M.headL = clamp(0.1 * W, 90, 170);
       M.sStop = sJoin + 1.5 * M.headL;            // the head stops well past it, so its loose end is out of sight
-      M.z0 = scrollAtHead(path.sAtX(M.zRun - 0.55 * W));
-      M.zt = scrollAtHead(path.sA2 - 0.08 * W);
-      M.z1 = scrollAtHead(sJoin + 40);
-      M.end = Math.max(M.z1 + 0.15 * H, scrollAtHead(M.sStop) + 0.05 * H);
+      M.stopR = 0.25 * W;                         // how gently the camera stops
+      M.sRead = path.sAtX(M.x5 + 1.15 * M.full - M.ahead);   // the last card is in, words, grain and all
+      M.z0 = Math.max(scrollAtHead(M.sRead), scrollAtHead(path.sAtX(M.zRun + M.stopR / 2))) + (mobile ? 0.5 : 0.42) * H;
+      M.zt = M.z0;
+      M.z1 = M.z0 + (mobile ? 0.85 : 0.75) * H;
+      M.end = Math.max(M.z1 + 0.1 * H, scrollAtHead(M.sStop) + 0.05 * H);
       section.style.height = Math.round(M.end + H) + 'px';
 
       // The rope as it leaves the bottom of the screen, string for string,
@@ -1184,7 +1206,7 @@
         /* Rope head */
         var hs = Math.min(headS(t), M.sStop);
         var headX = path.xAt(hs);      // how far along the journey (z) the head is, counting on past the turn
-        var headZ = Math.min(headX, M.zRun);
+        var headZ = headX - ramp(headX - (M.zRun - M.stopR / 2), M.stopR);   // the camera follows it to the turn, and eases to a stop there
         if (prevHead === null) prevHead = hs;
         headVel = lerp(headVel, (hs - prevHead) / dtScale, 0.2);
         prevHead = hs;
@@ -1262,7 +1284,8 @@
           ta: M.taper0, tb: M.taper1,
           roll: roll, spin: spin, headL: M.headL, kh: TAU / (M.headL * 2.6),
           stagger: clamp(0.02 * W, 14, 30),
-          breakAfter: breakAfter
+          breakAfter: breakAfter,
+          seam: t > M.z1
         });
       }
     });
@@ -1300,8 +1323,9 @@
   /* ---------------------------------------------------------------------
      The wire over the work — the journey's rope, carried on. It comes in
      at the top centre exactly as the rope left the bottom of the screen
-     above, string for string, and as the section rises it runs on down
-     and sweeps off past the right edge above the title. As the title
+     above, string for string; the two overlap by SEAM px and cross-fade,
+     so the join never shows. As the section rises it curves away in one
+     soft sweep and off past the right edge above the title. As the title
      comes in the camera seems to draw back: the wire settles behind,
      finer and fainter, and stays there while the cards scroll over it.
      --------------------------------------------------------------------- */
@@ -1324,15 +1348,18 @@
       W = vw; H = vh;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-      // Straight down from the top centre, where the rope comes in, then
-      // round and one long sweep out past the right edge
+      cv.height = Math.round((H + SEAM) * dpr);   // it starts SEAM px above the section, over the rope's end
+      cv.style.height = (H + SEAM) + 'px';
+      // From SEAM px above the top centre, where the rope comes in, it
+      // bends away at once in one long, soft curve and sweeps out past the
+      // right edge. Canvas y is the section's y + SEAM.
+      var y0 = SEAM;
       var segs = [
-        [0.5 * W, 0, 0.5 * W, 0.03 * H, 0.5 * W, 0.06 * H, 0.5 * W, 0.09 * H],
-        [0.5 * W, 0.09 * H, 0.5 * W, 0.15 * H, 0.56 * W, 0.19 * H, 0.68 * W, 0.195 * H],
-        [0.68 * W, 0.195 * H, 0.81 * W, 0.2 * H, 0.93 * W, 0.175 * H, 1.04 * W + 20, 0.145 * H]
+        [0.5 * W, 0, 0.5 * W, y0 / 3, 0.5 * W, 2 * y0 / 3, 0.5 * W, y0],
+        [0.5 * W, y0, 0.5 * W, y0 + 0.13 * H, 0.6 * W, y0 + 0.21 * H, 0.76 * W, y0 + 0.215 * H],
+        [0.76 * W, y0 + 0.215 * H, 0.856 * W, y0 + 0.218 * H, 0.97 * W, y0 + 0.2 * H, 1.04 * W + 20, y0 + 0.172 * H]
       ];
-      var steps = [24, 90, 90];
+      var steps = [8, 110, 90];
       PX = []; PY = [];
       segs.forEach(function (g, k) {
         for (var j = k ? 1 : 0; j <= steps[k]; j++) {
@@ -1340,7 +1367,8 @@
           PY.push(bez(g[1], g[3], g[5], g[7], j / steps[k]));
         }
       });
-      LS = []; NX = []; NY = []; L = 0;
+      // Distance along it, from the section's top (so negative over the seam)
+      LS = []; NX = []; NY = []; L = -y0;
       for (var m = 0; m < PX.length; m++) {
         if (m) L += Math.hypot(PX[m] - PX[m - 1], PY[m] - PY[m - 1]);
         LS.push(L);
@@ -1391,21 +1419,21 @@
         for (var g = 0; g <= 4; g++) grad.addColorStop(g / 4, css(pastelAt(E.u + run * g / 4)));
         ctx.strokeStyle = grad;
 
-        var head = p * L;
+        var head = p * L;                  // the seam above the section is always drawn: LS < 0 there
         var phase = E.phase + ROPE.spin + now * CABLE.TURN;
         var lines = [], cores = [];
         for (var i = 0; i < strands.length + 1; i++) {
           var sd = strands[i];
           var core = i === strands.length;      // the middle line, for the glow
           var end = core ? head : head - sd.e * 14 * (1 - p);   // the strings end a little apart while it runs on
-          if (end <= 0) continue;
+          if (end <= -SEAM) continue;
           var prev = -1, lx = 0, ly = 0;
           // Each string steps back at its own point, so their joins never line up across the bundle
           var jit = core ? 0 : ((i * 0.618034) % 1) - 0.5;
           for (var m = 0; m < PX.length; m++) {
             var sm = Math.min(LS[m], end);
             var x = PX[m], y = PY[m];
-            if (LS[m] > end) {               // the tip, between two samples
+            if (LS[m] > end && m) {          // the tip, between two samples
               var f = (end - LS[m - 1]) / Math.max(1e-6, LS[m] - LS[m - 1]);
               x = lerp(PX[m - 1], PX[m], f); y = lerp(PY[m - 1], PY[m], f);
             }
@@ -1414,7 +1442,7 @@
             if (!core) {
               // Round the bundle, drawn together at the tip while it runs on
               var o = sd.rad * E.r * (1 - 0.58 * st) * Math.sin(sd.ph + sm * E.twist + phase) *
-                (p < 1 ? Math.min(1, 0.4 + (head - sm) / 80) : 1);
+                (p < 1 ? Math.min(1, 0.4 + (head - Math.max(sm, 0)) / 80) : 1);
               x += NX[m] * o; y += NY[m] * o;
             }
             var ln = core ? band(cores, b) : band(lines, sd.tier * NB + b);
@@ -1446,6 +1474,8 @@
           }
         }
         ctx.globalAlpha = 1;
+        // Fade in over the rope's end, above the section
+        seamMask(ctx, W, 0, SEAM, function (t) { return t; });
       }
     });
   })();
