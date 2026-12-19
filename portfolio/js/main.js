@@ -1416,15 +1416,15 @@
 
     // At rest the cuboid turns from face to face by itself, in a set
     // order: the name, the third face, the tagline, the fourth, and back to
-    // the name; one way round, then the other, by turns. So it flips over
-    // two faces, rolls back one, flips over two again, then spins back
-    // through three to the name: quick off, settling slowly. Each face
+    // the name. So it flips forward over two faces, rolls back one, flips
+    // forward over two again, then rolls forward one to the name; the
+    // flips quick off and settling slowly. Each face
     // stays as long as it takes to read its words. Angles in degrees;
     // face k is at 90k.
     var ORDER = [0, 2, 1, 3];
     var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent, more[0].text.textContent, more[1].text.textContent]
       .map(function (s) { return Math.max(2000, 1200 + 220 * s.trim().split(/\s+/).length); });
-    var TURN = [0, 950, 1250, 1550];   // ms to turn over one, two or three faces
+    var TURN = [0, 950, 1250];   // ms to turn over one or two faces
     var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, base: null, target: 0 };
     function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
     function faceAt(a) { return ((Math.round(a / 90) % 4) + 4) % 4; }
@@ -1447,11 +1447,11 @@
           I.next = now + HOLD[faceAt(I.a)];
         }
       } else if (now >= I.next) {
-        // On to the next face in the order: forwards from the name and the
-        // tagline, backwards from the other two
+        // On to the next face in the order, forwards, but back one from the
+        // third face to the tagline
         var face = faceAt(I.a), i = ORDER.indexOf(face);
         var d = ((ORDER[(i + 1) % 4] - face) % 4 + 4) % 4;
-        if (i % 2) d -= 4;
+        if (i === 1) d -= 4;
         var n = Math.abs(d);
         I.from = I.a; I.to = I.a + 90 * d;
         I.t0 = now; I.dur = TURN[n]; I.ease = n > 1 ? spinEase : easeInOut;
