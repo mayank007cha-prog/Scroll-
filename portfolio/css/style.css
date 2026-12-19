@@ -371,7 +371,9 @@ html.motion .hero-tagline { will-change: opacity, filter; }
 html.motion .hero-tagline__line { will-change: transform, opacity; }
 
 /* The words in 3D: main.js draws each word's depth, layer on layer, on a
-   canvas in the word's own plane, just behind it */
+   canvas in the word's own plane, just behind it, lit from the top left
+   and with the grain worked in. The faces get the same grain: the mint
+   with grain, showing through the letters */
 html.motion .hero-name > span,
 html.motion .hero-tagline__line { position: relative; }
 .x3d { display: none; }
@@ -385,6 +387,16 @@ html.motion .x3d {
   display: block;
   width: max-content;
   white-space: nowrap;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  html:not(.motion) .hero-name > span,
+  html:not(.motion) .hero-tagline__line,
+  .x3d-face {
+    background: var(--grain-mint) 0 0 / 200px 200px;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 }
 
 /* ---------- Rope and particles ---------- */

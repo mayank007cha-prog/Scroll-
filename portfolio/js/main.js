@@ -216,6 +216,9 @@
   }
   // The glow: two soft, wide strokes under the strings
   var GLOW = [{ w: 10, a: 0.05 }, { w: 3.6, a: 0.085 }];
+  // Out of focus the cable is a soft band of light: three strokes, each
+  // wider by this many times the blur, and this bright
+  var DEFOCUS = [{ k: 0.4, a: 0.22 }, { k: 1, a: 0.14 }, { k: 2, a: 0.06 }];
 
   /* ---------------------------------------------------------------------
      The camera — one pinhole camera shared by the CSS 3D words and the
@@ -280,20 +283,21 @@
      The rope's route, by distance along it (s). It is one straight line
      down the cuboid's long axis (z): from far behind the words, through
      the cuboid's hollow middle and on along the journey, between its two
-     rows of cards. Past the last card it takes one small turn down and
-     leaves through the bottom, on towards the work.
+     rows of cards. Past the last card it bends gently down and runs on
+     out of the frame to the right, like a falling star.
      --------------------------------------------------------------------- */
   function createPath() {
     var P = {}, g = null;
     P.build = function (geo) {
       g = P.g = geo;
-      P.sA2 = g.zE2 - g.Z0;                    // the turn down starts
-      P.sS3 = P.sA2 + Math.PI * g.R2 / 2;      // and ends
+      P.sA2 = g.zE2 - g.Z0;                    // the turn starts
+      P.sS3 = P.sA2 + g.turn * g.R2;           // and ends
     };
-    // Position, plus two directions across the rope (a, b). The last
-    // stretch runs down the screen (+y)
+    // Position, plus two directions across the rope (a, b). Past the last
+    // card it bends gently down, by g.turn, and runs on that way: out of
+    // the frame to the right, falling a little, like a shooting star
     P.at = function (s, o) {
-      var t, c, n;
+      var t, c, n, q;
       o.x = 0; o.ax = 1; o.ay = 0; o.az = 0;
       if (s < P.sA2) {
         o.y = 0; o.z = g.Z0 + s;
@@ -303,17 +307,18 @@
         o.y = g.R2 - g.R2 * c; o.z = g.zE2 + g.R2 * n;
         o.bx = 0; o.by = c; o.bz = -n;
       } else {
-        o.y = g.R2 + (s - P.sS3); o.z = g.zE2 + g.R2;
-        o.bx = 0; o.by = 0; o.bz = -1;
+        c = Math.cos(g.turn); n = Math.sin(g.turn); q = s - P.sS3;
+        o.y = g.R2 - g.R2 * c + q * n; o.z = g.zE2 + g.R2 * n + q * c;
+        o.bx = 0; o.by = c; o.bz = -n;
       }
       return o;
     };
     // The longest step that still draws the turn smoothly
     P.maxStep = function (s) {
-      return s > P.sA2 - 2 && s < P.sS3 ? g.R2 * 0.1 : 1e9;
+      return s > P.sA2 - 2 && s < P.sS3 ? g.R2 * 0.05 : 1e9;
     };
     P.sAtX = function (u) { return u - g.Z0; };   // journey position (world z) -> s
-    P.xAt = function (s) { return g.Z0 + s; };    // ...and back, extended past the turn
+    P.xAt = function (s) { return g.Z0 + s; };    // ...and back, extended past the turn (along the rope)
     return P;
   }
 
@@ -496,7 +501,7 @@
         var s = range[0] + (range[1] - range[0]) * i / n;
         path.at(s, C);
         cam.project(C.x, C.y, C.z, pr);
-        if (pr.d <= NEAR || pr.x < last + 0.5) continue;   // where it runs down the screen it keeps the colour it turned with
+        if (pr.d <= NEAR || pr.x < last + 0.5) continue;   // where it doubles back on the screen it keeps the colour it had
         last = pr.x;
         var col = st.colourAt(s), a = st.alphaAt(s);
         xs.push(pr.x);
@@ -541,11 +546,17 @@
       ctx.lineCap = order.length > 1 ? 'butt' : 'round';   // where one width meets the next, no doubled-up ends
       ctx.lineJoin = 'round';
       ctx.strokeStyle = stroke;
+      var bl = st.blur || 0, b = 5 * st.lwK * bl;
       for (var i = 0; i < order.length; i++) {
         var g = bins[order[i]];
         for (var q = 0; q < GLOW.length; q++) {
           ctx.globalAlpha = GLOW[q].a * st.alpha;
-          ctx.lineWidth = 2 * g.r + GLOW[q].w * st.lwK;
+          ctx.lineWidth = 2 * g.r + GLOW[q].w * st.lwK * (1 + bl);
+          ctx.stroke(g.p);
+        }
+        for (q = 0; bl > 0.01 && q < DEFOCUS.length; q++) {
+          ctx.globalAlpha = DEFOCUS[q].a * bl * st.alpha;
+          ctx.lineWidth = 2 * g.r + 2 * DEFOCUS[q].k * b;
           ctx.stroke(g.p);
         }
       }
@@ -591,9 +602,10 @@
           s = Math.min(end, (Math.floor(s / C_STEP + 1e-6) + 1) * C_STEP);
         }
       }
+      var bl = st.blur || 0;   // out of focus, the strings melt into the glow
       for (var t = 0; t < 3; t++) {
-        ctx.globalAlpha = TIERS[t].a * st.alpha;
-        ctx.lineWidth = TIERS[t].lw * st.lwK;
+        ctx.globalAlpha = TIERS[t].a * st.alpha * (1 - 0.85 * bl);
+        ctx.lineWidth = TIERS[t].lw * st.lwK * (1 + 1.5 * bl);
         ctx.stroke(lines[t]);
       }
     }
@@ -875,12 +887,23 @@
     cv.className = 'x3d';
     cv.setAttribute('aria-hidden', 'true');
     var text = el.textContent.trim();
-    el.insertBefore(cv, el.firstChild);
+    // The word's face in a box of its own, painted over the canvas (a
+    // line that moves is a layer of its own, which would put its
+    // background under the canvas)
+    var face = document.createElement('span');
+    face.className = 'x3d-face';
+    while (el.firstChild) face.appendChild(el.firstChild);
+    el.appendChild(face);
+    el.insertBefore(cv, face);
     var g = cv.getContext('2d');
-    var SHADES = [0.38, 0.5, 0.62, 0.74];   // darker than the face, by this much, front to back
-    var stamps = [], w = 0, h = 0, m = 0, pad = 0, k = 1, depth = 0, key = '';
+    var stamp = null, grain = null, w = 0, h = 0, m = 0, pad = 0, k = 1, depth = 0, key = '';
+    var LIGHT = [-0.38, -0.92];   // the light on the sides, from the top left in the word's plane
+    var STEP = 2;                 // px between layers at most: with their rounded rims the sides are smooth
 
-    // The word once in each shade, where the page puts it
+    // The word once, where the page puts it, coloured as its sides are lit:
+    // each point by which way the edge nearest it faces. Every layer is
+    // this one picture, so the sides are one smooth surface, lighter where
+    // they face up and darker where they face down.
     function measure(dpr) {
       if (!g) return;
       var cs = getComputedStyle(el), px = parseFloat(cs.fontSize);
@@ -899,36 +922,53 @@
       var font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + px + 'px ' + cs.fontFamily;
       var ls = parseFloat(cs.letterSpacing) || 0;
       var col = (/(\d+),\s*(\d+),\s*(\d+)/.exec(cs.color) || [0, 161, 210, 180]).slice(1).map(Number);
-      // Each layer outlined in its own colour closes the steps between them
-      var line = Math.max(1, 0.9 * depth / layers);
-      stamps = SHADES.map(function (sh) {
-        var c = document.createElement('canvas');
-        c.width = Math.ceil(w + 2 * pad); c.height = Math.ceil(h + 2 * pad);
-        var x = c.getContext('2d');
-        x.font = font;
-        var mt = x.measureText(str);
-        var A = mt.fontBoundingBoxAscent || 0.8 * px, D = mt.fontBoundingBoxDescent || 0.2 * px;
-        var lh = parseFloat(cs.lineHeight) || (A + D);
-        var base = pad + (lh - (A + D)) / 2 + A;   // where the page puts the baseline
-        x.fillStyle = x.strokeStyle = css(mix(col, [0, 0, 0], sh));
-        x.lineWidth = line; x.lineJoin = 'round';
-        if ('letterSpacing' in x) {
-          x.letterSpacing = ls + 'px';
-          x.fillText(str, pad, base); x.strokeText(str, pad, base);
-        } else {
-          for (var i = 0; i < str.length; i++) {
-            var at = pad + x.measureText(str.slice(0, i + 1)).width - x.measureText(str[i]).width + i * ls;
-            x.fillText(str[i], at, base); x.strokeText(str[i], at, base);
-          }
+      var c = document.createElement('canvas');
+      var cw = c.width = Math.ceil(w + 2 * pad), ch = c.height = Math.ceil(h + 2 * pad);
+      var x = c.getContext('2d', { willReadFrequently: true });
+      if (!x) return;
+      x.font = font;
+      var mt = x.measureText(str);
+      var A = mt.fontBoundingBoxAscent || 0.8 * px, D = mt.fontBoundingBoxDescent || 0.2 * px;
+      var lh = parseFloat(cs.lineHeight) || (A + D);
+      var base = pad + (lh - (A + D)) / 2 + A;   // where the page puts the baseline
+      x.fillStyle = x.strokeStyle = '#fff';
+      x.lineWidth = STEP; x.lineJoin = 'round';   // a rim, rounded, so the layers join without a step
+      if ('letterSpacing' in x) {
+        x.letterSpacing = ls + 'px';
+        x.fillText(str, pad, base); x.strokeText(str, pad, base);
+      } else {
+        for (var i = 0; i < str.length; i++) {
+          var at = pad + x.measureText(str.slice(0, i + 1)).width - x.measureText(str[i]).width + i * ls;
+          x.fillText(str[i], at, base); x.strokeText(str[i], at, base);
         }
-        return c;
-      });
+      }
+      // Which way the edge faces: the slope of the word's shape, softened
+      var img = x.getImageData(0, 0, cw, ch), d = img.data, n = cw * ch;
+      var a = new Float32Array(n), b = new Float32Array(n);
+      for (i = 0; i < n; i++) a[i] = d[4 * i + 3] / 255;
+      var r = Math.max(2, Math.round(0.012 * px));
+      b.set(a); boxBlur(b, cw, ch, r); boxBlur(b, cw, ch, r);
+      var norm = (2 * r + 1) / 2;
+      for (var yy = 1; yy < ch - 1; yy++) {
+        for (var xx = 1; xx < cw - 1; xx++) {
+          i = yy * cw + xx;
+          if (a[i] <= 0) continue;
+          var gx = b[i + 1] - b[i - 1], gy = b[i + cw] - b[i - cw];
+          var mag = Math.sqrt(gx * gx + gy * gy), lam = 0;
+          if (mag > 1e-5) lam = (-gx * LIGHT[0] - gy * LIGHT[1]) / mag * smoothstep(0.03, 0.25, mag * norm);
+          var sh = 0.5 + 0.25 * lam;
+          d[4 * i] = col[0] * sh; d[4 * i + 1] = col[1] * sh; d[4 * i + 2] = col[2] * sh;
+        }
+      }
+      x.putImageData(img, 0, 0);
+      stamp = c;
+      grain = g.createPattern(grainTile(), 'repeat');
     }
 
     // The camera's foot on the word's plane (cu, cv: px from the word's
     // top left) and how far it is from it (cn)
     function draw(cu, cvv, cn) {
-      if (!stamps.length) return;
+      if (!stamp) return;
       if (!(cn > 1)) {
         if (key !== 'off') { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); key = 'off'; }
         return;
@@ -940,13 +980,23 @@
       var kq = q.map(function (v) { return Math.round(v / 0.35); }).join('|');
       if (kq === key) return;
       key = kq;
+      // As many layers as it takes for the back to be a smooth surface
+      var far = Math.max(Math.abs(q[0] - m), Math.abs(q[1] - m - w), Math.abs(q[2] - m), Math.abs(q[3] - m - h));
+      var nl = clamp(Math.ceil(far / STEP), 2, layers);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, cv.width, cv.height);
-      for (var i = layers; i >= 1; i--) {
-        var si = cn / (cn + depth * i / layers);
-        var st = stamps[Math.min(stamps.length - 1, ((i - 1) * stamps.length / layers) | 0)];
+      for (var i = nl; i >= 1; i--) {
+        var si = cn / (cn + depth * i / nl);
         g.setTransform(k * si, 0, 0, k * si, k * px * (1 - si), k * py * (1 - si));
-        g.drawImage(st, m - pad, m - pad);
+        g.drawImage(stamp, m - pad, m - pad);
+      }
+      // ...and the page's grain worked into them
+      if (grain) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = grain;
+        g.fillRect(0, 0, cv.width, cv.height);
+        g.globalCompositeOperation = 'source-over';
       }
     }
 
@@ -955,6 +1005,46 @@
     function fade(a) { setStyle(cv, 'opacity', a.toFixed(3)); }
 
     return { measure: measure, draw: draw, fade: fade };
+  }
+
+  // A box blur in place, across then down (twice over it is smooth)
+  function boxBlur(v, w, h, r) {
+    var tmp = new Float32Array(Math.max(w, h)), i, j, acc, k = 1 / (2 * r + 1);
+    for (j = 0; j < h; j++) {
+      var o = j * w;
+      acc = 0;
+      for (i = -r; i <= r; i++) acc += v[o + clamp(i, 0, w - 1)];
+      for (i = 0; i < w; i++) {
+        tmp[i] = acc * k;
+        acc += v[o + Math.min(w - 1, i + r + 1)] - v[o + Math.max(0, i - r)];
+      }
+      for (i = 0; i < w; i++) v[o + i] = tmp[i];
+    }
+    for (i = 0; i < w; i++) {
+      acc = 0;
+      for (j = -r; j <= r; j++) acc += v[clamp(j, 0, h - 1) * w + i];
+      for (j = 0; j < h; j++) {
+        tmp[j] = acc * k;
+        acc += v[Math.min(h - 1, j + r + 1) * w + i] - v[Math.max(0, j - r) * w + i];
+      }
+      for (j = 0; j < h; j++) v[j * w + i] = tmp[j];
+    }
+  }
+
+  // A tile of fine grain, light and dark specks, to lay over a canvas
+  var GRAIN_TILE = null;
+  function grainTile() {
+    if (GRAIN_TILE) return GRAIN_TILE;
+    var c = GRAIN_TILE = document.createElement('canvas');
+    c.width = c.height = 128;
+    var x = c.getContext('2d'), img = x.createImageData(128, 128), d = img.data, rnd = seeded(5);
+    for (var i = 0; i < 128 * 128; i++) {
+      var v = (rnd() + rnd() + rnd()) / 1.5 - 1;   // about -1..1, mostly small
+      d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = v > 0 ? 255 : 0;
+      d[4 * i + 3] = Math.round(Math.abs(v) * (v > 0 ? 50 : 70));
+    }
+    x.putImageData(img, 0, 0);
+    return c;
   }
 
   /* ---------------------------------------------------------------------
@@ -1436,9 +1526,10 @@
      F. The camera follows the rope through the journey, its angle
         drifting a little as it goes, with dust floating in the space
         behind the cards.
-     G. Past the last card the rope turns down, out through the bottom of
-        the screen, and ends. The camera stops while the last card forms and
-        for a moment to read it; a meteoroid hangs far back at the top right.
+     G. Past the last card the rope falls away, out of the frame to the
+        right like a falling star, out of focus, and fades. The camera stops
+        while the last card forms and for a moment to read it; a meteoroid
+        hangs far back at the top right.
      H. Then the camera flies on: in, to the right and a little up,
         towards the meteoroid, and the cards and the rope slide away out of
         the frame, the dust streaming past. The work scrolls in over this
@@ -1460,8 +1551,8 @@
     var nameSpan = nameText.querySelector('[data-fit]');
     var tagLines = slice(tagText.querySelectorAll('[data-fit]'));
 
-    var nameDepth = createDepth(nameSpan, 12, 0.1);
-    var tagDepth = tagLines.map(function (l) { return createDepth(l, 8, 0.15); });
+    var nameDepth = createDepth(nameSpan, 16, 0.1);
+    var tagDepth = tagLines.map(function (l) { return createDepth(l, 10, 0.15); });
     var plane = section.querySelector('[data-plane]');
     var world = section.querySelector('[data-world]');
     var journey = section.querySelector('[data-journey]');
@@ -1487,7 +1578,7 @@
     var headS = null;                // scroll -> how far along the route the head is
     var prevHead = null, headVel = 0, spin = 0, roll = 0.4;
     var breaks = [];
-    var Q = {};
+    var Q = {}, C3 = {};
     var pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 1, roll: 0 };
     var side = { x: 0, y: 0, z: 0, yaw: SIDE, pitch: 0, d: 1, roll: 0 };
     var ROCK = null;                 // the meteoroid: where it is in the world, and how big
@@ -1649,7 +1740,7 @@
       journey.style.transform = 'translate3d(0px,' + (-(M.CH + M.band / 2)) + 'px,' + M.xJ.toFixed(2) + 'px) rotateY(-90deg)';
       M.panelX = panels.map(function (p, i) { return M.xJ + i * M.CW; });
       M.x5 = M.xJ + panels.length * M.CW;
-      M.R2 = clamp(0.13 * H, 70, 140);              // the turn down after the last card: soft
+      M.R2 = clamp(0.13 * H, 70, 140);              // sets where the camera stops past the last card
       // As the rope cuts through the tagline its two lines open round it,
       // each moving this far from where it rests (em), so the rope runs
       // through the middle of a clear gap...
@@ -1664,8 +1755,10 @@
       // Capitals sit a touch off the middle of their line box: this puts
       // them back on it, so the gap is centred on the rope (em)
       M.capFix = capOffset();
-      M.zRun = M.x5 + Math.max(0.32 * M.CW, M.R2 + 0.04 * W);   // where the rope runs down, a little past the last card
-      path.build({ Z0: -6.5 * cw, zE2: M.zRun - M.R2, R2: M.R2 });
+      M.zRun = M.x5 + Math.max(0.32 * M.CW, M.R2 + 0.04 * W);   // the camera follows the head to here, a little past the last card
+      // Past the last card the rope bends gently down, on a wide curve, and
+      // runs on out of the frame like a falling star
+      path.build({ Z0: -6.5 * cw, zE2: M.x5 + 0.01 * W, R2: clamp(0.45 * W, 240, 700), turn: (mobile ? 22 : 17) * RAD });
       breaks = M.panelX.concat([M.x5]).map(path.sAtX).concat([path.sA2, path.sS3]).sort(function (a, b) { return a - b; });
       // Its colours change once a card, and never match the card beside it
       M.palStep = M.CW;
@@ -1733,12 +1826,10 @@
       );
       M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.leadJ));   // the Journey link: the first cards in view
 
-      // G: the camera stops as the rope turns down past the last card,
-      // with the card and the turn in view, and holds while the card forms
-      // and for a pause to read it.
-      var sJoin = path.sS3 + (H / 2 - M.R2);      // where the rope leaves the bottom of the screen
+      // G: the camera stops as the rope falls away past the last card,
+      // with the card in view, and holds while the card forms and for a
+      // pause to read it.
       M.headL = clamp(0.1 * W, 90, 170);
-      M.sStop = sJoin + 1.5 * M.headL;            // the head stops well past it, so its loose end is out of sight
       M.stopR = 0.25 * W;                         // how gently the camera stops
       M.sRead = path.sAtX(M.x5 + 1.15 * M.full - M.ahead);   // the last card is in, words, grain and all
       M.z0 = Math.max(scrollAtHead(M.sRead), scrollAtHead(path.sAtX(M.zRun + M.stopR / 2))) + (mobile ? 0.5 : 0.42) * H;
@@ -1763,6 +1854,23 @@
       M.driftZ = 0.1 * W / drEnd;
       M.rockIn0 = scrollAtHead(path.sAtX(M.x5 - 0.6 * M.CW));   // the meteoroid fades in as the last card forms
       M.rockIn1 = M.z0 - 0.15 * H;
+      // The rope runs on out of the frame meanwhile. Once its head reaches
+      // the edge it draws out after it, fading and going out of focus, and
+      // is gone soon after the camera sets off for the meteoroid.
+      var hold = poseAt(M.z0 - 1, M.zRun);
+      cam.set(hold.x, hold.y, hold.z, hold.yaw, hold.pitch, hold.d, hold.roll);
+      var lo = path.sAtX(M.x5), hi = lo + 3 * W;
+      for (var it = 0; it < 40; it++) {
+        var mid = (lo + hi) / 2;
+        path.at(mid, C3);
+        cam.project(C3.x, C3.y, C3.z, Q);
+        if (Q.d > 1 && Q.x < W && Q.y < H) lo = mid; else hi = mid;
+      }
+      M.sCard = path.sAtX(M.x5);
+      M.sEdge = lo;
+      M.fade0 = scrollAtHead(M.sEdge) - 0.04 * H;
+      M.fade1 = Math.max(M.fade0 + 0.6 * H, M.z0 + 0.2 * H);
+      M.sStop = headS(M.fade1) + 1;
 
       // The rope is as it was through the words, then draws into a fine,
       // tightly wound cable before the journey
@@ -1785,12 +1893,12 @@
       }, cam);
       dust.configure({
         w: W, h: H, dpr: dpr, F: F,
-        n: mobile ? 260 : 560,
+        n: mobile ? 160 : 340,
         z0: M.xJ - 0.6 * W, z1: M.zRun + 1.3 * W,
         y0: -1.15 * H, y1: 2.1 * H,
         depth: 2.4 * F,
         // ...and more where the camera flies on at the end
-        more: { n: mobile ? 170 : 380, z0: M.x5 - 0.3 * W, z1: M.zRun + 3 * W, y0: -2.4 * H, y1: 0.9 * H }
+        more: { n: mobile ? 100 : 230, z0: M.x5 - 0.3 * W, z1: M.zRun + 3 * W, y0: -2.4 * H, y1: 0.9 * H }
       }, cam);
       placeRock(mobile, dpr);
       placeSpace(mobile, dpr);
@@ -1875,42 +1983,56 @@
         var z = ZONES[i % 6], col = z % 3, row = (z / 3) | 0;
         return [lerp(-0.04, 1.04, (col + rnd()) / 3) * W, (row ? lerp(0.7, 1.03, rnd()) : lerp(-0.03, 0.3, rnd())) * H];
       }
+      // ...and no more than a few stones in each third of the first shot
+      // (as the camera swings round they would crowd to the right), none
+      // under the menu
+      function spare(P, r, caps, got) {
+        viewAt(0);
+        cam.project(P[0], P[1], P[2], Q);
+        if (Q.d <= 0.08 * F || Q.x < 0 || Q.x > W || Q.y < 0 || Q.y > H) return true;
+        if (Q.x > 0.55 * W && Q.y - r * Q.k < 0.11 * H) return false;
+        var c = clamp((3 * Q.x / W) | 0, 0, 2);
+        if (got[c] >= caps[c]) return false;
+        got[c]++;
+        return true;
+      }
+      var farIn = [0, 0, 0], nearIn = [0, 0, 0];
       // Stones far behind the words: mostly small, a few larger
-      add(mobile ? 9 : 14, function (n) {
+      add(mobile ? 5 : 7, function (n) {
         var v = rnd() < 0.5 ? 0 : 1, d = lerp(1.7, 4.6, rnd()) * F;
         var big = rnd() < 0.3;
         var px = (big ? lerp(0.016, 0.028, rnd()) : lerp(0.004, 0.012, rnd())) * m * (mobile ? 1.4 : 1);
         var sp = spot(n), P = at(v, sp[0], sp[1], d);
         var r = px * d / F;
-        if (P[0] < behind || !clearOf(P, r, false)) return null;
+        if (P[0] < behind || !clearOf(P, r, false) || !spare(P, r, mobile ? [2, 2, 1] : [3, 2, 2], farIn)) return null;
         return common({ kind: 'rock', near: false, x: P[0], y: P[1], z: P[2], r: r, a: 0.92, shape: (rnd() * 3) | 0, turn: lerp(30000, 80000, rnd()), amp: 0.015 * F });
       }, 900);
       // ...and a few close to the camera, big and out of focus, never
       // over the words
-      add(mobile ? 2 : 4, function (n) {
+      add(mobile ? 2 : 3, function (n) {
         var v = rnd() < 0.6 ? 0 : 1, d = lerp(0.3, 0.6, rnd()) * F;
         var px = lerp(0.03, 0.06, rnd()) * m * (mobile ? 1.3 : 1);
         var sp = spot(n), P = at(v, sp[0], sp[1], d);
         var r = px * d / F;
-        if (P[0] > before || !clearOf(P, r, true)) return null;
+        if (P[0] > before || !clearOf(P, r, true) || !spare(P, r, [1, 1, 1], nearIn)) return null;
         return common({ kind: 'rock', near: true, x: P[0], y: P[1], z: P[2], r: r, a: 0.95, shape: (rnd() * 3) | 0, turn: lerp(22000, 50000, rnd()), amp: 0.01 * F });
       }, 900);
       // Dust far behind the words...
-      add(mobile ? 150 : 300, function () {
+      add(mobile ? 90 : 180, function () {
         var v = rnd() < 0.5 ? 0 : 1, d = lerp(1.3, 5.5, Math.pow(rnd(), 1.3)) * F;
         var P = at(v, lerp(-0.1, 1.1, rnd()) * W, lerp(-0.1, 1.1, rnd()) * H, d);
         if (P[0] < behind) return null;
         return common({ kind: 'dust', near: false, x: P[0], y: P[1], z: P[2], r: 1, s: (1.4 + Math.pow(rnd(), 2) * 3.6) * d / F, c: (rnd() * COLN) | 0, a: 0.3 + 0.6 * rnd(), amp: 0.02 * F });
       }, 1200);
       // ...a little between the camera and the words, in focus...
-      add(mobile ? 22 : 45, function () {
+      add(mobile ? 14 : 28, function () {
         var v = rnd() < 0.5 ? 0 : 1, d = lerp(0.55, 0.85, rnd()) * F;
         var P = at(v, lerp(0, 1, rnd()) * W, lerp(0, 1, rnd()) * H, d);
         if (P[0] > before || !clearOf(P, 0.004 * m * d / F, true)) return null;
         return common({ kind: 'dust', near: true, x: P[0], y: P[1], z: P[2], r: 1, s: (1.2 + rnd() * 1.6) * d / F, c: (rnd() * COLN) | 0, a: 0.35 + 0.5 * rnd(), amp: 0.012 * F });
       }, 600);
       // ...and motes right in front of the camera, soft and faint
-      add(mobile ? 10 : 20, function () {
+      add(mobile ? 6 : 12, function () {
         var v = rnd() < 0.5 ? 0 : 1, d = lerp(0.18, 0.5, rnd()) * F;
         var P = at(v, lerp(-0.05, 1.05, rnd()) * W, lerp(-0.05, 1.05, rnd()) * H, d);
         if (P[0] > before) return null;
@@ -2139,14 +2261,19 @@
         var spA = 1 - smoothstep(M.k2 + 0.1 * H, M.k3 - 0.1 * H, t);
         var spN = 1 - smoothstep(M.k2, M.k3 - 0.3 * H, t);
 
-        /* The rope */
+        /* The rope. Past the last card it falls away out of the frame, out
+           of focus; once its head is through the edge it draws out after
+           it, its trail shortening, and fades */
+        var out = smoothstep(M.fade0, M.fade1, t);
+        var trail = W * lerp(1.8, 0.3, out);
         rope.draw({
           s0: 0, s1: hs,
-          t: now, alpha: flown ? 0 : 1,
+          t: now, alpha: flown ? 0 : 1 - smoothstep(0.2, 1, out),
+          blur: Math.min(1, 0.5 * smoothstep(M.sCard, M.sEdge, hs) + out),
           radius: function (s) { return lerp(M.rHero, M.rLine, smoothstep(M.taper0, M.taper1, s)); },
           loose: function (s) { return 1 - smoothstep(M.taper0, M.taper1, s); },
           colourAt: colourAt,
-          alphaAt: function (s) { return alphaFor(hs - s); },
+          alphaAt: function (s) { return alphaFor(hs - s) * (out > 0 ? 1 - smoothstep(0.35 * trail, trail, hs - s) : 1); },
           lwK: Math.pow(Math.max(1, M.F / p.d), 0.65),   // closer in, the strings look bolder
           soft: soft,
           ta: M.taper0, tb: M.taper1,
