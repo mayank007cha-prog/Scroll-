@@ -207,6 +207,10 @@
   // another along its length
   var PASTEL = [[161, 210, 180], [114, 210, 207], [130, 166, 229], [151, 126, 214], [222, 212, 152]];
   var WHITE = [255, 255, 255];
+  // The sheet of small turning stones (createRock), drawn once when the
+  // page is idle, and its blurred copy: shared by the space round the
+  // words and the space in the black stretches further down
+  var STONES = { sheet: null, sheetT: 0, soft: null, softT: 0 };
   function pastelAt(u) {
     var n = PASTEL.length;
     u = ((u % n) + n) % n;
@@ -911,12 +915,14 @@
      close sharp, the ones far back from a blurred copy of it, out of
      focus, as a lens focused near would see them.
      --------------------------------------------------------------------- */
-  function createSpace() {
-    var G = null, cam = null, items = [];
-    var sheet = null, soft = null, sheetT = 0, softT = 0;
-    var Q = {};
-    var COLS = PASTEL.map(function (c) { return css(mix(c, WHITE, 0.3)); }).concat([css(WHITE)]);
-    var GLOW = PASTEL.concat([WHITE]).map(function (c) {
+  // Dust colours (the pastels, lighter, and white) and a soft round mote
+  // of light in each, shared by both spaces
+  var dustCache = null, glowCache = null;
+  function dustColours() {
+    return dustCache || (dustCache = PASTEL.map(function (c) { return css(mix(c, WHITE, 0.3)); }).concat([css(WHITE)]));
+  }
+  function glowSprites() {
+    return glowCache || (glowCache = PASTEL.concat([WHITE]).map(function (c) {
       var s = document.createElement('canvas');
       s.width = s.height = 64;
       var g = s.getContext('2d'), m = mix(c, WHITE, 0.5);
@@ -927,13 +933,35 @@
       g.fillStyle = gr;
       g.fillRect(0, 0, 64, 64);
       return s;
-    });
+    }));
+  }
+  // One frame of a turning stone from the sheet (or its blurred copy, src)
+  // into ctx, side px square, centred on x, y; the next frame fades in
+  // over it, so it turns smoothly
+  function drawStone(ctx, src, x, y, side, a, shape, turn, ph, t) {
+    var sh = STONES.sheet;
+    var fr = ((t / turn + ph) % 1 + 1) % 1 * sh.frames;
+    var f0 = fr | 0, f1 = (f0 + 1) % sh.frames, mixF = fr - f0;
+    var cell = sh.cell * src.k, r0 = shape * sh.rows, dx = x - side / 2, dy = y - side / 2;
+    ctx.globalAlpha = a;
+    ctx.drawImage(src.canvas, (f0 % sh.cols) * cell, (r0 + ((f0 / sh.cols) | 0)) * cell, cell, cell, dx, dy, side, side);
+    if (mixF > 0.02) {
+      ctx.globalAlpha = a * mixF;
+      ctx.drawImage(src.canvas, (f1 % sh.cols) * cell, (r0 + ((f1 / sh.cols) | 0)) * cell, cell, cell, dx, dy, side, side);
+    }
+  }
+
+  function createSpace() {
+    var G = null, cam = null, items = [];
+    var sheet = null, soft = null, sheetT = 0, softT = 0;
+    var Q = {};
+    var COLS = dustColours(), GLOW = glowSprites();
 
     // The sheet of stones; the ones far back wait for a blurred copy,
     // made when the page is next idle
     function setSheet(sh, now) {
-      sheet = sh;
-      sheetT = now;
+      sheet = STONES.sheet = sh;
+      sheetT = STONES.sheetT = now;
       (window.requestIdleCallback || function (f) { return setTimeout(f, 200); })(function () { blurSheet(sh); });
     }
     function blurSheet(sh) {
@@ -950,6 +978,7 @@
         soft = { canvas: c, k: 1 / 3 };
       }
       softT = performance.now();
+      STONES.soft = soft; STONES.softT = softT;
     }
 
     // g: w, h, F; list: the things to draw, already placed (story), far
@@ -1005,17 +1034,7 @@
         }
         var src = L ? { canvas: sheet && sheet.canvas, k: 1 } : soft;
         for (j = 0; j < rocks.length; j += 7) {
-          // Turning: the frame it is on, with the next one coming in over it
-          var fr = ((t / rocks[j + 5] + rocks[j + 6]) % 1 + 1) % 1 * sheet.frames;
-          var f0 = fr | 0, f1 = (f0 + 1) % sheet.frames, mixF = fr - f0;
-          var cell = sheet.cell * src.k, side = 3.5 * rocks[j + 2], r0 = rocks[j + 4] * sheet.rows;
-          var dx = rocks[j] - side / 2, dy = rocks[j + 1] - side / 2;
-          ctx.globalAlpha = rocks[j + 3];
-          ctx.drawImage(src.canvas, (f0 % sheet.cols) * cell, (r0 + ((f0 / sheet.cols) | 0)) * cell, cell, cell, dx, dy, side, side);
-          if (mixF > 0.02) {
-            ctx.globalAlpha = rocks[j + 3] * mixF;
-            ctx.drawImage(src.canvas, (f1 % sheet.cols) * cell, (r0 + ((f1 / sheet.cols) | 0)) * cell, cell, cell, dx, dy, side, side);
-          }
+          drawStone(ctx, src, rocks[j], rocks[j + 1], 3.5 * rocks[j + 2], rocks[j + 3], rocks[j + 4], rocks[j + 5], rocks[j + 6], t);
         }
       }
       ctx.globalAlpha = 1;
@@ -2306,25 +2325,145 @@
   /* ---------------------------------------------------------------------
      The page's colour — black, then mint for the photos and the statement,
      then black again for the concepts. The whole screen eases from one to
-     the other (a CSS transition, about a second) once a section is well
-     on screen, like the reference, instead of a gradient scrolling past.
+     the other (a CSS transition, about a second), like the reference,
+     instead of a gradient scrolling past. Each change happens half way
+     through the empty stretch before the section (its margin, --join in
+     style.css), as the middle of it passes the middle of the screen, so
+     the page turns with nothing on it and the next section arrives on
+     its new colour.
      --------------------------------------------------------------------- */
   (function backdrop() {
     var el = document.querySelector('[data-backdrop]'), root = document.documentElement;
     var from = document.querySelector('[data-reel]');
     var to = document.querySelector('[data-concepts]');
     if (!el || !from || !to || !motion) return;
-    var mint = false, want = false;
+    var mint = false, want = false, gapA = 0, gapB = 0;
     modules.push({
+      measure: function () {
+        gapA = parseFloat(getComputedStyle(from).marginTop) || 0;
+        gapB = parseFloat(getComputedStyle(to).marginTop) || 0;
+      },
       read: function () {
-        var a = from.getBoundingClientRect().top, b = to.getBoundingClientRect().top;
-        want = a < 0.7 * vh && b > 0.6 * vh;
+        var a = from.getBoundingClientRect().top - gapA / 2, b = to.getBoundingClientRect().top - gapB / 2;
+        want = a < 0.5 * vh && b > 0.5 * vh;
       },
       write: function () {
         if (want === mint) return;
         mint = want;
         el.classList.toggle('is-mint', mint);
         root.classList.toggle('on-mint', mint);   // the statement's ink follows it
+      }
+    });
+  })();
+
+  /* ---------------------------------------------------------------------
+     Space in the black stretches after the story — the same dust, soft
+     motes and small turning stones as round the words, drifting at
+     different depths, so the further back a thing is the slower it
+     slides by as you scroll. One fixed canvas behind everything. It
+     starts below the story, which has a space of its own, and fades out
+     with the black whenever the page turns mint. The stones are the
+     story's sheet: the far ones from its blurred copy, out of focus, the
+     near ones sharp.
+     --------------------------------------------------------------------- */
+  (function spaceField() {
+    var cv = document.querySelector('[data-space-field]');
+    var story = document.querySelector('[data-story]');
+    if (!cv || !motion) return;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    var COLS = dustColours(), GLOW = glowSprites();
+    var items = [], W = 0, H = 0, dpr = 1, P = 0, pad = 0;
+    var scrollY = 0, top = 0, on = true, offAt = -1, clean = false;
+
+    // The field repeats every P px of the screen's height, each thing at
+    // its depth z (0 far back, 1 close)
+    function place() {
+      var rnd = seeded(29), mobile = W < 760, m = Math.min(W, H);
+      items = [];
+      function add(n, make) { for (var i = 0; i < n; i++) items.push(make(i, n)); }
+      // Dust, most of it far back
+      add(mobile ? 55 : 110, function () {
+        var z = Math.pow(rnd(), 1.6);
+        return { kind: 0, x: rnd(), y: rnd(), z: z, s: lerp(0.9, 2.4, z) * (0.8 + 0.5 * rnd()), c: (rnd() * COLS.length) | 0,
+          a: (0.3 + 0.6 * rnd()) * lerp(0.55, 1, z), ph: rnd() * TAU, w: 0.0004 + rnd() * 0.0008 };
+      });
+      // A few soft motes of light, close
+      add(mobile ? 3 : 6, function () {
+        return { kind: 1, x: rnd(), y: rnd(), z: lerp(0.75, 1, rnd()), r: lerp(0.006, 0.02, Math.pow(rnd(), 1.5)) * m,
+          c: (rnd() * COLS.length) | 0, a: lerp(0.06, 0.2, rnd()), ph: rnd() * TAU, w: 0.0002 + rnd() * 0.0003 };
+      });
+      // Stones: a few far back, small and out of focus, spread down the
+      // field; one or two nearer and sharp
+      add(mobile ? 3 : 4, function (i, n) {
+        return { kind: 2, near: false, x: lerp(0.04, 0.96, rnd()), y: (i + lerp(0.15, 0.85, rnd())) / n, z: lerp(0.05, 0.4, rnd()),
+          r: lerp(0.004, 0.011, rnd()) * m * (mobile ? 1.3 : 1), a: 0.9, shape: (rnd() * 3) | 0, turn: lerp(30000, 80000, rnd()), ph: rnd(), w: 0.0002 + rnd() * 0.0002 };
+      });
+      add(mobile ? 1 : 2, function (i, n) {
+        return { kind: 2, near: true, x: i % 2 ? lerp(0.72, 0.95, rnd()) : lerp(0.05, 0.28, rnd()), y: (i + lerp(0.2, 0.8, rnd())) / n, z: lerp(0.7, 0.95, rnd()),
+          r: lerp(0.012, 0.02, rnd()) * m, a: 0.95, shape: (rnd() * 3) | 0, turn: lerp(22000, 50000, rnd()), ph: rnd(), w: 0.0002 + rnd() * 0.0002 };
+      });
+      items.sort(function (a, b) { return a.z - b.z; });   // far ones first
+    }
+
+    function clear() {
+      if (clean) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      clean = true;
+    }
+
+    modules.push({
+      measure: function () {
+        W = vw; H = vh;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        pad = 0.1 * H; P = H + 2 * pad;
+        clean = true;
+        place();
+      },
+      read: function () {
+        scrollY = window.pageYOffset;
+        top = story ? Math.max(0, story.getBoundingClientRect().bottom) : 0;
+        on = !root.classList.contains('on-mint');
+      },
+      write: function (now) {
+        // Hidden: under the story, or a moment after the page turned mint
+        // (the canvas fades with it)
+        if (on) offAt = -1;
+        else if (offAt < 0) offAt = now;
+        if (top >= H || (!on && now - offAt > 1200)) { clear(); return; }
+        clean = false;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        var fadeTo = top + 0.2 * H, paths = {}, k;
+        var sh = STONES.sheet, sheetA = sh ? smoothstep(0, 1200, now - STONES.sheetT) : 0;
+        var softA = STONES.soft ? smoothstep(0, 1200, now - STONES.softT) : 0;
+        var sharp = sh ? { canvas: sh.canvas, k: 1 } : null;
+        for (var i = 0; i < items.length; i++) {
+          var p = items[i], par = lerp(0.1, 0.55, p.z), amp = lerp(2, 9, p.z);
+          var y = ((p.y * P - scrollY * par) % P + P) % P - pad + Math.sin(now * p.w + p.ph) * amp;
+          var x = p.x * W + Math.cos(now * p.w * 0.7 + p.ph) * amp * 0.6;
+          if (y < top - 40) continue;
+          var a = p.a * smoothstep(top, fadeTo, y);
+          if (a < 0.01) continue;
+          if (p.kind === 0) {
+            a *= 0.7 + 0.3 * Math.sin(now * p.w * 3.1 + 2 * p.ph);
+            k = p.c * 4 + Math.min(3, (a * 4) | 0);
+            (paths[k] || (paths[k] = new Path2D())).rect(x - p.s / 2, y - p.s / 2, p.s, p.s);
+          } else if (p.kind === 1) {
+            ctx.globalAlpha = a;
+            ctx.drawImage(GLOW[p.c], x - p.r, y - p.r, 2 * p.r, 2 * p.r);
+          } else if (p.near ? sheetA > 0 : softA > 0) {
+            drawStone(ctx, p.near ? sharp : STONES.soft, x, y, 3.5 * p.r, a * (p.near ? sheetA : softA), p.shape, p.turn, p.ph, now);
+          }
+        }
+        for (k in paths) {
+          ctx.globalAlpha = ((k % 4) + 1) / 4;
+          ctx.fillStyle = COLS[(k / 4) | 0];
+          ctx.fill(paths[k]);
+        }
+        ctx.globalAlpha = 1;
       }
     });
   })();

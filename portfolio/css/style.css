@@ -133,6 +133,34 @@ html.motion .backdrop {
 }
 html.motion .backdrop.is-mint { background-color: var(--mint); }
 
+/* Space in the black stretches after the story: dust, soft motes and a
+   few small turning stones at different depths (main.js). Over the
+   backdrop, behind everything else; it fades out with the black when the
+   page turns mint */
+.space-field { display: none; }
+html.motion .space-field {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 1s cubic-bezier(.22, .61, .36, 1);
+}
+html.motion.on-mint .space-field { opacity: 0; }
+
+/* With motion, an empty stretch before each section after the work, so
+   every change of scene has room: the page's colour turns half way
+   through it (main.js), with nothing on screen, and the next section
+   arrives on its new colour. Shorter between the photos and the
+   statement, which share the mint, and before the contact */
+html.motion { --join: 80vh; }
+html.motion .reel,
+html.motion .concepts { margin-top: var(--join); }
+html.motion .mind { margin-top: calc(var(--join) * .6); }
+html.motion .contact { margin-top: calc(var(--join) * .5); }
+
 h1, h2, h3, p, figure, blockquote, ul, ol { margin: 0; padding: 0; }
 h1, h2, h3 { font-weight: inherit; font-size: inherit; }
 ul, ol { list-style: none; }
@@ -826,6 +854,8 @@ html.motion.on-mint .mind { color: #141414; }
   padding: 16vh var(--gutter);
 }
 html.motion .concepts { height: 330vh; padding: 0; background: none; }
+html.motion .contact,
+html.motion .site-footer { background: none; }   /* the space shows through */
 
 html.motion .concepts__stage {
   position: sticky;
@@ -975,7 +1005,7 @@ html.motion .concept__media { min-height: 0; }
   gap: .45em;
   padding: .72em 1.35em .78em;
   border: 1px solid rgba(161, 210, 180, .55);
-  border-radius: 999px;
+  border-radius: 0;
   font: var(--w-semi) var(--fs-3)/1 var(--font-sans);
   letter-spacing: -.02em;
   text-decoration: none;
@@ -1048,6 +1078,7 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   .site-header nav a { letter-spacing: .1em; }
 
   .hero { --cw: min(88vw, 150vh); }
+  html.motion { --join: 60vh; }
 
   /* Cards stand taller on a phone: the words on top, the photo or
      drawing below them */
