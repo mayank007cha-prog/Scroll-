@@ -270,7 +270,7 @@ html.motion .story__rock  { z-index: 0; }   /* the meteoroid, furthest back */
 html.motion .story__dust  { z-index: 0; }   /* particles floating in the space behind the journey */
 html.motion .story__cells { z-index: 1; }   /* the cards' colour, assembled from particles */
 html.motion .story__plane { z-index: 3; }   /* the cards' words, photos and drawings */
-html.motion .rope         { z-index: 4; }   /* the rope, in front: the photos sit on it */
+html.motion .rope         { z-index: 4; }   /* the rope, in front: the photos sit on it; under it, the space round the words */
 html.motion .story__view  { z-index: 5; }   /* the name and tagline, in 3D */
 
 /* The camera's 3D space, twice: once for the name and tagline, once for
@@ -369,6 +369,18 @@ html.motion .hero-name { will-change: opacity, filter; }
 }
 html.motion .hero-tagline { will-change: opacity, filter; }
 html.motion .hero-tagline__line { will-change: transform, opacity; }
+
+/* The words in 3D: main.js draws each word's depth, layer on layer, on a
+   canvas in the word's own plane, just behind it */
+html.motion .hero-name > span,
+html.motion .hero-tagline__line { position: relative; }
+.x3d { display: none; }
+html.motion .x3d {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
 .hero-tagline__line {
   display: block;
   width: max-content;

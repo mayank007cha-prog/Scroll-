@@ -601,13 +601,20 @@
     function draw(st) {
       if (!G) return;
       var range = st.alpha > 0.003 && st.s1 - st.s0 > 1 ? visible(st.s0, st.s1) : null;
-      if (!range) {
+      if (!range && !st.under) {
         if (!blank) { clear(); blank = true; }
         return;
       }
       clear();
       blank = false;
       ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+      // Whatever else is drawn here, under the rope
+      if (st.under) {
+        st.under(ctx);
+        ctx.globalAlpha = 1;
+        ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+      }
+      if (!range) return;
       var stroke = strokeFor(st, range);
       glow(st, range, stroke.all);
       // The loose strings, as far as the cable takes over
@@ -854,6 +861,226 @@
   }
 
   /* ---------------------------------------------------------------------
+     A word in 3D. It is drawn again, layer on layer, further back each
+     time and darker as it goes, so as the camera moves round it, it shows
+     its depth. From the camera, a layer d behind the word looks just like
+     the word scaled by n / (n + d) towards the point of its plane nearest
+     the camera (n away), so all the layers can be drawn flat, on one
+     canvas in the word's own plane, behind it: the page's 3D does the
+     rest, and it costs the screen no more than the word itself. Drawn
+     again only once the camera has moved enough to see.
+     --------------------------------------------------------------------- */
+  function createDepth(el, layers, depthEm) {
+    var cv = document.createElement('canvas');
+    cv.className = 'x3d';
+    cv.setAttribute('aria-hidden', 'true');
+    var text = el.textContent.trim();
+    el.insertBefore(cv, el.firstChild);
+    var g = cv.getContext('2d');
+    var SHADES = [0.38, 0.5, 0.62, 0.74];   // darker than the face, by this much, front to back
+    var stamps = [], w = 0, h = 0, m = 0, pad = 0, k = 1, depth = 0, key = '';
+
+    // The word once in each shade, where the page puts it
+    function measure(dpr) {
+      if (!g) return;
+      var cs = getComputedStyle(el), px = parseFloat(cs.fontSize);
+      var str = cs.textTransform === 'uppercase' ? text.toUpperCase() : text;
+      w = el.offsetWidth; h = el.offsetHeight;
+      depth = depthEm * px;
+      m = Math.ceil(0.14 * px);           // room for the layers to shrink towards the camera
+      pad = Math.ceil(0.08 * px);
+      k = Math.min(dpr, 1.5);
+      cv.width = Math.ceil((w + 2 * m) * k);
+      cv.height = Math.ceil((h + 2 * m) * k);
+      cv.style.width = (w + 2 * m) + 'px';
+      cv.style.height = (h + 2 * m) + 'px';
+      cv.style.left = cv.style.top = -m + 'px';
+      key = '';
+      var font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + px + 'px ' + cs.fontFamily;
+      var ls = parseFloat(cs.letterSpacing) || 0;
+      var col = (/(\d+),\s*(\d+),\s*(\d+)/.exec(cs.color) || [0, 161, 210, 180]).slice(1).map(Number);
+      // Each layer outlined in its own colour closes the steps between them
+      var line = Math.max(1, 0.9 * depth / layers);
+      stamps = SHADES.map(function (sh) {
+        var c = document.createElement('canvas');
+        c.width = Math.ceil(w + 2 * pad); c.height = Math.ceil(h + 2 * pad);
+        var x = c.getContext('2d');
+        x.font = font;
+        var mt = x.measureText(str);
+        var A = mt.fontBoundingBoxAscent || 0.8 * px, D = mt.fontBoundingBoxDescent || 0.2 * px;
+        var lh = parseFloat(cs.lineHeight) || (A + D);
+        var base = pad + (lh - (A + D)) / 2 + A;   // where the page puts the baseline
+        x.fillStyle = x.strokeStyle = css(mix(col, [0, 0, 0], sh));
+        x.lineWidth = line; x.lineJoin = 'round';
+        if ('letterSpacing' in x) {
+          x.letterSpacing = ls + 'px';
+          x.fillText(str, pad, base); x.strokeText(str, pad, base);
+        } else {
+          for (var i = 0; i < str.length; i++) {
+            var at = pad + x.measureText(str.slice(0, i + 1)).width - x.measureText(str[i]).width + i * ls;
+            x.fillText(str[i], at, base); x.strokeText(str[i], at, base);
+          }
+        }
+        return c;
+      });
+    }
+
+    // The camera's foot on the word's plane (cu, cv: px from the word's
+    // top left) and how far it is from it (cn)
+    function draw(cu, cvv, cn) {
+      if (!stamps.length) return;
+      if (!(cn > 1)) {
+        if (key !== 'off') { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); key = 'off'; }
+        return;
+      }
+      var px = cu + m, py = cvv + m;           // in the canvas, from its top left
+      var s = cn / (cn + depth);
+      // ...drawn again only once the furthest layer has moved a little
+      var q = [px * (1 - s) + s * m, px * (1 - s) + s * (m + w), py * (1 - s) + s * m, py * (1 - s) + s * (m + h)];
+      var kq = q.map(function (v) { return Math.round(v / 0.35); }).join('|');
+      if (kq === key) return;
+      key = kq;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, cv.width, cv.height);
+      for (var i = layers; i >= 1; i--) {
+        var si = cn / (cn + depth * i / layers);
+        var st = stamps[Math.min(stamps.length - 1, ((i - 1) * stamps.length / layers) | 0)];
+        g.setTransform(k * si, 0, 0, k * si, k * px * (1 - si), k * py * (1 - si));
+        g.drawImage(st, m - pad, m - pad);
+      }
+    }
+
+    // How much of the depth shows (it goes before the word, as the word
+    // turns away and its sides would only be a dark slab)
+    function fade(a) { setStyle(cv, 'opacity', a.toFixed(3)); }
+
+    return { measure: measure, draw: draw, fade: fade };
+  }
+
+  /* ---------------------------------------------------------------------
+     Space round the words — small stones, dust and out-of-focus motes
+     floating round the name and tagline: some far behind the words, some
+     between them and the camera, so as the camera moves you see how deep
+     the space is. Drawn on the rope's canvas, under the rope (it is drawn
+     every frame anyway, and behind the words): what is close to the camera
+     is kept clear of the words, so it never needs to be in front of them.
+     The stones come from a sheet drawn once (createRock); the ones up
+     close from a blurred copy of it, out of focus.
+     --------------------------------------------------------------------- */
+  function createSpace() {
+    var G = null, cam = null, items = [];
+    var sheet = null, soft = null, sheetT = 0, softT = 0;
+    var Q = {};
+    var COLS = PASTEL.map(function (c) { return css(mix(c, WHITE, 0.3)); }).concat([css(WHITE)]);
+    var GLOW = PASTEL.concat([WHITE]).map(function (c) {
+      var s = document.createElement('canvas');
+      s.width = s.height = 64;
+      var g = s.getContext('2d'), m = mix(c, WHITE, 0.5);
+      var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, css(m, 1));
+      gr.addColorStop(0.5, css(m, 0.5));
+      gr.addColorStop(1, css(m, 0));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 64, 64);
+      return s;
+    });
+
+    // The sheet of stones; the ones up close wait for a blurred copy,
+    // made when the page is next idle
+    function setSheet(sh, now) {
+      sheet = sh;
+      sheetT = now;
+      (window.requestIdleCallback || function (f) { return setTimeout(f, 200); })(function () { blurSheet(sh); });
+    }
+    function blurSheet(sh) {
+      var c = document.createElement('canvas');
+      var g = c.getContext('2d');
+      if (g && 'filter' in g) {   // at half size: it is blurred anyway
+        c.width = Math.ceil(sh.canvas.width / 2); c.height = Math.ceil(sh.canvas.height / 2);
+        g.filter = 'blur(' + Math.max(1, Math.round(sh.cell * 0.018)) + 'px)';
+        g.drawImage(sh.canvas, 0, 0, c.width, c.height);
+        soft = { canvas: c, k: 1 / 2 };
+      } else if (g) {   // no canvas filters: a smaller copy, scaled up, is soft too
+        c.width = Math.ceil(sh.canvas.width / 3); c.height = Math.ceil(sh.canvas.height / 3);
+        g.drawImage(sh.canvas, 0, 0, c.width, c.height);
+        soft = { canvas: c, k: 1 / 3 };
+      }
+      softT = performance.now();
+    }
+
+    // g: w, h, F; list: the things to draw, already placed (story), far
+    // ones first
+    function configure(g, camera, list) {
+      G = g; cam = camera;
+      items = list.slice().sort(function (a, b) { return a.near - b.near; });
+    }
+
+    var dust = [], glows = [], rocks = [];
+    // Into ctx (set to CSS px), with alpha (all) and nearA (what is close)
+    function draw(ctx, st) {
+      if (!G || st.alpha < 0.005) return;
+      var t = st.t, F = G.F, rk = sheet ? smoothstep(0, 1200, t - sheetT) : 0;
+      for (var L = 0, i = 0; L < 2; L++) {
+        var layerA = L ? st.alpha * st.nearA : st.alpha;
+        dust.length = glows.length = rocks.length = 0;
+        for (; i < items.length && items[i].near === !!L; i++) {
+          var p = items[i];
+          if (layerA < 0.005) continue;
+          var y = p.y + Math.sin(t * p.w + p.ph) * p.amp;
+          var z = p.z + Math.cos(t * p.w * 0.7 + p.ph) * p.amp * 0.7;
+          var x = p.x + Math.sin(t * p.w * 0.5 + 2 * p.ph) * p.amp * 0.4;
+          cam.project(x, y, z, Q);
+          if (Q.d < 0.08 * F) continue;
+          var R = p.r * Q.k, ext = p.kind === 'rock' ? 1.75 * R : p.kind === 'glow' ? R : 2;
+          if (Q.x < -ext || Q.x > G.w + ext || Q.y < -ext || Q.y > G.h + ext) continue;
+          // Fading as it comes very close to the camera or grows too big;
+          // dimmer the further back it is
+          var a = p.a * layerA * smoothstep(0.08 * F, 0.22 * F, Q.d) * (1 - smoothstep(0.16, 0.3, R / Math.min(G.w, G.h)));
+          a *= 1 - 0.55 * smoothstep(1.6 * F, 5 * F, Q.d);
+          if (a < 0.01) continue;
+          if (p.kind === 'dust') {
+            var sz = Math.min(5, Math.max(0.8, p.s * Q.k));
+            dust.push(Q.x - sz / 2, Q.y - sz / 2, sz, a * (0.7 + 0.3 * Math.sin(t * p.w * 3.1 + 2 * p.ph)), p.c);
+          } else if (p.kind === 'glow') glows.push(Q.x, Q.y, R, a, p.c);
+          else if (rk > 0 && (!L || soft)) rocks.push(Q.x, Q.y, R, a * rk * (L ? smoothstep(0, 1200, t - softT) : 1), p.shape, p.turn, p.ph);
+        }
+        // Dust, a few fills at a time; then the motes; then the stones
+        var paths = {}, j, k;
+        for (j = 0; j < dust.length; j += 5) {
+          k = dust[j + 4] * 4 + Math.min(3, (dust[j + 3] * 4) | 0);
+          (paths[k] || (paths[k] = new Path2D())).rect(dust[j], dust[j + 1], dust[j + 2], dust[j + 2]);
+        }
+        for (k in paths) {
+          ctx.globalAlpha = ((k % 4) + 1) / 4;
+          ctx.fillStyle = COLS[(k / 4) | 0];
+          ctx.fill(paths[k]);
+        }
+        for (j = 0; j < glows.length; j += 5) {
+          ctx.globalAlpha = glows[j + 3];
+          ctx.drawImage(GLOW[glows[j + 4]], glows[j] - glows[j + 2], glows[j + 1] - glows[j + 2], 2 * glows[j + 2], 2 * glows[j + 2]);
+        }
+        var src = L ? soft : { canvas: sheet && sheet.canvas, k: 1 };
+        for (j = 0; j < rocks.length; j += 7) {
+          // Turning: the frame it is on, with the next one coming in over it
+          var fr = ((t / rocks[j + 5] + rocks[j + 6]) % 1 + 1) % 1 * sheet.frames;
+          var f0 = fr | 0, f1 = (f0 + 1) % sheet.frames, mixF = fr - f0;
+          var cell = sheet.cell * src.k, side = 3.5 * rocks[j + 2], r0 = rocks[j + 4] * sheet.rows;
+          var dx = rocks[j] - side / 2, dy = rocks[j + 1] - side / 2;
+          ctx.globalAlpha = rocks[j + 3];
+          ctx.drawImage(src.canvas, (f0 % sheet.cols) * cell, (r0 + ((f0 / sheet.cols) | 0)) * cell, cell, cell, dx, dy, side, side);
+          if (mixF > 0.02) {
+            ctx.globalAlpha = rocks[j + 3] * mixF;
+            ctx.drawImage(src.canvas, (f1 % sheet.cols) * cell, (r0 + ((f1 / sheet.cols) | 0)) * cell, cell, cell, dx, dy, side, side);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    return { configure: configure, draw: draw, setSheet: setSheet };
+  }
+
+  /* ---------------------------------------------------------------------
      The meteoroid — a lump of stone far back in the space past the end of
      the journey, slowly turning. Built once, when the page is idle, as a
      sphere pushed out of round, with lumps, a fine rough surface and
@@ -946,18 +1173,20 @@
       return { pos: pos, idx: F, coarse: coarse };
     }
 
-    function geometry() {
-      var sp = sphere(5), pos = sp.pos, idx = sp.idx;
-      var n = pos.length / 3, i, k;
+    // o: levels (how fine), rnd (for the craters), off (shifts the noise,
+    // for another shape), stretch (x, y, z) and craters (how many)
+    function geometry(o) {
+      var sp = sphere(o.levels), pos = sp.pos, idx = sp.idx;
+      var n = pos.length / 3, i, k, R = o.rnd, q = o.off, S = o.stretch;
       var craters = [];
-      for (k = 0; k < 20; k++) {
-        var cu = rnd() * 2 - 1, th = rnd() * TAU, cs = Math.sqrt(1 - cu * cu);
-        craters.push({ x: cs * Math.cos(th), y: cs * Math.sin(th), z: cu, r: 0.09 + Math.pow(rnd(), 2) * 0.4, h: 0.22 + 0.16 * rnd() });
+      for (k = 0; k < o.craters; k++) {
+        var cu = R() * 2 - 1, th = R() * TAU, cs = Math.sqrt(1 - cu * cu);
+        craters.push({ x: cs * Math.cos(th), y: cs * Math.sin(th), z: cu, r: 0.09 + Math.pow(R(), 2) * 0.4, h: 0.22 + 0.16 * R() });
       }
       var P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n);
       for (i = 0; i < n; i++) {
         var x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2];
-        var lump = 0.2 * fbm(x * 1.15 + 3.1, y * 1.15, z * 1.15 - 1.7, 3);
+        var lump = 0.2 * fbm(x * 1.15 + 3.1 + q, y * 1.15, z * 1.15 - 1.7, 3);
         var pits = 0;
         for (k = 0; k < craters.length; k++) {
           var C = craters[k];
@@ -967,11 +1196,11 @@
           var rim = 0.5 * Math.pow(Math.min(d - 1.45, 0), 2);  // and the ridge round it
           pits += smin(bowl, rim, 0.3) * C.h * C.r;
         }
-        var rough = 0.05 * fbm(x * 4.6 + 11, y * 4.6, z * 4.6, 4);
+        var rough = 0.05 * fbm(x * 4.6 + 11 + q, y * 4.6, z * 4.6, 4);
         var r = 1 + lump + pits + rough;
-        P[3 * i] = x * r * 1.3; P[3 * i + 1] = y * r * 0.9; P[3 * i + 2] = z * r * 1.02;   // longer than it is tall
+        P[3 * i] = x * r * S[0]; P[3 * i + 1] = y * r * S[1]; P[3 * i + 2] = z * r * S[2];   // longer than it is tall
         // How light the stone is there: patchy, darker in the hollows
-        A[i] = clamp(0.86 + 0.55 * fbm(x * 2.1 - 4, y * 2.1 + 1, z * 2.1, 3) + 1.6 * Math.min(pits, 0) + 1.8 * rough, 0.42, 1.2);
+        A[i] = clamp(0.86 + 0.55 * fbm(x * 2.1 - 4 + q, y * 2.1 + 1, z * 2.1, 3) + 1.6 * Math.min(pits, 0) + 1.8 * rough, 0.42, 1.2);
       }
       // Smooth normals, each face weighted by its size; outward whichever way the face winds
       for (i = 0; i < idx.length; i += 3) {
@@ -988,7 +1217,7 @@
       // A fine, rough grain of stone, worked into the light: the slope of a
       // little noise tips each point's surface this way and that
       function bump(x, y, z) {
-        return 0.66 * noise(7 * x, 7 * y, 7 * z) + 0.34 * noise(17 * (0.8 * y + 0.6 * z) + 5.2, 17 * (-0.8 * x + 0.36 * y - 0.48 * z), 17 * (-0.6 * x - 0.48 * y + 0.64 * z));
+        return 0.66 * noise(7 * x + q, 7 * y, 7 * z) + 0.34 * noise(17 * (0.8 * y + 0.6 * z) + 5.2, 17 * (-0.8 * x + 0.36 * y - 0.48 * z), 17 * (-0.6 * x - 0.48 * y + 0.64 * z));
       }
       var data = new Float32Array(n * 7), e = 0.01;
       for (i = 0; i < n; i++) {
@@ -1040,7 +1269,7 @@
       gl.attachShader(prog, vs); gl.attachShader(prog, fs);
       gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-      var geo = geometry();
+      var geo = geometry({ levels: 5, rnd: rnd, off: 0, stretch: [1.3, 0.9, 1.02], craters: 20 });
       fine = geo.fine; coarse = geo.coarse;
       buf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -1054,9 +1283,7 @@
       gl.enableVertexAttribArray(loc.aP);
       gl.enableVertexAttribArray(loc.aN);
       gl.enableVertexAttribArray(loc.aA);
-      gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 28, 0);
-      gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 28, 12);
-      gl.vertexAttribPointer(loc.aA, 1, gl.FLOAT, false, 28, 24);
+      bind(buf, ibuf);
       gl.uniform1f(loc.uS, 1 / 1.75);                       // radius 1 is 1/3.5 of the canvas
       var l = [-0.86, 0.42, 0.3], b = [0.8, 0.15, -0.58];
       var nl = Math.hypot(l[0], l[1], l[2]), nb = Math.hypot(b[0], b[1], b[2]);
@@ -1067,11 +1294,72 @@
       gl.clearColor(0, 0, 0, 0);
       ready = true;
       drawnAt = null;
+      if (sprReq) idle(buildSprites);
+    }
+
+    function bind(b, ib) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 28, 0);
+      gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 28, 12);
+      gl.vertexAttribPointer(loc.aA, 1, gl.FLOAT, false, 28, 24);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    }
+
+    /* Small stones for the space round the words: a few more shapes, each
+       drawn once turning through `frames` steps, all onto one sheet (a 2D
+       canvas) that the page then copies from, frame by frame */
+    var sprReq = null;
+    var SHAPES = [
+      { stretch: [1.25, 0.95, 1.05], craters: 9, axis: [0.3, 1, 0.2] },
+      { stretch: [1.05, 1, 0.92], craters: 14, axis: [1, 0.45, 0.3] },
+      { stretch: [1.45, 0.82, 0.95], craters: 7, axis: [0.2, 0.7, 1] }
+    ];
+    // A row of frames per step, each when the page is idle, so building
+    // them never holds the page up; the big stone's canvas is lent for each
+    // step and given back at once
+    var sprOut = null, sprStep = 0, sprGeo = null, COLS = 8;
+    function buildSprites() {
+      var o = sprReq;
+      if (!ready || !o || gl.isContextLost()) return;
+      var cell = o.cell, frames = o.frames, rows = Math.ceil(frames / COLS);
+      var sh = (sprStep / rows) | 0, row = sprStep % rows, S = SHAPES[sh];
+      if (!sprOut) {
+        sprOut = document.createElement('canvas');
+        sprOut.width = COLS * cell; sprOut.height = rows * SHAPES.length * cell;
+      }
+      if (row === 0 || !sprGeo) {
+        var geo = geometry({ levels: 4, rnd: seeded(301 + 23 * sh), off: 5.3 * (sh + 1), stretch: S.stretch, craters: S.craters });
+        sprGeo = { b: gl.createBuffer(), ib: gl.createBuffer(), n: geo.fine };
+        gl.bindBuffer(gl.ARRAY_BUFFER, sprGeo.b); gl.bufferData(gl.ARRAY_BUFFER, geo.data, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sprGeo.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.idx, gl.STATIC_DRAW);
+      }
+      cv.width = COLS * cell; cv.height = cell;
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      bind(sprGeo.b, sprGeo.ib);
+      var tilt = mul(axisAngle(1, 0, 0, 0.5 + 0.4 * sh), axisAngle(0, 0, 1, 0.7 * sh - 0.3));
+      for (var c = 0; c < COLS; c++) {
+        var f = row * COLS + c;
+        if (f >= frames) break;
+        gl.viewport(c * cell, 0, cell, cell);
+        var R = mul(axisAngle(S.axis[0], S.axis[1], S.axis[2], TAU * f / frames), tilt);
+        gl.uniformMatrix3fv(loc.uR, false, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
+        gl.drawElements(gl.TRIANGLES, sprGeo.n, gl.UNSIGNED_SHORT, 0);
+      }
+      sprOut.getContext('2d').drawImage(cv, 0, (sh * rows + row) * cell);
+      if (row === rows - 1) { gl.deleteBuffer(sprGeo.b); gl.deleteBuffer(sprGeo.ib); sprGeo = null; }
+      cv.width = cv.height = Math.max(1, size);   // back to the big stone's own canvas
+      bind(buf, ibuf);
+      drawnAt = null;
+      if (++sprStep < rows * SHAPES.length) { idle(buildSprites); return; }
+      sprReq = null;
+      o.done({ canvas: sprOut, cols: COLS, rows: rows, cell: cell, frames: frames, shapes: SHAPES.length });
     }
 
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); ready = false; }, false);
     cv.addEventListener('webglcontextrestored', init, false);
-    (window.requestIdleCallback || function (f) { return setTimeout(f, 300); })(init);
+    function idle(f) { (window.requestIdleCallback || function (g) { return setTimeout(g, 300); })(f); }
+    idle(init);
 
     // Rotation about an axis, row by row
     function axisAngle(x, y, z, a) {
@@ -1089,6 +1377,12 @@
     var TILT = mul(axisAngle(1, 0, 0, 0.42), axisAngle(0, 0, 1, -0.3));
 
     return {
+      // Ask for the sheet of small stones: o.cell (px a frame), o.frames
+      // (steps in a turn) and o.done(sheet), called once it is drawn
+      sprites: function (o) {
+        sprReq = o;
+        if (ready) idle(buildSprites);
+      },
       // The canvas: px CSS px square, at the screen's pixel ratio (within reason)
       size: function (px, dpr) {
         var dev = Math.min(1100, Math.round(px * Math.min(dpr, 1.5)));
@@ -1126,7 +1420,10 @@
 
   /* ---------------------------------------------------------------------
      01–03 · Story — one camera, one shot
-     A. The name turns to the tagline on the invisible cuboid.
+     A. The name turns to the tagline on the invisible cuboid, the words
+        solid 3D letters, in a field of stones and dust that floats both
+        far behind them and close to the camera; the camera creeps in and
+        swings a little round to the side, so the layers of it show.
      B. The rope comes in from the back left down the cuboid's hollow
         middle, behind the words; the camera eases back a little.
      C. The camera swings round until it faces the words square on, so
@@ -1162,6 +1459,9 @@
     var tagText = bottom.querySelector('[data-face-text]');
     var nameSpan = nameText.querySelector('[data-fit]');
     var tagLines = slice(tagText.querySelectorAll('[data-fit]'));
+
+    var nameDepth = createDepth(nameSpan, 12, 0.1);
+    var tagDepth = tagLines.map(function (l) { return createDepth(l, 8, 0.15); });
     var plane = section.querySelector('[data-plane]');
     var world = section.querySelector('[data-world]');
     var journey = section.querySelector('[data-journey]');
@@ -1169,12 +1469,16 @@
     var cam = createCamera();
     var path = createPath();
     var rope = createRope(section.querySelector('[data-rope]'));
-    var cells = createCells(section.querySelector('[data-cells]'));
-    var dust = createDust(section.querySelector('[data-dust]'));
+    var cellsCv = section.querySelector('[data-cells]'), dustCv = section.querySelector('[data-dust]');
+    var cells = createCells(cellsCv);
+    var dust = createDust(dustCv);
     var rockCv = section.querySelector('[data-rock]');
     var rock = rockCv ? createRock(rockCv) : null;
+    var space = createSpace();
+    var sheetAsked = false;
     var work = document.querySelector('[data-cases]');   // scrolls in over the last shot
     var SIDE = Math.PI / 2;          // camera yaw that faces the words square on
+    var COLN = PASTEL.length + 1;    // dust colours: the pastels and white
 
     var W = 0, H = 0;
     var M = {};
@@ -1217,6 +1521,12 @@
       var m = c.measureText('H');
       if (!m.fontBoundingBoxAscent) return 0;
       return (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent - m.actualBoundingBoxAscent) / 200;
+    }
+
+    function offsetIn(el, anc) {
+      var x = 0, y = 0;
+      while (el && el !== anc) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+      return [x, y];
     }
 
     function toneOf(el) {
@@ -1303,6 +1613,13 @@
       var mobile = W <= 760;
       var dims = fitHero();
       var cw = dims.cw, ch = dims.ch;
+      // Where the words sit in their faces (px from the top left; for a
+      // line, also half its size: it slides and shrinks about its middle)
+      M.nameAt = offsetIn(nameSpan, front);
+      M.lineAt = tagLines.map(function (l) { var o = offsetIn(l, bottom); return [o[0], o[1], l.offsetWidth / 2, l.offsetHeight / 2]; });
+      var ddpr = Math.min(window.devicePixelRatio || 1, 2);
+      nameDepth.measure(ddpr);
+      tagDepth.forEach(function (d) { d.measure(ddpr); });
       var F = 1.25 * cw;               // the old cuboid's perspective
       M.F = F;
       cam.F = F; cam.W = W; cam.H = H;
@@ -1374,6 +1691,9 @@
       M.crane = (mobile ? 1.5 : 2.5) * RAD;
       M.bank0 = -2.2 * RAD;
       M.bank1 = (mobile ? 2 : 3.2) * RAD;
+      // ...and first swings a little further round to the side, so the
+      // words show their depth and the space round them its layers
+      M.orbit = (mobile ? -3 : -5) * RAD;
       side.d = F;                      // square on, the journey is drawn at 1:1
       M.lead = (mobile ? 0.62 : 0.38) * W;   // the head, right of the middle, as the words turn
       M.cam0 = M.xJ + W / 2;           // the first card's edge on the screen's edge
@@ -1473,7 +1793,140 @@
         more: { n: mobile ? 170 : 380, z0: M.x5 - 0.3 * W, z1: M.zRun + 3 * W, y0: -2.4 * H, y1: 0.9 * H }
       }, cam);
       placeRock(mobile, dpr);
+      placeSpace(mobile, dpr);
       prevHead = null;
+    }
+
+    // The camera as it is at scroll t
+    function viewAt(t) {
+      var hx = path.xAt(Math.min(headS(t), M.sStop));
+      var p = poseAt(t, hx - ramp(hx - (M.zRun - M.stopR / 2), M.stopR));
+      cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
+    }
+
+    /* The space round the words. Each thing is placed by where it should
+       be on the screen, and how far from the camera, in one of the shots
+       of the opening move (the first shot, or square on); then kept only
+       if all through the move it stays clear of the words (stones), and
+       on its own side of them: behind (past the cuboid) or in front
+       (between the camera and the words). */
+    function placeSpace(mobile, dpr) {
+      var rnd = seeded(77), F = M.F, list = [];
+      var shots = [0, M.k2];
+      var times = [];
+      for (var i = 0; i <= 24; i++) times.push(lerp(0, M.k2 + 0.25 * H, i / 24));
+      // Where the words are on the screen at each of those times
+      var boxes = times.map(function (t) {
+        viewAt(t);
+        var b = [1e9, 1e9, -1e9, -1e9];
+        for (var c = 0; c < 4; c++) {
+          cam.project(-M.ch / 2, (c & 1 ? 0.5 : -0.5) * M.ch, (c & 2 ? 0.62 : -0.62) * M.cw, Q);
+          if (Q.d <= 1) continue;
+          b[0] = Math.min(b[0], Q.x); b[1] = Math.min(b[1], Q.y);
+          b[2] = Math.max(b[2], Q.x); b[3] = Math.max(b[3], Q.y);
+        }
+        return b;
+      });
+      var rays = shots.map(function (t) {
+        viewAt(t);
+        return { cx: cam.cx, cy: cam.cy, cz: cam.cz, f: [cam.fx, cam.fy, cam.fz], r: [cam.rx, cam.ry, cam.rz], u: [cam.ux, cam.uy, cam.uz] };
+      });
+      // A point sx, sy on the screen, depth d along the view, in shot v
+      function at(v, sx, sy, d) {
+        var s = rays[v], a = (sx - W / 2) / F, b = (sy - H / 2) / F;
+        return [s.cx + d * (s.f[0] + a * s.r[0] + b * s.u[0]), s.cy + d * (s.f[1] + a * s.r[1] + b * s.u[1]), s.cz + d * (s.f[2] + a * s.r[2] + b * s.u[2])];
+      }
+      // Clear of the words (a stone r across): all through the move for
+      // what is in front; for what is behind, while you read them (it may
+      // pass behind them on the way)
+      var reading = times.map(function (t) { return t < 0.2 * H || t > M.k2 - 0.25 * H; });
+      function clearOf(P, r, near) {
+        for (var i = 0; i < times.length; i++) {
+          if (!near && !reading[i]) continue;
+          viewAt(times[i]);
+          cam.project(P[0], P[1], P[2], Q);
+          if (Q.d <= 0.08 * F) continue;
+          var R = r * Q.k, b = boxes[i], m = 1.2 * R + 0.02 * W;
+          if (Q.x > b[0] - m && Q.x < b[2] + m && Q.y > b[1] - m && Q.y < b[3] + m) return false;
+          if (near && R > 0.16 * Math.min(W, H)) return false;   // too big, too close
+          if (near && R > 6 && Q.y - 1.3 * R < 0.1 * H) return false;  // behind the menu
+        }
+        return true;
+      }
+      var behind = M.ch / 2 + 0.08 * F, before = -M.ch / 2 - 0.12 * F;
+      // n things from make(i), i counting those kept (and moving on if
+      // one is hard to place)
+      function add(n, make, tries) {
+        for (var k = 0, got = 0; got < n && k < tries; k++) {
+          var o = make(got + ((k / 150) | 0));
+          if (o) { list.push(o); got++; }
+        }
+      }
+      function common(o) {
+        o.ph = rnd() * TAU;
+        o.w = 0.00012 + rnd() * 0.0002;
+        return o;
+      }
+      var m = Math.min(W, H);
+      // Spread over the frame: in turn above and below the words, at the
+      // left, the middle and the right
+      var ZONES = [0, 4, 2, 3, 1, 5];
+      function spot(i) {
+        var z = ZONES[i % 6], col = z % 3, row = (z / 3) | 0;
+        return [lerp(-0.04, 1.04, (col + rnd()) / 3) * W, (row ? lerp(0.7, 1.03, rnd()) : lerp(-0.03, 0.3, rnd())) * H];
+      }
+      // Stones far behind the words: mostly small, a few larger
+      add(mobile ? 9 : 14, function (n) {
+        var v = rnd() < 0.5 ? 0 : 1, d = lerp(1.7, 4.6, rnd()) * F;
+        var big = rnd() < 0.3;
+        var px = (big ? lerp(0.016, 0.028, rnd()) : lerp(0.004, 0.012, rnd())) * m * (mobile ? 1.4 : 1);
+        var sp = spot(n), P = at(v, sp[0], sp[1], d);
+        var r = px * d / F;
+        if (P[0] < behind || !clearOf(P, r, false)) return null;
+        return common({ kind: 'rock', near: false, x: P[0], y: P[1], z: P[2], r: r, a: 0.92, shape: (rnd() * 3) | 0, turn: lerp(30000, 80000, rnd()), amp: 0.015 * F });
+      }, 900);
+      // ...and a few close to the camera, big and out of focus, never
+      // over the words
+      add(mobile ? 2 : 4, function (n) {
+        var v = rnd() < 0.6 ? 0 : 1, d = lerp(0.3, 0.6, rnd()) * F;
+        var px = lerp(0.03, 0.06, rnd()) * m * (mobile ? 1.3 : 1);
+        var sp = spot(n), P = at(v, sp[0], sp[1], d);
+        var r = px * d / F;
+        if (P[0] > before || !clearOf(P, r, true)) return null;
+        return common({ kind: 'rock', near: true, x: P[0], y: P[1], z: P[2], r: r, a: 0.95, shape: (rnd() * 3) | 0, turn: lerp(22000, 50000, rnd()), amp: 0.01 * F });
+      }, 900);
+      // Dust far behind the words...
+      add(mobile ? 150 : 300, function () {
+        var v = rnd() < 0.5 ? 0 : 1, d = lerp(1.3, 5.5, Math.pow(rnd(), 1.3)) * F;
+        var P = at(v, lerp(-0.1, 1.1, rnd()) * W, lerp(-0.1, 1.1, rnd()) * H, d);
+        if (P[0] < behind) return null;
+        return common({ kind: 'dust', near: false, x: P[0], y: P[1], z: P[2], r: 1, s: (1.4 + Math.pow(rnd(), 2) * 3.6) * d / F, c: (rnd() * COLN) | 0, a: 0.3 + 0.6 * rnd(), amp: 0.02 * F });
+      }, 1200);
+      // ...a little between the camera and the words, in focus...
+      add(mobile ? 22 : 45, function () {
+        var v = rnd() < 0.5 ? 0 : 1, d = lerp(0.55, 0.85, rnd()) * F;
+        var P = at(v, lerp(0, 1, rnd()) * W, lerp(0, 1, rnd()) * H, d);
+        if (P[0] > before || !clearOf(P, 0.004 * m * d / F, true)) return null;
+        return common({ kind: 'dust', near: true, x: P[0], y: P[1], z: P[2], r: 1, s: (1.2 + rnd() * 1.6) * d / F, c: (rnd() * COLN) | 0, a: 0.35 + 0.5 * rnd(), amp: 0.012 * F });
+      }, 600);
+      // ...and motes right in front of the camera, soft and faint
+      add(mobile ? 10 : 20, function () {
+        var v = rnd() < 0.5 ? 0 : 1, d = lerp(0.18, 0.5, rnd()) * F;
+        var P = at(v, lerp(-0.05, 1.05, rnd()) * W, lerp(-0.05, 1.05, rnd()) * H, d);
+        if (P[0] > before) return null;
+        var px = lerp(0.004, 0.022, Math.pow(rnd(), 1.5)) * m;
+        if (!clearOf(P, px * d / F, true)) return null;
+        return common({ kind: 'glow', near: true, x: P[0], y: P[1], z: P[2], r: px * d / F, c: (rnd() * COLN) | 0, a: lerp(0.08, 0.3, rnd()), amp: 0.01 * F });
+      }, 600);
+      // The stones' sheet: drawn once, a frame big enough for the largest
+      if (rock && !sheetAsked) {
+        sheetAsked = true;
+        rock.sprites({
+          cell: mobile ? 128 : 176, frames: 24,
+          done: function (sh) { space.setSheet(sh, performance.now()); }
+        });
+      }
+      space.configure({ w: W, h: H, F: F }, cam, list);
     }
 
     // The meteoroid: far back at the top right while the camera holds on
@@ -1521,7 +1974,7 @@
         pose.x = lerp(P.x, 0, e);
         pose.y = lerp(P.y, 0, e);
         pose.z = lerp(P.z, cz, e);
-        pose.yaw = lerp(P.yaw, SIDE, e);
+        pose.yaw = lerp(P.yaw, SIDE, e) + M.orbit * Math.sin(Math.PI * uA) * (1 - e);
         pose.pitch = lerp(P.pitch, 0, e) + M.crane * arc;
         pose.d = lerp(P.d - M.push * uA, M.F, e) + M.pull * arc;
         pose.roll = M.bank0 * Math.sin(Math.PI * uA) * (1 - e) + M.bank1 * arc * (1 - 0.5 * e);
@@ -1607,6 +2060,23 @@
           setStyle(tagLines[1], 'transform', 'translate(' + slide.toFixed(4) + 'em,' + (y0 + part).toFixed(4) + 'em) scale(' + sc.toFixed(4) + ')');
           setStyle(tagLines[0], 'opacity', (1 - away1).toFixed(3));
           setStyle(tagLines[1], 'opacity', (1 - away2).toFixed(3));
+
+          // Their depth, from where the camera is in the cuboid's own frame
+          // (undoing its turn): the name's face, then the tagline's, whose
+          // lines also slide and shrink in it
+          var ca = Math.cos(angle * RAD), sa = Math.sin(angle * RAD);
+          var X = cam.cz, Y1 = cam.cy * ca - cam.cx * sa, Z1 = -cam.cy * sa - cam.cx * ca;
+          nameDepth.fade(smoothstep(0.4, 0.85, co));
+          tagDepth.forEach(function (d) { d.fade(smoothstep(0.4, 0.85, si)); });
+          if (nameO > 0.002) nameDepth.draw(X + M.cw / 2 - M.nameAt[0], Y1 + M.ch / 2 - M.nameAt[1], Z1 - M.ch / 2);
+          if (tagO > 0.002) {
+            var fu = X + M.cw / 2, fv = -Z1 + M.ch / 2, fn = Y1 - M.ch / 2, em = parseFloat(tagText.style.fontSize);
+            [[-slide, y0 - part, 1 - away1], [slide, y0 + part, 1 - away2]].forEach(function (L, i) {
+              if (L[2] < 0.002) return;
+              var at = M.lineAt[i];
+              tagDepth[i].draw(at[2] + (fu - at[0] - at[2] - L[0] * em) / sc, at[3] + (fv - at[1] - at[3] - L[1] * em) / sc, fn);
+            });
+          }
         }
 
         /* Behind the words the rope goes out of focus */
@@ -1639,6 +2109,8 @@
           ? [cam.cx, cam.cy, cam.cz, cam.fx * 1e3, cam.fy * 1e3].map(function (v) { return v.toFixed(1); }).join('|') + '|' + hs.toFixed(1)
           : 'off';
         cells.draw({ off: !formed, inAt: inAt, key: key });
+        // A canvas with nothing on it still costs the screen: hidden till used
+        setStyle(cellsCv, 'visibility', formed ? 'visible' : 'hidden');
 
         /* The meteoroid, far back, slowly turning; the dust behind it hidden */
         var hide = null;
@@ -1658,7 +2130,14 @@
             hide = { x: RQ.x, y: RQ.y, r: 0.92 * rr, d: RQ.d };
           } else setStyle(rockCv, 'opacity', '0');
         }
-        dust.draw({ on: t > M.k2, alpha: smoothstep(M.k2, M.k3, t) * leave, t: now, hide: hide });
+        var dustA = smoothstep(M.k2, M.k3, t) * leave;
+        dust.draw({ on: t > M.k2, alpha: dustA, t: now, hide: hide });
+        setStyle(dustCv, 'visibility', t > M.k2 && dustA >= 0.01 ? 'visible' : 'hidden');
+        // The space round the words, left behind as the camera moves on to
+        // the journey (what is in front a little sooner), gone before the
+        // first card forms (it is drawn with the rope, over the cards)
+        var spA = 1 - smoothstep(M.k2 + 0.1 * H, M.k3 - 0.1 * H, t);
+        var spN = 1 - smoothstep(M.k2, M.k3 - 0.3 * H, t);
 
         /* The rope */
         rope.draw({
@@ -1673,7 +2152,8 @@
           ta: M.taper0, tb: M.taper1,
           roll: roll, spin: spin, headL: M.headL, kh: TAU / (M.headL * 2.6),
           stagger: clamp(0.02 * W, 14, 30),
-          breakAfter: breakAfter
+          breakAfter: breakAfter,
+          under: spA > 0.005 ? function (ctx) { space.draw(ctx, { alpha: spA, nearA: spN, t: now }); } : null
         });
       }
     });
