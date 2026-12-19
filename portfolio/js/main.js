@@ -229,8 +229,9 @@
       ux: 0, uy: 1, uz: 0,          // screen down
       fx: 0, fy: 0, fz: -1          // looking along
     };
-    // Look at (ax, ay, az) from distance d, turned by yaw and pitch (radians)
-    c.set = function (ax, ay, az, yaw, pitch, d) {
+    // Look at (ax, ay, az) from distance d, turned by yaw and pitch, and
+    // banked by roll (radians; roll may be left out)
+    c.set = function (ax, ay, az, yaw, pitch, d, roll) {
       var cp = Math.cos(pitch);
       c.fx = Math.sin(yaw) * cp; c.fy = Math.sin(pitch); c.fz = -Math.cos(yaw) * cp;
       var n = Math.sqrt(c.fz * c.fz + c.fx * c.fx);
@@ -238,6 +239,12 @@
       c.ux = c.ry * c.fz - c.rz * c.fy;
       c.uy = c.rz * c.fx - c.rx * c.fz;
       c.uz = c.rx * c.fy - c.ry * c.fx;
+      if (roll) {
+        var cr = Math.cos(roll), sr = Math.sin(roll);
+        var rx = c.rx, ry = c.ry, rz = c.rz;
+        c.rx = rx * cr + c.ux * sr; c.ry = ry * cr + c.uy * sr; c.rz = rz * cr + c.uz * sr;
+        c.ux = c.ux * cr - rx * sr; c.uy = c.uy * cr - ry * sr; c.uz = c.uz * cr - rz * sr;
+      }
       c.cx = ax - d * c.fx; c.cy = ay - d * c.fy; c.cz = az - d * c.fz;
     };
     // World point -> screen px. out.d is the depth (small or negative: behind you)
@@ -1177,8 +1184,8 @@
     var prevHead = null, headVel = 0, spin = 0, roll = 0.4;
     var breaks = [];
     var Q = {};
-    var pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 1 };
-    var side = { x: 0, y: 0, z: 0, yaw: SIDE, pitch: 0, d: 1 };
+    var pose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, d: 1, roll: 0 };
+    var side = { x: 0, y: 0, z: 0, yaw: SIDE, pitch: 0, d: 1, roll: 0 };
     var ROCK = null;                 // the meteoroid: where it is in the world, and how big
     var leave = 1;                   // how much of the last shot is still on screen as it scrolls away
     var RQ = {};
@@ -1200,17 +1207,24 @@
       return { cw: faceW, ch: ch };
     }
 
+    // How far the middle of a capital sits below the middle of its line
+    // box (em), from the font's own measurements
+    function capOffset() {
+      var cs = getComputedStyle(tagText);
+      var c = document.createElement('canvas').getContext('2d');
+      if (!c) return 0;
+      c.font = cs.fontWeight + ' 100px ' + cs.fontFamily;
+      var m = c.measureText('H');
+      if (!m.fontBoundingBoxAscent) return 0;
+      return (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent - m.actualBoundingBoxAscent) / 200;
+    }
+
     function toneOf(el) {
       var m = /#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(getComputedStyle(el).getPropertyValue('--tone'));
       return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [160, 160, 160];
     }
 
-    function mkPose(x, y, z, yaw, pitch, d) { return { x: x, y: y, z: z, yaw: yaw, pitch: pitch, d: d }; }
-    function mixPose(a, b, e) {
-      pose.x = lerp(a.x, b.x, e); pose.y = lerp(a.y, b.y, e); pose.z = lerp(a.z, b.z, e);
-      pose.yaw = lerp(a.yaw, b.yaw, e); pose.pitch = lerp(a.pitch, b.pitch, e); pose.d = lerp(a.d, b.d, e);
-      return pose;
-    }
+    function mkPose(x, y, z, yaw, pitch, d, roll) { return { x: x, y: y, z: z, yaw: yaw, pitch: pitch, d: d, roll: roll || 0 }; }
 
     // Aim the opening shot so the face you see sits in the middle
     function centreHero(cw, ch, yaw, pitch, F) {
@@ -1234,7 +1248,7 @@
     // Where along the cuboid's axis the head is just off the left edge
     function entryZ(P0, margin) {
       var lo = path.g.Z0, hi = 0;
-      cam.set(P0.x, P0.y, P0.z, P0.yaw, P0.pitch, P0.d);
+      cam.set(P0.x, P0.y, P0.z, P0.yaw, P0.pitch, P0.d, P0.roll);
       for (var it = 0; it < 40; it++) {
         var mid = (lo + hi) / 2;
         cam.project(0, 0, mid, Q);
@@ -1319,13 +1333,20 @@
       M.panelX = panels.map(function (p, i) { return M.xJ + i * M.CW; });
       M.x5 = M.xJ + panels.length * M.CW;
       M.R2 = clamp(0.13 * H, 70, 140);              // the turn down after the last card: soft
-      // How far each line of the tagline moves away from the rope (em):
-      // enough to leave clear space either side of it, which on small
-      // screens is more of the type
-      M.part = Math.max(0.27, 1.9 * M.rHero / parseFloat(tagText.style.fontSize));
-      // ...and how far they slide apart as it cuts through, the upper one
-      // to the left and the lower one to the right (em; a share of the face)
-      M.slide = 0.07 * cw / parseFloat(tagText.style.fontSize);
+      // As the rope cuts through the tagline its two lines open round it,
+      // each moving this far from where it rests (em), so the rope runs
+      // through the middle of a clear gap...
+      var tagPx = parseFloat(tagText.style.fontSize);
+      M.part = Math.max(0.5, 0.26 + 2.4 * M.rHero / tagPx);
+      // ...slide well apart, the upper line to the left and the lower one to
+      // the right (em; a share of the face), so as the camera moves on the
+      // upper line leaves first...
+      M.slide = (mobile ? 0.12 : 0.15) * cw / tagPx;
+      // ...and settle a little smaller
+      M.shrink = 0.18;
+      // Capitals sit a touch off the middle of their line box: this puts
+      // them back on it, so the gap is centred on the rope (em)
+      M.capFix = capOffset();
       M.zRun = M.x5 + Math.max(0.32 * M.CW, M.R2 + 0.04 * W);   // where the rope runs down, a little past the last card
       path.build({ Z0: -6.5 * cw, zE2: M.zRun - M.R2, R2: M.R2 });
       breaks = M.panelX.concat([M.x5]).map(path.sAtX).concat([path.sA2, path.sS3]).sort(function (a, b) { return a - b; });
@@ -1343,7 +1364,16 @@
       var yaw0 = 56 * RAD, pitch0 = (mobile ? 3 : 4) * RAD;
       var aim = centreHero(cw, ch, yaw0, pitch0, F);
       M.P0 = mkPose(aim.x, aim.y, aim.z, yaw0, pitch0, F);
-      M.P1 = mkPose(aim.x, aim.y, aim.z, yaw0, pitch0, F * (mobile ? 1.12 : 1.2));
+      // The opening move, from this shot to square on, all in one: the
+      // camera creeps in as the words turn, banking a little; then, as the
+      // rope cuts through, it draws back and rises, banking the other way,
+      // and swings round to settle square on (distances are world px,
+      // angles radians)
+      M.push = 0.06 * F;
+      M.pull = (mobile ? 0.14 : 0.24) * F;
+      M.crane = (mobile ? 1.5 : 2.5) * RAD;
+      M.bank0 = -2.2 * RAD;
+      M.bank1 = (mobile ? 2 : 3.2) * RAD;
       side.d = F;                      // square on, the journey is drawn at 1:1
       M.lead = (mobile ? 0.62 : 0.38) * W;   // the head, right of the middle, as the words turn
       M.cam0 = M.xJ + W / 2;           // the first card's edge on the screen's edge
@@ -1379,7 +1409,7 @@
       var z0 = path.g.Z0;
       headS = monotone(
         [M.k0, M.k1, M.k2, M.k3, M.k3 + H],
-        [entryZ(M.P0, 0.04 * W + 30) - z0, z1 - z0, z2 - z0, zA - z0, zA + M.v * H - z0]
+        [entryZ(copyPose(poseAt(M.k0, 0)), 0.04 * W + 30) - z0, z1 - z0, z2 - z0, zA - z0, zA + M.v * H - z0]
       );
       M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.leadJ));   // the Journey link: the first cards in view
 
@@ -1477,9 +1507,26 @@
     }
 
     // The camera at scroll t, with the head at z = hz along the journey
+    function copyPose(p) { return mkPose(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll); }
+
     function poseAt(t, hz) {
-      if (t <= M.k0) return mixPose(M.P0, M.P0, 0);
-      if (t <= M.k1) return mixPose(M.P0, M.P1, easeInOut((t - M.k0) / (M.k1 - M.k0)));
+      if (t < M.k2) {
+        // A to D: one unbroken move from the opening shot to square on.
+        // Each part eases in and out on its own span and they overlap, so
+        // the camera never stops between them.
+        var uA = smoothstep(M.rot0, M.k0 + 0.4 * H, t);          // creeping in while the words turn
+        var uS = clamp((t - M.k0) / (M.k2 - M.k0));                // the move round
+        var e = easeInOut(uS), arc = Math.sin(Math.PI * uS);
+        var P = M.P0, cz = e > 0 ? camZ(t, hz) : 0;
+        pose.x = lerp(P.x, 0, e);
+        pose.y = lerp(P.y, 0, e);
+        pose.z = lerp(P.z, cz, e);
+        pose.yaw = lerp(P.yaw, SIDE, e);
+        pose.pitch = lerp(P.pitch, 0, e) + M.crane * arc;
+        pose.d = lerp(P.d - M.push * uA, M.F, e) + M.pull * arc;
+        pose.roll = M.bank0 * Math.sin(Math.PI * uA) * (1 - e) + M.bank1 * arc * (1 - 0.5 * e);
+        return pose;
+      }
       // H: the flight at the end, and the slow drift that carries on from
       // it (it gathers pace as the flight slows, so the camera never stops)
       var x = (t - M.z0) / (M.zF - M.z0);
@@ -1496,7 +1543,6 @@
       side.d = M.F;
       side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9) + M.flyYaw * u;
       side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2) - M.flyPitch * u;
-      if (t <= M.k2) return mixPose(M.P1, side, easeInOut((t - M.k1) / (M.k2 - M.k1)));
       return side;
     }
 
@@ -1526,31 +1572,41 @@
 
         /* Camera */
         var p = poseAt(t, headZ);
-        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d);
+        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
 
         /* The words: the name tips away and the tagline rolls up; then
            they slide off to the left as the camera follows the rope */
         var angle = 90 * easeInOut(clamp((t - M.rot0) / (M.rot1 - M.rot0)));
         var co = Math.cos(angle * RAD), si = Math.sin(angle * RAD);
-        var away = smoothstep(M.k2 - 0.1 * H, M.k2 + 0.7 * H, t);
+        // The tagline's lines leave one after the other: the upper first
+        var away1 = smoothstep(M.k2 - 0.35 * H, M.k2 + 0.35 * H, t);
+        var away2 = smoothstep(M.k2 + 0.05 * H, M.k2 + 0.8 * H, t);
         var nameO = smoothstep(0.12, 0.72, co);
-        var tagO = smoothstep(0.12, 0.72, si) * (1 - away);
+        var tagO = smoothstep(0.12, 0.72, si) * (1 - away2);
         var heroOn = nameO > 0.002 || tagO > 0.002;
         setStyle(hero, 'visibility', heroOn ? 'visible' : 'hidden');
         if (heroOn) {
           setStyle(hero, 'transform', cam.css());
           setVar(cuboid, '--rx', angle.toFixed(3) + 'deg');
           setStyle(nameText, 'opacity', nameO.toFixed(3));
-          setStyle(tagText, 'opacity', tagO.toFixed(3));
+          setStyle(tagText, 'opacity', smoothstep(0.12, 0.72, si).toFixed(3));
           setStyle(nameText, 'filter', blurValue((1 - co) * 7));
           setStyle(tagText, 'filter', blurValue((1 - si) * 7));   // fading out it only dims: a blur on words this big costs frames
-          // The two lines part to let the rope through, keeping pace with
-          // its head as it crosses behind them, and slide apart as if it
-          // had sliced between them: the upper left, the lower right
-          var cut = smoothstep(-0.55 * M.cw, 0.5 * M.cw, headX);
+          // The two lines open to let the rope through, keeping pace with
+          // its head as it crosses behind them, slide apart as if it had
+          // sliced between them (the upper left, the lower right) and settle
+          // a little smaller. The rope lies behind the words, so from where
+          // the camera is it crosses them at a height of its own: the gap is
+          // centred there (the sight line to the rope meets the face at mid)
+          var cut = smoothstep(-0.75 * M.cw, 0.35 * M.cw, headX);
           var part = M.part * cut, slide = M.slide * easeOut(cut);
-          setStyle(tagLines[0], 'transform', 'translate(' + (-slide).toFixed(4) + 'em,' + (-part).toFixed(4) + 'em)');
-          setStyle(tagLines[1], 'transform', 'translate(' + slide.toFixed(4) + 'em,' + (1.3 * part).toFixed(4) + 'em)');   // its tall letters reach up further than the first line's tails reach down
+          var sc = 1 - M.shrink * smoothstep(0.25, 1, cut);
+          var mid = cam.cx < -M.ch / 2 - 1 ? cam.cy * (M.ch / 2) / -cam.cx : 0;
+          var y0 = (mid / parseFloat(tagText.style.fontSize) - M.capFix) * si;   // from the start, so the rope never clips a line
+          setStyle(tagLines[0], 'transform', 'translate(' + (-slide).toFixed(4) + 'em,' + (y0 - part).toFixed(4) + 'em) scale(' + sc.toFixed(4) + ')');
+          setStyle(tagLines[1], 'transform', 'translate(' + slide.toFixed(4) + 'em,' + (y0 + part).toFixed(4) + 'em) scale(' + sc.toFixed(4) + ')');
+          setStyle(tagLines[0], 'opacity', (1 - away1).toFixed(3));
+          setStyle(tagLines[1], 'opacity', (1 - away2).toFixed(3));
         }
 
         /* Behind the words the rope goes out of focus */
