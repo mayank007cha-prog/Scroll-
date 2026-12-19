@@ -343,6 +343,8 @@ html.motion .cuboid__face {
 }
 html.motion .cuboid__face--front  { transform: translateZ(calc(var(--ch) / 2)); }
 html.motion .cuboid__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2)); }
+html.motion .cuboid__face--back   { transform: rotateX(-180deg) translateZ(calc(var(--ch) / 2)); }
+html.motion .cuboid__face--top    { transform: rotateX(-270deg) translateZ(calc(var(--ch) / 2)); }
 
 /* Wordmark: the condensed lettering from the Figma */
 .hero-name {
@@ -358,6 +360,23 @@ html.motion .cuboid__face--bottom { transform: rotateX(-90deg) translateZ(calc(v
 html.motion .hero-name { will-change: opacity, filter; }
 .hero-name span { display: inline-block; }
 
+/* What he does, small, under the name at its right */
+.hero-role {
+  margin: 1.2em 0 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: var(--w-book);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--mint);
+}
+html.motion .hero-role {
+  position: absolute;
+  margin: 0;
+  will-change: opacity, filter;
+}
+
 .hero-tagline {
   font-family: var(--font-sans);    /* the page's face, in capitals */
   font-size: clamp(36px, 6.4vw, 104px);
@@ -370,28 +389,35 @@ html.motion .hero-name { will-change: opacity, filter; }
 html.motion .hero-tagline { will-change: opacity, filter; }
 html.motion .hero-tagline__line { will-change: transform, opacity; }
 
-/* The words in 3D: main.js draws each word's depth, layer on layer, on a
-   canvas in the word's own plane, just behind it, lit from the top left
-   and with the grain worked in. The faces get the same grain: the mint
-   with grain, showing through the letters */
-html.motion .hero-name > span,
-html.motion .hero-tagline__line { position: relative; }
-.x3d { display: none; }
-html.motion .x3d {
-  display: block;
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
+/* The other two faces: the same capitals, fitted into the name's space,
+   one set to the left and one to the right */
+.hero-line {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: var(--w-book);
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+  color: var(--mint);
 }
+html.motion .hero-line {
+  width: 100%;
+  padding: 0 4%;
+  will-change: opacity, filter;
+}
+.hero-line__row { display: block; width: max-content; white-space: nowrap; }
+.hero-line--right .hero-line__row { margin-left: auto; }
+
 .hero-tagline__line {
   display: block;
   width: max-content;
   white-space: nowrap;
 }
+/* The words are flat, with the cards' grain worked into the mint */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  html:not(.motion) .hero-name > span,
-  html:not(.motion) .hero-tagline__line,
-  .x3d-face {
+  .hero-name > span,
+  .hero-tagline__line,
+  .hero-line__row {
     background: var(--grain-mint) 0 0 / 200px 200px;
     -webkit-background-clip: text;
     background-clip: text;
@@ -1003,6 +1029,8 @@ html:not(.motion) .story__view { position: relative; order: -1; }   /* the name 
 html:not(.motion) .cuboid { display: grid; gap: 4vh; text-align: center; }
 html:not(.motion) .hero-tagline__line { margin: 0 auto; white-space: normal; width: auto; }
 html:not(.motion) .hero-tagline { font-size: clamp(24px, 4.4vw, 72px); }   /* capitals run wide: kept under the name */
+html:not(.motion) .hero-line { font-size: clamp(18px, 2.6vw, 40px); text-align: center; }
+html:not(.motion) .hero-line__row { margin: 0 auto; width: auto; white-space: normal; }
 html:not(.motion) .panel__photo { bottom: 0; }
 html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
 

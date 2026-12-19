@@ -165,17 +165,33 @@
         <!-- The rope, drawn in 3D, with the space round the words under it -->
         <canvas class="rope" data-rope aria-hidden="true"></canvas>
 
-        <!-- Hero: an invisible cuboid with a face for each line -->
+        <!-- Hero: an invisible cuboid with a face for each line. At rest it
+             turns from face to face by itself; scrolling brings it round to
+             the tagline -->
         <div class="story__view" data-view>
           <div class="hero" data-hero>
             <div class="cuboid" data-cuboid>
               <div class="cuboid__face cuboid__face--front" data-face="front">
                 <h1 class="hero-name" data-face-text><span data-fit>Mayank</span></h1>
+                <p class="hero-role" data-role>UI/UX Designer</p>
               </div>
               <div class="cuboid__face cuboid__face--bottom" data-face="bottom">
                 <p class="hero-tagline" data-face-text>
                   <span class="hero-tagline__line" data-fit>From making things move,</span>
                   <span class="hero-tagline__line" data-fit>to making things work.</span>
+                </p>
+              </div>
+              <div class="cuboid__face cuboid__face--back" data-face="back">
+                <p class="hero-line hero-line--left" data-face-text>
+                  <span class="hero-line__row" data-fit>Functional by default,</span>
+                  <span class="hero-line__row" data-fit>creative when needed.</span>
+                </p>
+              </div>
+              <div class="cuboid__face cuboid__face--top" data-face="top">
+                <p class="hero-line hero-line--right" data-face-text>
+                  <span class="hero-line__row" data-fit>Turning complex problems</span>
+                  <span class="hero-line__row" data-fit>into simple, meaningful</span>
+                  <span class="hero-line__row" data-fit>experiences.</span>
                 </p>
               </div>
             </div>

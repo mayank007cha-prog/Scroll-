@@ -215,7 +215,10 @@
     return mix(mix(PASTEL[i], PASTEL[(i + 1) % n], f), WHITE, 0.22);
   }
   // The glow: two soft, wide strokes under the strings
-  var GLOW = [{ w: 10, a: 0.05 }, { w: 3.6, a: 0.085 }];
+  var GLOW = [{ w: 12, a: 0.065 }, { w: 4.5, a: 0.11 }];
+  // The head, like a shooting star's: a bright core and a soft halo (in
+  // rope radii), and a bright neck running back from it (px)
+  var HEAD = { core: 1.5, halo: 7, neck: 90 };
   // Out of focus the cable is a soft band of light: three strokes, each
   // wider by this many times the blur, and this bright
   var DEFOCUS = [{ k: 0.4, a: 0.22 }, { k: 1, a: 0.14 }, { k: 2, a: 0.06 }];
@@ -283,42 +286,22 @@
      The rope's route, by distance along it (s). It is one straight line
      down the cuboid's long axis (z): from far behind the words, through
      the cuboid's hollow middle and on along the journey, between its two
-     rows of cards. Past the last card it bends gently down and runs on
-     out of the frame to the right, like a falling star.
+     rows of cards, and on out of the frame past the last one. It never
+     bends: at the end the camera tilts, and the whole timeline with it.
      --------------------------------------------------------------------- */
   function createPath() {
     var P = {}, g = null;
-    P.build = function (geo) {
-      g = P.g = geo;
-      P.sA2 = g.zE2 - g.Z0;                    // the turn starts
-      P.sS3 = P.sA2 + g.turn * g.R2;           // and ends
-    };
-    // Position, plus two directions across the rope (a, b). Past the last
-    // card it bends gently down, by g.turn, and runs on that way: out of
-    // the frame to the right, falling a little, like a shooting star
+    P.build = function (geo) { g = P.g = geo; };
+    // Position, plus two directions across the rope (a, b)
     P.at = function (s, o) {
-      var t, c, n, q;
-      o.x = 0; o.ax = 1; o.ay = 0; o.az = 0;
-      if (s < P.sA2) {
-        o.y = 0; o.z = g.Z0 + s;
-        o.bx = 0; o.by = 1; o.bz = 0;
-      } else if (s < P.sS3) {
-        t = (s - P.sA2) / g.R2; c = Math.cos(t); n = Math.sin(t);
-        o.y = g.R2 - g.R2 * c; o.z = g.zE2 + g.R2 * n;
-        o.bx = 0; o.by = c; o.bz = -n;
-      } else {
-        c = Math.cos(g.turn); n = Math.sin(g.turn); q = s - P.sS3;
-        o.y = g.R2 - g.R2 * c + q * n; o.z = g.zE2 + g.R2 * n + q * c;
-        o.bx = 0; o.by = c; o.bz = -n;
-      }
+      o.x = 0; o.y = 0; o.z = g.Z0 + s;
+      o.ax = 1; o.ay = 0; o.az = 0;
+      o.bx = 0; o.by = 1; o.bz = 0;
       return o;
     };
-    // The longest step that still draws the turn smoothly
-    P.maxStep = function (s) {
-      return s > P.sA2 - 2 && s < P.sS3 ? g.R2 * 0.05 : 1e9;
-    };
+    P.maxStep = function () { return 1e9; };
     P.sAtX = function (u) { return u - g.Z0; };   // journey position (world z) -> s
-    P.xAt = function (s) { return g.Z0 + s; };    // ...and back, extended past the turn (along the rope)
+    P.xAt = function (s) { return g.Z0 + s; };    // ...and back
     return P;
   }
 
@@ -390,8 +373,8 @@
       var rad = sd.rad * (1 + 0.15 * lo * Math.sin(s * sd.f1 + sd.p1 + t * sd.w1 * 1.3));
       var hz = st.roll > 0.001 ? 1 - smoothstep(0, st.headL, st.s1 - s) : 0;
       if (hz > 0) {
-        ang += hz * st.roll * (s - st.s1) * st.kh;   // the loose end fans out a little
-        rad *= 1 + 0.45 * hz * (1 - hz) * st.roll + 0.2 * hz * hz * st.roll;   // only slightly: the bundle stays narrow
+        ang += hz * st.roll * (s - st.s1) * st.kh;   // the end keeps rolling...
+        rad *= 1 - 0.75 * hz * hz;                    // ...as the strings gather into the head
       }
       var ox = Math.cos(ang) * rad * r, oy = Math.sin(ang) * rad * r;
       cam.project(
@@ -568,9 +551,9 @@
       var r = st.radius(s) * c.rad;
       var ang = c.ph + s * C_TWIST + st.spin + st.t * C_TURN;
       var hz = st.roll > 0.001 ? 1 - smoothstep(0, st.headL, st.s1 - s) : 0;
-      if (hz > 0) {                  // the end opens a touch, the strings easing apart
+      if (hz > 0) {                  // the strings gather into the head
         ang += 0.5 * hz * st.roll * (s - st.s1) * st.kh;
-        r *= 1 + 0.3 * hz * st.roll;
+        r *= 1 - 0.75 * hz * hz;
       }
       var ox = Math.cos(ang) * r, oy = Math.sin(ang) * r;
       cam.project(C.x + ox * C.ax + oy * C.bx, C.y + ox * C.ay + oy * C.by, C.z + ox * C.az + oy * C.bz, pr);
@@ -647,7 +630,52 @@
         ctx.stroke(b.p);
       }
       drawCable(st, stroke.cable);
+      drawHead(st);
       ctx.globalAlpha = 1;
+    }
+
+    // The head: a bright neck along the last of the rope, then a soft halo
+    // and a bright core where it ends, in its colour gone almost white
+    var HQ = { x: 0, y: 0, d: 0, k: 1 };
+    function drawHead(st) {
+      var s1 = st.s1;
+      path.at(s1, C);
+      cam.project(C.x, C.y, C.z, HQ);
+      if (HQ.d <= NEAR) return;
+      var r = Math.max(1.2, st.radius(s1) * HQ.k);
+      var R = HEAD.halo * r * Math.pow(st.lwK, 0.5);
+      if (HQ.x < -R || HQ.x > G.w + R || HQ.y < -R || HQ.y > G.h + R) return;
+      var a = st.alpha * st.alphaAt(s1) * (st.headA == null ? 1 : st.headA);
+      if (a < 0.01) return;
+      var col = mix(st.colourAt(s1), WHITE, 0.72);
+      // The neck: back along the rope from the head, fading
+      path.at(Math.max(st.s0, s1 - HEAD.neck * HQ.d / G.F), C);
+      cam.project(C.x, C.y, C.z, pr);
+      if (pr.d > NEAR) {
+        var gn = ctx.createLinearGradient(pr.x, pr.y, HQ.x, HQ.y);
+        gn.addColorStop(0, css(col, 0));
+        gn.addColorStop(1, css(col, 0.85));
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = gn;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.3 * r;
+        ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(HQ.x, HQ.y); ctx.stroke();
+      }
+      var g = ctx.createRadialGradient(HQ.x, HQ.y, 0, HQ.x, HQ.y, R);
+      g.addColorStop(0, css(col, 0.5));
+      g.addColorStop(0.18, css(col, 0.22));
+      g.addColorStop(0.5, css(col, 0.06));
+      g.addColorStop(1, css(col, 0));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = g;
+      ctx.fillRect(HQ.x - R, HQ.y - R, 2 * R, 2 * R);
+      var c = HEAD.core * r;
+      var g2 = ctx.createRadialGradient(HQ.x, HQ.y, 0, HQ.x, HQ.y, 2 * c);
+      g2.addColorStop(0, 'rgba(255,255,255,1)');
+      g2.addColorStop(0.45, css(col, 0.95));
+      g2.addColorStop(1, css(col, 0));
+      ctx.fillStyle = g2;
+      ctx.fillRect(HQ.x - 2 * c, HQ.y - 2 * c, 4 * c, 4 * c);
     }
 
     return { configure: configure, draw: draw };
@@ -873,189 +901,15 @@
   }
 
   /* ---------------------------------------------------------------------
-     A word in 3D. It is drawn again, layer on layer, further back each
-     time and darker as it goes, so as the camera moves round it, it shows
-     its depth. From the camera, a layer d behind the word looks just like
-     the word scaled by n / (n + d) towards the point of its plane nearest
-     the camera (n away), so all the layers can be drawn flat, on one
-     canvas in the word's own plane, behind it: the page's 3D does the
-     rest, and it costs the screen no more than the word itself. Drawn
-     again only once the camera has moved enough to see.
-     --------------------------------------------------------------------- */
-  function createDepth(el, layers, depthEm) {
-    var cv = document.createElement('canvas');
-    cv.className = 'x3d';
-    cv.setAttribute('aria-hidden', 'true');
-    var text = el.textContent.trim();
-    // The word's face in a box of its own, painted over the canvas (a
-    // line that moves is a layer of its own, which would put its
-    // background under the canvas)
-    var face = document.createElement('span');
-    face.className = 'x3d-face';
-    while (el.firstChild) face.appendChild(el.firstChild);
-    el.appendChild(face);
-    el.insertBefore(cv, face);
-    var g = cv.getContext('2d');
-    var stamp = null, grain = null, w = 0, h = 0, m = 0, pad = 0, k = 1, depth = 0, key = '';
-    var LIGHT = [-0.38, -0.92];   // the light on the sides, from the top left in the word's plane
-    var STEP = 2;                 // px between layers at most: with their rounded rims the sides are smooth
-
-    // The word once, where the page puts it, coloured as its sides are lit:
-    // each point by which way the edge nearest it faces. Every layer is
-    // this one picture, so the sides are one smooth surface, lighter where
-    // they face up and darker where they face down.
-    function measure(dpr) {
-      if (!g) return;
-      var cs = getComputedStyle(el), px = parseFloat(cs.fontSize);
-      var str = cs.textTransform === 'uppercase' ? text.toUpperCase() : text;
-      w = el.offsetWidth; h = el.offsetHeight;
-      depth = depthEm * px;
-      m = Math.ceil(0.14 * px);           // room for the layers to shrink towards the camera
-      pad = Math.ceil(0.08 * px);
-      k = Math.min(dpr, 1.5);
-      cv.width = Math.ceil((w + 2 * m) * k);
-      cv.height = Math.ceil((h + 2 * m) * k);
-      cv.style.width = (w + 2 * m) + 'px';
-      cv.style.height = (h + 2 * m) + 'px';
-      cv.style.left = cv.style.top = -m + 'px';
-      key = '';
-      var font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + px + 'px ' + cs.fontFamily;
-      var ls = parseFloat(cs.letterSpacing) || 0;
-      var col = (/(\d+),\s*(\d+),\s*(\d+)/.exec(cs.color) || [0, 161, 210, 180]).slice(1).map(Number);
-      var c = document.createElement('canvas');
-      var cw = c.width = Math.ceil(w + 2 * pad), ch = c.height = Math.ceil(h + 2 * pad);
-      var x = c.getContext('2d', { willReadFrequently: true });
-      if (!x) return;
-      x.font = font;
-      var mt = x.measureText(str);
-      var A = mt.fontBoundingBoxAscent || 0.8 * px, D = mt.fontBoundingBoxDescent || 0.2 * px;
-      var lh = parseFloat(cs.lineHeight) || (A + D);
-      var base = pad + (lh - (A + D)) / 2 + A;   // where the page puts the baseline
-      x.fillStyle = x.strokeStyle = '#fff';
-      x.lineWidth = STEP; x.lineJoin = 'round';   // a rim, rounded, so the layers join without a step
-      if ('letterSpacing' in x) {
-        x.letterSpacing = ls + 'px';
-        x.fillText(str, pad, base); x.strokeText(str, pad, base);
-      } else {
-        for (var i = 0; i < str.length; i++) {
-          var at = pad + x.measureText(str.slice(0, i + 1)).width - x.measureText(str[i]).width + i * ls;
-          x.fillText(str[i], at, base); x.strokeText(str[i], at, base);
-        }
-      }
-      // Which way the edge faces: the slope of the word's shape, softened
-      var img = x.getImageData(0, 0, cw, ch), d = img.data, n = cw * ch;
-      var a = new Float32Array(n), b = new Float32Array(n);
-      for (i = 0; i < n; i++) a[i] = d[4 * i + 3] / 255;
-      var r = Math.max(2, Math.round(0.012 * px));
-      b.set(a); boxBlur(b, cw, ch, r); boxBlur(b, cw, ch, r);
-      var norm = (2 * r + 1) / 2;
-      for (var yy = 1; yy < ch - 1; yy++) {
-        for (var xx = 1; xx < cw - 1; xx++) {
-          i = yy * cw + xx;
-          if (a[i] <= 0) continue;
-          var gx = b[i + 1] - b[i - 1], gy = b[i + cw] - b[i - cw];
-          var mag = Math.sqrt(gx * gx + gy * gy), lam = 0;
-          if (mag > 1e-5) lam = (-gx * LIGHT[0] - gy * LIGHT[1]) / mag * smoothstep(0.03, 0.25, mag * norm);
-          var sh = 0.5 + 0.25 * lam;
-          d[4 * i] = col[0] * sh; d[4 * i + 1] = col[1] * sh; d[4 * i + 2] = col[2] * sh;
-        }
-      }
-      x.putImageData(img, 0, 0);
-      stamp = c;
-      grain = g.createPattern(grainTile(), 'repeat');
-    }
-
-    // The camera's foot on the word's plane (cu, cv: px from the word's
-    // top left) and how far it is from it (cn)
-    function draw(cu, cvv, cn) {
-      if (!stamp) return;
-      if (!(cn > 1)) {
-        if (key !== 'off') { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); key = 'off'; }
-        return;
-      }
-      var px = cu + m, py = cvv + m;           // in the canvas, from its top left
-      var s = cn / (cn + depth);
-      // ...drawn again only once the furthest layer has moved a little
-      var q = [px * (1 - s) + s * m, px * (1 - s) + s * (m + w), py * (1 - s) + s * m, py * (1 - s) + s * (m + h)];
-      var kq = q.map(function (v) { return Math.round(v / 0.35); }).join('|');
-      if (kq === key) return;
-      key = kq;
-      // As many layers as it takes for the back to be a smooth surface
-      var far = Math.max(Math.abs(q[0] - m), Math.abs(q[1] - m - w), Math.abs(q[2] - m), Math.abs(q[3] - m - h));
-      var nl = clamp(Math.ceil(far / STEP), 2, layers);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.clearRect(0, 0, cv.width, cv.height);
-      for (var i = nl; i >= 1; i--) {
-        var si = cn / (cn + depth * i / nl);
-        g.setTransform(k * si, 0, 0, k * si, k * px * (1 - si), k * py * (1 - si));
-        g.drawImage(stamp, m - pad, m - pad);
-      }
-      // ...and the page's grain worked into them
-      if (grain) {
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalCompositeOperation = 'source-atop';
-        g.fillStyle = grain;
-        g.fillRect(0, 0, cv.width, cv.height);
-        g.globalCompositeOperation = 'source-over';
-      }
-    }
-
-    // How much of the depth shows (it goes before the word, as the word
-    // turns away and its sides would only be a dark slab)
-    function fade(a) { setStyle(cv, 'opacity', a.toFixed(3)); }
-
-    return { measure: measure, draw: draw, fade: fade };
-  }
-
-  // A box blur in place, across then down (twice over it is smooth)
-  function boxBlur(v, w, h, r) {
-    var tmp = new Float32Array(Math.max(w, h)), i, j, acc, k = 1 / (2 * r + 1);
-    for (j = 0; j < h; j++) {
-      var o = j * w;
-      acc = 0;
-      for (i = -r; i <= r; i++) acc += v[o + clamp(i, 0, w - 1)];
-      for (i = 0; i < w; i++) {
-        tmp[i] = acc * k;
-        acc += v[o + Math.min(w - 1, i + r + 1)] - v[o + Math.max(0, i - r)];
-      }
-      for (i = 0; i < w; i++) v[o + i] = tmp[i];
-    }
-    for (i = 0; i < w; i++) {
-      acc = 0;
-      for (j = -r; j <= r; j++) acc += v[clamp(j, 0, h - 1) * w + i];
-      for (j = 0; j < h; j++) {
-        tmp[j] = acc * k;
-        acc += v[Math.min(h - 1, j + r + 1) * w + i] - v[Math.max(0, j - r) * w + i];
-      }
-      for (j = 0; j < h; j++) v[j * w + i] = tmp[j];
-    }
-  }
-
-  // A tile of fine grain, light and dark specks, to lay over a canvas
-  var GRAIN_TILE = null;
-  function grainTile() {
-    if (GRAIN_TILE) return GRAIN_TILE;
-    var c = GRAIN_TILE = document.createElement('canvas');
-    c.width = c.height = 128;
-    var x = c.getContext('2d'), img = x.createImageData(128, 128), d = img.data, rnd = seeded(5);
-    for (var i = 0; i < 128 * 128; i++) {
-      var v = (rnd() + rnd() + rnd()) / 1.5 - 1;   // about -1..1, mostly small
-      d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = v > 0 ? 255 : 0;
-      d[4 * i + 3] = Math.round(Math.abs(v) * (v > 0 ? 50 : 70));
-    }
-    x.putImageData(img, 0, 0);
-    return c;
-  }
-
-  /* ---------------------------------------------------------------------
      Space round the words — small stones, dust and out-of-focus motes
      floating round the name and tagline: some far behind the words, some
      between them and the camera, so as the camera moves you see how deep
      the space is. Drawn on the rope's canvas, under the rope (it is drawn
      every frame anyway, and behind the words): what is close to the camera
      is kept clear of the words, so it never needs to be in front of them.
-     The stones come from a sheet drawn once (createRock); the ones up
-     close from a blurred copy of it, out of focus.
+     The stones come from a sheet drawn once (createRock): the ones up
+     close sharp, the ones far back from a blurred copy of it, out of
+     focus, as a lens focused near would see them.
      --------------------------------------------------------------------- */
   function createSpace() {
     var G = null, cam = null, items = [];
@@ -1075,7 +929,7 @@
       return s;
     });
 
-    // The sheet of stones; the ones up close wait for a blurred copy,
+    // The sheet of stones; the ones far back wait for a blurred copy,
     // made when the page is next idle
     function setSheet(sh, now) {
       sheet = sh;
@@ -1087,7 +941,7 @@
       var g = c.getContext('2d');
       if (g && 'filter' in g) {   // at half size: it is blurred anyway
         c.width = Math.ceil(sh.canvas.width / 2); c.height = Math.ceil(sh.canvas.height / 2);
-        g.filter = 'blur(' + Math.max(1, Math.round(sh.cell * 0.018)) + 'px)';
+        g.filter = 'blur(' + Math.max(2, Math.round(sh.cell * 0.03)) + 'px)';
         g.drawImage(sh.canvas, 0, 0, c.width, c.height);
         soft = { canvas: c, k: 1 / 2 };
       } else if (g) {   // no canvas filters: a smaller copy, scaled up, is soft too
@@ -1132,7 +986,7 @@
             var sz = Math.min(5, Math.max(0.8, p.s * Q.k));
             dust.push(Q.x - sz / 2, Q.y - sz / 2, sz, a * (0.7 + 0.3 * Math.sin(t * p.w * 3.1 + 2 * p.ph)), p.c);
           } else if (p.kind === 'glow') glows.push(Q.x, Q.y, R, a, p.c);
-          else if (rk > 0 && (!L || soft)) rocks.push(Q.x, Q.y, R, a * rk * (L ? smoothstep(0, 1200, t - softT) : 1), p.shape, p.turn, p.ph);
+          else if (rk > 0 && (L || soft)) rocks.push(Q.x, Q.y, R, a * rk * (L ? 1 : smoothstep(0, 1200, t - softT)), p.shape, p.turn, p.ph);
         }
         // Dust, a few fills at a time; then the motes; then the stones
         var paths = {}, j, k;
@@ -1149,7 +1003,7 @@
           ctx.globalAlpha = glows[j + 3];
           ctx.drawImage(GLOW[glows[j + 4]], glows[j] - glows[j + 2], glows[j + 1] - glows[j + 2], 2 * glows[j + 2], 2 * glows[j + 2]);
         }
-        var src = L ? soft : { canvas: sheet && sheet.canvas, k: 1 };
+        var src = L ? { canvas: sheet && sheet.canvas, k: 1 } : soft;
         for (j = 0; j < rocks.length; j += 7) {
           // Turning: the frame it is on, with the next one coming in over it
           var fr = ((t / rocks[j + 5] + rocks[j + 6]) % 1 + 1) % 1 * sheet.frames;
@@ -1510,8 +1364,9 @@
 
   /* ---------------------------------------------------------------------
      01–03 · Story — one camera, one shot
-     A. The name turns to the tagline on the invisible cuboid, the words
-        solid 3D letters, in a field of stones and dust that floats both
+     A. The name turns to the tagline on the invisible cuboid (at rest it
+        turns through its four faces by itself; once you scroll it comes
+        round to the tagline), in a field of stones and dust that floats both
         far behind them and close to the camera; the camera creeps in and
         swings a little round to the side, so the layers of it show.
      B. The rope comes in from the back left down the cuboid's hollow
@@ -1551,8 +1406,51 @@
     var nameSpan = nameText.querySelector('[data-fit]');
     var tagLines = slice(tagText.querySelectorAll('[data-fit]'));
 
-    var nameDepth = createDepth(nameSpan, 16, 0.1);
-    var tagDepth = tagLines.map(function (l) { return createDepth(l, 10, 0.15); });
+    var role = front.querySelector('[data-role]');
+    // The other two faces, fitted into the same space
+    var more = ['back', 'top'].map(function (n) {
+      var text = section.querySelector('[data-face="' + n + '"] [data-face-text]');
+      return { text: text, rows: slice(text.querySelectorAll('[data-fit]')) };
+    });
+    var faceTexts = [nameText, tagText, more[0].text, more[1].text, role];   // the role goes with the name
+
+    // At rest the cuboid turns from face to face by itself, with a rhythm
+    // of its own, like a drum of words: mostly one face on, now and then
+    // two, three or a whole turn and more at once, quick and settling
+    // slowly, either way round. Each face stays long enough to read, the
+    // longer lines a little longer. Angles in degrees; face k is at 90k.
+    var HOLD = [3200, 3600, 3900, 4500];
+    var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, base: null, target: 0 };
+    function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
+    function faceAt(a) { return ((Math.round(a / 90) % 4) + 4) % 4; }
+    function turning(now) {
+      if (I.base !== null) {
+        // Back at the top: on from where the scroll left it, round to the
+        // nearest face first if it was between two
+        I.a = I.base; I.base = null;
+        var near = 90 * Math.round(I.a / 90);
+        if (Math.abs(near - I.a) > 0.5) { I.from = I.a; I.to = near; I.t0 = now; I.dur = 700; I.ease = easeInOut; }
+        else { I.a = near; I.dur = 0; I.next = now + HOLD[faceAt(near)]; }
+      }
+      if (I.next < 0) I.next = now + HOLD[0] + 800;   // the name first, a little longer
+      if (I.dur > 0) {
+        var u = clamp((now - I.t0) / I.dur);
+        I.a = lerp(I.from, I.to, I.ease(u));
+        if (u >= 1) {
+          I.a = ((I.to % 360) + 360) % 360;
+          I.dur = 0;
+          I.next = now + HOLD[faceAt(I.a)];
+        }
+      } else if (now >= I.next) {
+        var r = Math.random(), n, dur, ease = spinEase;
+        if (r < 0.55) { n = 1; dur = 1150; ease = easeInOut; }
+        else if (r < 0.8) { n = r < 0.68 ? 2 : 3; dur = 1250 + 250 * n; }
+        else { n = r < 0.9 ? 5 : 6; dur = 1300 + 230 * n; }
+        I.from = I.a; I.to = I.a + (Math.random() < 0.65 ? 1 : -1) * 90 * n;
+        I.t0 = now; I.dur = dur; I.ease = ease;
+      }
+      return I.a;
+    }
     var plane = section.querySelector('[data-plane]');
     var world = section.querySelector('[data-world]');
     var journey = section.querySelector('[data-journey]');
@@ -1599,6 +1497,18 @@
       tagText.style.fontSize = tagSize.toFixed(2) + 'px';
       var ch = Math.max(nameSize * 0.86, tagSize * 2.25);
       hero.style.setProperty('--ch', ch.toFixed(2) + 'px');
+      more.forEach(function (f) {
+        f.text.style.fontSize = '100px';
+        var wd = 0;
+        f.rows.forEach(function (r) { wd = Math.max(wd, r.offsetWidth); });
+        var s = Math.min(100 * faceW * 0.8 / wd, 0.86 * ch / (1.1 * f.rows.length));
+        f.text.style.fontSize = s.toFixed(2) + 'px';
+      });
+      // What he does, small, under the name at its right edge
+      var o = offsetIn(nameSpan, front);
+      role.style.fontSize = Math.max(10, 0.066 * nameSize).toFixed(2) + 'px';
+      role.style.right = (faceW - o[0] - nameSpan.offsetWidth + 0.012 * nameSize).toFixed(1) + 'px';
+      role.style.top = (o[1] + nameSpan.offsetHeight + 0.03 * nameSize).toFixed(1) + 'px';
       return { cw: faceW, ch: ch };
     }
 
@@ -1704,13 +1614,6 @@
       var mobile = W <= 760;
       var dims = fitHero();
       var cw = dims.cw, ch = dims.ch;
-      // Where the words sit in their faces (px from the top left; for a
-      // line, also half its size: it slides and shrinks about its middle)
-      M.nameAt = offsetIn(nameSpan, front);
-      M.lineAt = tagLines.map(function (l) { var o = offsetIn(l, bottom); return [o[0], o[1], l.offsetWidth / 2, l.offsetHeight / 2]; });
-      var ddpr = Math.min(window.devicePixelRatio || 1, 2);
-      nameDepth.measure(ddpr);
-      tagDepth.forEach(function (d) { d.measure(ddpr); });
       var F = 1.25 * cw;               // the old cuboid's perspective
       M.F = F;
       cam.F = F; cam.W = W; cam.H = H;
@@ -1756,10 +1659,8 @@
       // them back on it, so the gap is centred on the rope (em)
       M.capFix = capOffset();
       M.zRun = M.x5 + Math.max(0.32 * M.CW, M.R2 + 0.04 * W);   // the camera follows the head to here, a little past the last card
-      // Past the last card the rope bends gently down, on a wide curve, and
-      // runs on out of the frame like a falling star
-      path.build({ Z0: -6.5 * cw, zE2: M.x5 + 0.01 * W, R2: clamp(0.45 * W, 240, 700), turn: (mobile ? 22 : 17) * RAD });
-      breaks = M.panelX.concat([M.x5]).map(path.sAtX).concat([path.sA2, path.sS3]).sort(function (a, b) { return a - b; });
+      path.build({ Z0: -6.5 * cw });
+      breaks = M.panelX.concat([M.x5]).map(path.sAtX).sort(function (a, b) { return a - b; });
       // Its colours change once a card, and never match the card beside it
       M.palStep = M.CW;
       M.palZ0 = M.xJ - M.CW;
@@ -1808,6 +1709,8 @@
       M.flyY = 0.3 * H;
       M.flyYaw = (mobile ? 6 : 9) * RAD;
       M.flyPitch = 3 * RAD;
+      // G: how far the camera tilts at the end of the journey
+      M.tilt = -(mobile ? 13 : 10) * RAD;   // the right side down
 
       // Scroll map, in px of scroll inside the section
       M.rot0 = 0.06 * H; M.rot1 = 0.9 * H;       // A
@@ -1825,6 +1728,10 @@
         [entryZ(copyPose(poseAt(M.k0, 0)), 0.04 * W + 30) - z0, z1 - z0, z2 - z0, zA - z0, zA + M.v * H - z0]
       );
       M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.leadJ));   // the Journey link: the first cards in view
+      // The camera tilts from about a card before the last one to where it
+      // stops
+      M.tiltC1 = camZ(M.k3 + 1, M.zRun);
+      M.tiltC0 = M.tiltC1 - 1.3 * M.CW;
 
       // G: the camera stops as the rope falls away past the last card,
       // with the card in view, and holds while the card forms and for a
@@ -1866,7 +1773,6 @@
         cam.project(C3.x, C3.y, C3.z, Q);
         if (Q.d > 1 && Q.x < W && Q.y < H) lo = mid; else hi = mid;
       }
-      M.sCard = path.sAtX(M.x5);
       M.sEdge = lo;
       M.fade0 = scrollAtHead(M.sEdge) - 0.04 * H;
       M.fade1 = Math.max(M.fade0 + 0.6 * H, M.z0 + 0.2 * H);
@@ -2064,7 +1970,7 @@
       var r = e1[2] * 1.35;                      // its radius in the world: 1.35 F from the camera then
       function along(t, e) {
         var p = poseAt(t, M.zRun);
-        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d);
+        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
         var a = cam.F, b = (e[0] - 0.5) * W, c = (e[1] - 0.5) * H;
         var d = [a * cam.fx + b * cam.rx + c * cam.ux, a * cam.fy + b * cam.ry + c * cam.uy, a * cam.fz + b * cam.rz + c * cam.uz];
         var dist = r * cam.F / e[2] * Math.hypot(d[0], d[1], d[2]) / a;   // depth along the view, to look e[2] across
@@ -2118,6 +2024,10 @@
       side.d = M.F;
       side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9) + M.flyYaw * u;
       side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2) - M.flyPitch * u;
+      // Towards the end of the journey the camera tilts, so the whole
+      // timeline runs down to the right, and the rope out of the frame;
+      // it levels again as it flies on
+      side.roll = M.tilt * smoothstep(M.tiltC0, M.tiltC1, c) * (1 - u);
       return side;
     }
 
@@ -2149,24 +2059,41 @@
         var p = poseAt(t, headZ);
         cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
 
-        /* The words: the name tips away and the tagline rolls up; then
-           they slide off to the left as the camera follows the rope */
-        var angle = 90 * easeInOut(clamp((t - M.rot0) / (M.rot1 - M.rot0)));
-        var co = Math.cos(angle * RAD), si = Math.sin(angle * RAD);
+        /* The words. At rest, at the very top, the cuboid turns from face
+           to face by itself. Once you scroll it turns round to the tagline
+           from wherever it is (the name tips away and the tagline rolls up);
+           then the words slide off to the left as the camera follows the
+           rope */
+        var angle;
+        if (t < 0.5) angle = turning(now);
+        else {
+          if (I.base === null) {
+            I.base = I.a;
+            I.target = 90 + 360 * Math.round((I.a - 90) / 360 + 1e-3);
+          }
+          angle = lerp(I.base, I.target, easeInOut(clamp((t - M.rot0) / (M.rot1 - M.rot0))));
+        }
+        // How squarely each face looks at you: the name, the tagline and
+        // the other two
+        var facing = [0, 1, 2, 3].map(function (k) { return Math.cos((angle - 90 * k) * RAD); });
+        var si = facing[1];
         // The tagline's lines leave one after the other: the upper first
         var away1 = smoothstep(M.k2 - 0.35 * H, M.k2 + 0.35 * H, t);
         var away2 = smoothstep(M.k2 + 0.05 * H, M.k2 + 0.8 * H, t);
-        var nameO = smoothstep(0.12, 0.72, co);
-        var tagO = smoothstep(0.12, 0.72, si) * (1 - away2);
-        var heroOn = nameO > 0.002 || tagO > 0.002;
+        var shown = facing.map(function (f) { return smoothstep(0.12, 0.72, f); });
+        var nameO = shown[0];
+        var tagO = shown[1] * (1 - away2);
+        var heroOn = nameO > 0.002 || tagO > 0.002 || shown[2] > 0.002 || shown[3] > 0.002;
         setStyle(hero, 'visibility', heroOn ? 'visible' : 'hidden');
         if (heroOn) {
           setStyle(hero, 'transform', cam.css());
           setVar(cuboid, '--rx', angle.toFixed(3) + 'deg');
-          setStyle(nameText, 'opacity', nameO.toFixed(3));
-          setStyle(tagText, 'opacity', smoothstep(0.12, 0.72, si).toFixed(3));
-          setStyle(nameText, 'filter', blurValue((1 - co) * 7));
-          setStyle(tagText, 'filter', blurValue((1 - si) * 7));   // fading out it only dims: a blur on words this big costs frames
+          // Each face dims and blurs as it turns away
+          faceTexts.forEach(function (el, k) {
+            var o = shown[k < 4 ? k : 0];
+            setStyle(el, 'opacity', o.toFixed(3));
+            setStyle(el, 'filter', o > 0.002 ? blurValue((1 - facing[k < 4 ? k : 0]) * 7) : 'none');
+          });
           // The two lines open to let the rope through, keeping pace with
           // its head as it crosses behind them, slide apart as if it had
           // sliced between them (the upper left, the lower right) and settle
@@ -2177,28 +2104,11 @@
           var part = M.part * cut, slide = M.slide * easeOut(cut);
           var sc = 1 - M.shrink * smoothstep(0.25, 1, cut);
           var mid = cam.cx < -M.ch / 2 - 1 ? cam.cy * (M.ch / 2) / -cam.cx : 0;
-          var y0 = (mid / parseFloat(tagText.style.fontSize) - M.capFix) * si;   // from the start, so the rope never clips a line
+          var y0 = (mid / parseFloat(tagText.style.fontSize) - M.capFix) * Math.max(0, si);   // from the start, so the rope never clips a line
           setStyle(tagLines[0], 'transform', 'translate(' + (-slide).toFixed(4) + 'em,' + (y0 - part).toFixed(4) + 'em) scale(' + sc.toFixed(4) + ')');
           setStyle(tagLines[1], 'transform', 'translate(' + slide.toFixed(4) + 'em,' + (y0 + part).toFixed(4) + 'em) scale(' + sc.toFixed(4) + ')');
           setStyle(tagLines[0], 'opacity', (1 - away1).toFixed(3));
           setStyle(tagLines[1], 'opacity', (1 - away2).toFixed(3));
-
-          // Their depth, from where the camera is in the cuboid's own frame
-          // (undoing its turn): the name's face, then the tagline's, whose
-          // lines also slide and shrink in it
-          var ca = Math.cos(angle * RAD), sa = Math.sin(angle * RAD);
-          var X = cam.cz, Y1 = cam.cy * ca - cam.cx * sa, Z1 = -cam.cy * sa - cam.cx * ca;
-          nameDepth.fade(smoothstep(0.4, 0.85, co));
-          tagDepth.forEach(function (d) { d.fade(smoothstep(0.4, 0.85, si)); });
-          if (nameO > 0.002) nameDepth.draw(X + M.cw / 2 - M.nameAt[0], Y1 + M.ch / 2 - M.nameAt[1], Z1 - M.ch / 2);
-          if (tagO > 0.002) {
-            var fu = X + M.cw / 2, fv = -Z1 + M.ch / 2, fn = Y1 - M.ch / 2, em = parseFloat(tagText.style.fontSize);
-            [[-slide, y0 - part, 1 - away1], [slide, y0 + part, 1 - away2]].forEach(function (L, i) {
-              if (L[2] < 0.002) return;
-              var at = M.lineAt[i];
-              tagDepth[i].draw(at[2] + (fu - at[0] - at[2] - L[0] * em) / sc, at[3] + (fv - at[1] - at[3] - L[1] * em) / sc, fn);
-            });
-          }
         }
 
         /* Behind the words the rope goes out of focus */
@@ -2269,7 +2179,7 @@
         rope.draw({
           s0: 0, s1: hs,
           t: now, alpha: flown ? 0 : 1 - smoothstep(0.2, 1, out),
-          blur: Math.min(1, 0.5 * smoothstep(M.sCard, M.sEdge, hs) + out),
+          blur: 0.8 * out,
           radius: function (s) { return lerp(M.rHero, M.rLine, smoothstep(M.taper0, M.taper1, s)); },
           loose: function (s) { return 1 - smoothstep(M.taper0, M.taper1, s); },
           colourAt: colourAt,
@@ -2278,7 +2188,7 @@
           soft: soft,
           ta: M.taper0, tb: M.taper1,
           roll: roll, spin: spin, headL: M.headL, kh: TAU / (M.headL * 2.6),
-          stagger: clamp(0.02 * W, 14, 30),
+          stagger: clamp(0.006 * W, 4, 9),   // the strings all run nearly into the head
           breakAfter: breakAfter,
           under: spA > 0.005 ? function (ctx) { space.draw(ctx, { alpha: spA, nearA: spN, t: now }); } : null
         });
