@@ -1476,17 +1476,24 @@
       });
     });
     var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0, 0, 0], sw: [0, 0, 0, 0] };
-    var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, base: null, target: 0 };
+    var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, scroll: false, off: 0, cur: 0 };
     function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
     function faceAt(a) { return ((Math.round(a / 90) % 4) + 4) % 4; }
+    // How many faces the scroll has turned the words by at t: 0 to 3
+    function faceSteps(t) {
+      var g = 0;
+      for (var j = 0; j < 3; j++) g += easeInOut(clamp((t - M.rot0 - j * M.fStep) / M.fTurn));
+      return g;
+    }
     function turning(now) {
-      if (I.base !== null) {
-        // Back at the top: on from where the scroll left it, round to the
-        // nearest face first if it was between two
-        I.a = I.base; I.base = null;
-        var near = 90 * Math.round(I.a / 90);
-        if (Math.abs(near - I.a) > 0.5) { I.from = I.a; I.to = near; I.t0 = now; I.dur = 700; I.ease = easeInOut; }
-        else { I.a = near; I.dur = 0; I.next = now + HOLD[faceAt(near)]; }
+      if (I.scroll) {
+        // Back at the top: the scroll has turned the words back to the
+        // name; finish that turn if it is still on its way, hold the name,
+        // and carry on turning from there
+        I.scroll = false;
+        I.a = I.cur;
+        if (Math.abs(I.off - I.a) > 0.5) { I.from = I.a; I.to = I.off; I.t0 = now; I.dur = 600; I.ease = easeInOut; }
+        else { I.a = ((I.off % 360) + 360) % 360; I.dur = 0; I.next = now + HOLD[0]; }
       }
       if (I.next < 0) I.next = now + HOLD[0] + 600;    // the name first, a little longer
       if (I.dur > 0) {
@@ -1764,6 +1771,13 @@
       // ...and first swings a little further round to the side, so the
       // words show their depth and the space round them its layers
       M.orbit = (mobile ? -3 : -5) * RAD;
+      // ...and each turn of the words as you scroll swings it a little,
+      // one way and then the other, tips it and draws it in, so the space
+      // round the words moves with them
+      M.turnYaw = (mobile ? 2.4 : 4) * RAD;
+      M.turnPitch = (mobile ? 1 : 1.8) * RAD;
+      M.turnRoll = (mobile ? 1.2 : 1.8) * RAD;
+      M.turnPush = 0.05 * F;
       side.d = F;                      // square on, the journey is drawn at 1:1
       M.lead = (mobile ? 0.62 : 0.38) * W;   // the head, right of the middle, as the words turn
       M.cam0 = M.xJ + W / 2;           // the first card's edge on the screen's edge
@@ -1783,8 +1797,12 @@
       M.tilt = -(mobile ? 13 : 10) * RAD;   // the right side down
 
       // Scroll map, in px of scroll inside the section
-      M.rot0 = 0.06 * H; M.rot1 = 0.9 * H;       // A
-      M.k0 = 0.84 * H;                           // B: the rope starts in
+      // A: the faces, one a turn: each turn takes fTurn, and the next
+      // starts fStep after it (the rest of the step, you read the face)
+      M.rot0 = 0.06 * H;
+      M.fTurn = 0.42 * H; M.fStep = 0.66 * H;
+      M.rot1 = M.rot0 + 2 * M.fStep + M.fTurn;
+      M.k0 = M.rot1 - 0.06 * H;                  // B: the rope starts in
       M.k1 = M.k0 + 1.1 * H;                     // C: the camera swings round
       M.k2 = M.k1 + 1.1 * H;                     // D: square on
       var z1 = 0.45 * cw;
@@ -1889,7 +1907,7 @@
       var rnd = seeded(77), F = M.F, list = [];
       var shots = [0, M.k2];
       var times = [];
-      for (var i = 0; i <= 24; i++) times.push(lerp(0, M.k2 + 0.25 * H, i / 24));
+      for (var i = 0; i <= 36; i++) times.push(lerp(0, M.k2 + 0.25 * H, i / 36));
       // Where the words are on the screen at each of those times
       var boxes = times.map(function (t) {
         viewAt(t);
@@ -1914,7 +1932,7 @@
       // Clear of the words (a stone r across): all through the move for
       // what is in front; for what is behind, while you read them (it may
       // pass behind them on the way)
-      var reading = times.map(function (t) { return t < 0.2 * H || t > M.k2 - 0.25 * H; });
+      var reading = times.map(function (t) { return t < M.rot1 + 0.1 * H || t > M.k2 - 0.25 * H; });   // all four faces are read as they come round
       function clearOf(P, r, near) {
         for (var i = 0; i < times.length; i++) {
           if (!near && !reading[i]) continue;
@@ -2109,6 +2127,18 @@
         pose.pitch = lerp(P.pitch, 0, e) + M.crane * arc;
         pose.d = lerp(P.d - M.push * uA, M.F, e) + M.pull * arc;
         pose.roll = M.bank0 * Math.sin(Math.PI * uA) * (1 - e) + M.bank1 * arc * (1 - 0.5 * e);
+        // A swing with each turn of the words
+        var sw = 0, bob = 0;
+        for (var j = 0; j < 3; j++) {
+          var q = clamp((t - M.rot0 - j * M.fStep) / M.fTurn);
+          if (q > 0 && q < 1) { var pq = Math.sin(Math.PI * q); sw += (j % 2 ? 1 : -1) * pq; bob += pq; }
+        }
+        if (bob > 0) {
+          pose.yaw += M.turnYaw * sw * (1 - e);
+          pose.pitch += M.turnPitch * bob * (1 - e);
+          pose.roll += M.turnRoll * sw * (1 - e);
+          pose.d -= M.turnPush * bob * (1 - e);
+        }
         return pose;
       }
       if (M.fly && t > M.z0) return flyAt(t);
@@ -2193,18 +2223,25 @@
         cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
 
         /* The words. At rest, at the very top, the cuboid turns from face
-           to face by itself. Once you scroll it turns round to the tagline
-           from wherever it is (the name tips away and the tagline rolls up);
-           then the words slide off to the left as the camera follows the
+           to face by itself. Once you scroll, the scroll turns it, one face
+           at a time and always the same way round: from the name to the
+           fourth face (Turning complex problems…), the third (Functional by
+           default…) and last the tagline, each held a while to read.
+           Scrolling back up turns it back, to the name at the top. (If it
+           was on another face when you started, it catches up quickly.)
+           Then the words slide off to the left as the camera follows the
            rope */
         var angle;
         if (t < 0.5) angle = turning(now);
         else {
-          if (I.base === null) {
-            I.base = I.a;
-            I.target = 90 + 360 * Math.round((I.a - 90) / 360 + 1e-3);
+          var fa = -90 * faceSteps(t);
+          if (!I.scroll) {
+            I.scroll = true;
+            I.cur = I.a;
+            I.off = 360 * Math.round((I.a - fa) / 360);
           }
-          angle = lerp(I.base, I.target, easeInOut(clamp((t - M.rot0) / (M.rot1 - M.rot0))));
+          I.cur = approach(I.cur, fa + I.off, 0.2, 0.01);
+          angle = I.cur;
         }
         // How squarely each face looks at you: the name, the tagline and
         // the other two
@@ -2347,11 +2384,13 @@
      --------------------------------------------------------------------- */
   (function cases() {
     if (!motion) return;
-    var title = document.querySelector('.cases__title');
     var items = slice(document.querySelectorAll('[data-case]')).map(function (el) {
       return { el: el, card: el.querySelector('.case__card'), p: 0, cur: 0, on: false };
     });
-    if (title) items.unshift({ el: title, card: title, p: 0, cur: 0, on: false, title: true });
+    // The concepts' title comes in the same way as this one
+    slice(document.querySelectorAll('.cases__title, .concepts__title')).forEach(function (title) {
+      items.unshift({ el: title, card: title, p: 0, cur: 0, on: false, title: true });
+    });
 
     modules.push({
       read: function () {
@@ -2401,6 +2440,9 @@
     });
     var step = 360 / parts.length;
     var R = 300, target = 0, angle = 0, inView = false;
+    // The strip waits for the mint: it comes in a moment after the page has
+    // turned and the section has all but arrived, rolling up into place
+    var top = 1, shown = false, mintAt = 0;
 
     modules.push({
       measure: function () {
@@ -2413,16 +2455,25 @@
         // captions look larger: scale their type back to the journey's sizes
         var P = parseFloat(getComputedStyle(section.querySelector('.reel__stage')).perspective) || 1700;
         section.style.setProperty('--reel-k', phone ? '1' : ((P - R) / P).toFixed(4));
-        section.style.height = Math.round(vh + (total - 1) * 0.8 * vh + 0.5 * vh) + 'px';
+        section.style.height = Math.round(vh + (total - 1) * 0.62 * vh + 0.45 * vh) + 'px';
       },
       read: function () {
         var r = section.getBoundingClientRect();
         inView = r.bottom > -0.2 * vh && r.top < 1.2 * vh;
-        var u = clamp((stickyProgress(r) - 0.08) / 0.84) * (total - 1);
+        top = r.top / vh;
+        var u = clamp((stickyProgress(r) - 0.1) / 0.82) * (total - 1);
         var f = Math.min(Math.floor(u), total - 2);
         target = step * (f + smoothstep(0.18, 0.82, u - f));
       },
-      write: function () {
+      write: function (now) {
+        var mint = root.classList.contains('on-mint');
+        if (!mint) mintAt = 0; else if (!mintAt) mintAt = now;
+        var want = mint && now - mintAt > 350 && top < (shown ? 0.4 : 0.15);
+        if (want !== shown) {
+          shown = want;
+          section.classList.toggle('is-in', shown);
+          if (shown) angle = target - 1.4 * step;
+        }
         if (!inView) return;
         angle = approach(angle, target, 0.12, 0.01);
         parts.forEach(function (pt, i) {
@@ -2627,9 +2678,10 @@
     if (!section || !motion) return;
     var track = section.querySelector('[data-concept-track]');
     var cards = slice(section.querySelectorAll('[data-concept]'));
+    var stage = section.querySelector('.concepts__stage');
     var stacked = window.matchMedia('(max-width: 760px)');
     var n = cards.length;
-    var stepW = 0, pos = 0, target = 0, active = true, inView = false;
+    var stepW = 0, pos = 0, target = 0, active = true, inView = false, headH = 0;
 
     function reset() {
       section.style.height = '';
@@ -2644,12 +2696,14 @@
         active = !stacked.matches;
         if (!active) { reset(); return; }
         stepW = cards[1].offsetLeft - cards[0].offsetLeft;
-        section.style.height = Math.round(vh + (n - 1) * 0.95 * vh + 0.35 * vh) + 'px';
+        headH = stage.offsetTop;   // the title above the pinned cards
+        section.style.height = Math.round(headH + vh + (n - 1) * 0.95 * vh + 0.35 * vh) + 'px';
       },
       read: function () {
         if (!active) return;
-        var r = section.getBoundingClientRect();
-        inView = r.bottom > 0 && r.top < vh;
+        var b = section.getBoundingClientRect();
+        var r = { top: b.top + headH, height: b.height - headH };   // the part the cards are pinned in
+        inView = b.bottom > 0 && r.top < vh;
         var u = clamp((stickyProgress(r) - 0.06) / 0.82) * (n - 1);
         var f = Math.min(Math.floor(u), n - 2);
         target = f + smoothstep(0.25, 0.75, u - f);
