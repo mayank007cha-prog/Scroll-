@@ -1435,27 +1435,33 @@
     var hero = section.querySelector('[data-hero]');
     var cuboid = section.querySelector('[data-cuboid]');
     var front = section.querySelector('[data-face="front"]');
-    var bottom = section.querySelector('[data-face="bottom"]');
+    var tagFace = section.querySelector('[data-face="top"]');
     var nameText = front.querySelector('[data-face-text]');
-    var tagText = bottom.querySelector('[data-face-text]');
+    var tagText = tagFace.querySelector('[data-face-text]');
     var nameSpan = nameText.querySelector('[data-fit]');
     var tagLines = slice(tagText.querySelectorAll('[data-fit]'));
 
     var role = front.querySelector('[data-role]');
     // The other two faces, fitted into the same space
-    var more = ['back', 'top'].map(function (n) {
+    var more = ['back', 'bottom'].map(function (n) {
       var text = section.querySelector('[data-face="' + n + '"] [data-face-text]');
       return { text: text, rows: slice(text.querySelectorAll('[data-fit]')) };
     });
     var faceTexts = [nameText, tagText, more[0].text, more[1].text, role];   // the role goes with the name
 
+    // The faces, in the order of faceTexts (0 the name, 1 the tagline, 2 the
+    // third face, 3 the fourth), and where each sits round the cuboid: the
+    // one at POS p comes to the front when the cuboid has turned 90p degrees
+    // (p 1 is underneath, 3 on top). Turning forwards rolls the front face
+    // up and the one underneath up into its place, so scrolling down takes
+    // the words up with it: the name, the fourth, the third, the tagline.
+    var POS = [0, 3, 2, 1];
     // At rest the cuboid turns from face to face by itself, in a set
     // order: the name, the third face, the tagline, the fourth, and back to
-    // the name. So it flips forward over two faces, rolls back one, flips
-    // forward over two again, then rolls forward one to the name; the
-    // flips quick off and settling slowly. Each face
-    // stays as long as it takes to read its words. Angles in degrees;
-    // face k is at 90k.
+    // the name. So it flips forward over two faces, rolls forward one,
+    // flips forward over two again, then rolls back one to the name; the
+    // flips quick off and settling slowly. Each face stays as long as it
+    // takes to read its words. Angles in degrees.
     var ORDER = [0, 2, 1, 3];
     var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent, more[0].text.textContent, more[1].text.textContent]
       .map(function (s) { return Math.max(1600, 900 + 170 * s.trim().split(/\s+/).length); });
@@ -1478,7 +1484,7 @@
     var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0, 0, 0], sw: [0, 0, 0, 0] };
     var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, scroll: false, off: 0, cur: 0 };
     function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
-    function faceAt(a) { return ((Math.round(a / 90) % 4) + 4) % 4; }
+    function faceAt(a) { return POS.indexOf(((Math.round(a / 90) % 4) + 4) % 4); }
     // How many faces the scroll has turned the words by at t: 0 to 3
     function faceSteps(t) {
       var g = 0;
@@ -1506,10 +1512,10 @@
         }
       } else if (now >= I.next) {
         // On to the next face in the order, forwards, but back one from the
-        // third face to the tagline
+        // fourth face to the name
         var face = faceAt(I.a), i = ORDER.indexOf(face);
-        var d = ((ORDER[(i + 1) % 4] - face) % 4 + 4) % 4;
-        if (i === 1) d -= 4;
+        var d = ((POS[ORDER[(i + 1) % 4]] - POS[face]) % 4 + 4) % 4;
+        if (d === 3) d = -1;
         var n = Math.abs(d);
         I.from = I.a; I.to = I.a + 90 * d;
         I.t0 = now; I.dur = TURN[n]; I.ease = n > 1 ? spinEase : easeInOut;
@@ -1843,20 +1849,30 @@
       section.style.height = Math.round(M.end + H) + 'px';
       M.rockIn0 = scrollAtHead(path.sAtX(M.x5 - 0.6 * M.CW));   // the meteoroid fades in as the last card forms
       M.rockIn1 = M.z0 - 0.15 * H;
-      // The rope runs on out of the frame meanwhile, and stops just past
-      // the edge, so the stretch you see stays bright and nothing of it
-      // fades: it stays where it is as the camera flies off past it.
+      // The rope runs on out of the frame meanwhile and keeps going: its
+      // head stays past the right edge of the frame all through the flight
+      // (sStop: past where the rope leaves the frame from the hold to the
+      // end, as the camera flies on to the right), so it is never left
+      // hanging on screen. The fade towards its tail is measured from where
+      // it leaves the frame at the hold (sFade), so the stretch you see stays
+      // as bright as it was.
       var hold = poseAt(M.z0 - 1, M.zRun);
-      cam.set(hold.x, hold.y, hold.z, hold.yaw, hold.pitch, hold.d, hold.roll);
-      var lo = path.sAtX(M.x5), hi = lo + 3 * W;
-      for (var it = 0; it < 40; it++) {
-        var mid = (lo + hi) / 2;
-        path.at(mid, C3);
-        cam.project(C3.x, C3.y, C3.z, Q);
-        if (Q.d > 1 && Q.x < W && Q.y < H) lo = mid; else hi = mid;
+      var sBase = path.sAtX(M.x5);
+      function exitAt(p) {
+        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
+        var lo = sBase, hi = sBase + 10 * W;
+        for (var it = 0; it < 40; it++) {
+          var mid = (lo + hi) / 2;
+          path.at(mid, C3);
+          cam.project(C3.x, C3.y, C3.z, Q);
+          if (Q.d > 1 && Q.x < W && Q.y < H) lo = mid; else hi = mid;
+        }
+        return lo + 0.12 * W;
       }
-      M.sStop = lo + 0.12 * W;
+      M.sFade = exitAt(hold);
       planFlight(mobile, copyPose(hold));
+      M.sStop = M.sFade;
+      for (var fq = 1; fq <= 16; fq++) M.sStop = Math.max(M.sStop, exitAt(poseAt(M.z0 + (M.end - M.z0) * fq / 16, M.zRun)));
 
       // The rope is as it was through the words, then draws into a fine,
       // tightly wound cable before the journey
@@ -2224,9 +2240,10 @@
 
         /* The words. At rest, at the very top, the cuboid turns from face
            to face by itself. Once you scroll, the scroll turns it, one face
-           at a time and always the same way round: from the name to the
-           fourth face (Turning complex problems…), the third (Functional by
-           default…) and last the tagline, each held a while to read.
+           at a time and always the same way round, the words rolling up as
+           you scroll down: from the name to the fourth face (Turning complex
+           problems…), the third (Functional by default…) and last the
+           tagline, each held a while to read.
            Scrolling back up turns it back, to the name at the top. (If it
            was on another face when you started, it catches up quickly.)
            Then the words slide off to the left as the camera follows the
@@ -2234,7 +2251,7 @@
         var angle;
         if (t < 0.5) angle = turning(now);
         else {
-          var fa = -90 * faceSteps(t);
+          var fa = 90 * faceSteps(t);
           if (!I.scroll) {
             I.scroll = true;
             I.cur = I.a;
@@ -2245,7 +2262,7 @@
         }
         // How squarely each face looks at you: the name, the tagline and
         // the other two
-        var facing = [0, 1, 2, 3].map(function (k) { return Math.cos((angle - 90 * k) * RAD); });
+        var facing = [0, 1, 2, 3].map(function (k) { return Math.cos((angle - 90 * POS[k]) * RAD); });
         var si = facing[1];
         // The tagline's lines leave one after the other: the upper first
         var away1 = smoothstep(M.k2 - 0.35 * H, M.k2 + 0.35 * H, t);
@@ -2364,7 +2381,7 @@
           radius: function (s) { return lerp(M.rHero, M.rLine, smoothstep(M.taper0, M.taper1, s)); },
           loose: function (s) { return 1 - smoothstep(M.taper0, M.taper1, s); },
           colourAt: colourAt,
-          alphaAt: function (s) { return alphaFor(hs - s); },
+          alphaAt: function (s) { return alphaFor(Math.min(hs, M.sFade) - s); },
           lwK: Math.pow(Math.max(1, M.F / p.d), 0.65),   // closer in, the strings look bolder
           soft: soft,
           ta: M.taper0, tb: M.taper1,

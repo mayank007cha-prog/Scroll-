@@ -160,9 +160,12 @@
         <!-- The rope, drawn in 3D, with the space round the words under it -->
         <canvas class="rope" data-rope aria-hidden="true"></canvas>
 
-        <!-- Hero: an invisible cuboid with a face for each line. At rest it
+        <!-- Hero: an invisible cuboid with a face for each line: the name in
+             front, "Turning complex problems…" underneath, "Functional by
+             default…" at the back and the tagline on top, so scrolling down
+             rolls the words upwards through them in that order. At rest it
              turns from face to face by itself, and a light runs across each
-             face as it lands; scrolling brings it round to the tagline. The
+             face as it lands. The
              words that matter on each line are bold (b). On a phone the
              cuboid is a cube and each part (.hero-seg) takes a line of its
              own, so the words fill a square face -->
@@ -174,9 +177,10 @@
                 <p class="hero-role" data-role>UI/UX Designer</p>
               </div>
               <div class="cuboid__face cuboid__face--bottom" data-face="bottom">
-                <p class="hero-tagline" data-face-text>
-                  <span class="hero-tagline__line" data-fit><span class="hero-seg">From making</span> <span class="hero-seg">things <b>move,</b></span></span>
-                  <span class="hero-tagline__line" data-fit><span class="hero-seg">to making</span> <span class="hero-seg">things <b>work.</b></span></span>
+                <p class="hero-line hero-line--right" data-face-text>
+                  <span class="hero-line__row" data-fit><span class="hero-seg">Turning</span> <span class="hero-seg"><b>complex</b></span> <span class="hero-seg"><b>problems</b></span></span>
+                  <span class="hero-line__row" data-fit><span class="hero-seg">into <b>simple,</b></span> <span class="hero-seg"><b>meaningful</b></span></span>
+                  <span class="hero-line__row" data-fit><span class="hero-seg"><b>experiences.</b></span></span>
                 </p>
               </div>
               <div class="cuboid__face cuboid__face--back" data-face="back">
@@ -186,10 +190,9 @@
                 </p>
               </div>
               <div class="cuboid__face cuboid__face--top" data-face="top">
-                <p class="hero-line hero-line--right" data-face-text>
-                  <span class="hero-line__row" data-fit><span class="hero-seg">Turning</span> <span class="hero-seg"><b>complex</b></span> <span class="hero-seg"><b>problems</b></span></span>
-                  <span class="hero-line__row" data-fit><span class="hero-seg">into <b>simple,</b></span> <span class="hero-seg"><b>meaningful</b></span></span>
-                  <span class="hero-line__row" data-fit><span class="hero-seg"><b>experiences.</b></span></span>
+                <p class="hero-tagline" data-face-text>
+                  <span class="hero-tagline__line" data-fit><span class="hero-seg">From making</span> <span class="hero-seg">things <b>move,</b></span></span>
+                  <span class="hero-tagline__line" data-fit><span class="hero-seg">to making</span> <span class="hero-seg">things <b>work.</b></span></span>
                 </p>
               </div>
             </div>
