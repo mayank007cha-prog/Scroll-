@@ -963,8 +963,12 @@ html.motion .concepts__track {
   max-width: var(--card-w);
   margin: 0 auto;
   padding-right: clamp(24px, 3vw, 48px);
-  border: 1px solid rgba(255, 255, 255, .5);
-  background: var(--ink);
+  /* Each card is always in its own pastel (mint, sand, blue), with the
+     grain, and dark words; it doesn't change on hover */
+  border: 1px solid var(--tone, rgba(255, 255, 255, .5));
+  background: var(--grain) 0 0 / 200px 200px, var(--tone, var(--ink));
+  background-blend-mode: overlay, normal;
+  color: var(--on-pastel);
 }
 html.motion .concept {
   flex: none;
@@ -1095,19 +1099,19 @@ html.motion .concept__media { min-height: 0; }
   font-size: 15px;
   line-height: 1.5;
   letter-spacing: -.005em;
-  color: rgba(242, 242, 238, .78);
+  color: rgba(10, 10, 10, .78);
 }
-.concept__excerpt strong { font-weight: var(--w-semi); color: var(--paper); }
+.concept__excerpt strong { font-weight: var(--w-semi); color: var(--on-pastel); }
 .concept__more {
   display: inline-flex;
   align-items: center;
   gap: .5em;
   margin-top: 14px;
   padding: 10px 14px 9px;
-  border: 1px solid rgba(161, 210, 180, .55);
+  border: 1px solid rgba(10, 10, 10, .45);
   border-radius: 0;
   background: none;
-  color: var(--mint);
+  color: var(--on-pastel);
   font: 400 var(--fs-label)/1 var(--font-mono);
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -1159,10 +1163,9 @@ html.motion .concept__media { min-height: 0; }
   height: var(--sheet-h);
   display: flex;
   flex-direction: column;
-  border-top: 1px solid rgba(255, 255, 255, .16);
-  background: var(--grain) 0 0 / 200px 200px, #0d0d0d;
+  background: var(--grain) 0 0 / 200px 200px, var(--tone, var(--mint));
   background-blend-mode: overlay, normal;
-  color: var(--paper);
+  color: var(--on-pastel);
   transform: translateY(100%);
   transition: transform .46s cubic-bezier(.2, .7, .1, 1);
   outline: none;
@@ -1175,7 +1178,7 @@ html.motion .concept__media { min-height: 0; }
   height: 28px;
   touch-action: none;
 }
-.sheet__grip span { width: 44px; height: 4px; background: rgba(255, 255, 255, .28); }
+.sheet__grip span { width: 44px; height: 4px; background: rgba(10, 10, 10, .3); }
 .sheet__close {
   position: absolute;
   top: 14px;
@@ -1183,10 +1186,10 @@ html.motion .concept__media { min-height: 0; }
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid var(--mint);
+  border: 1px solid rgba(10, 10, 10, .45);
   border-radius: 0;
   background: none;
-  color: var(--mint);
+  color: var(--on-pastel);
   cursor: pointer;
 }
 .sheet__close span::before,

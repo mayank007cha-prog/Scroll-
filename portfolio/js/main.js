@@ -2743,6 +2743,7 @@
       slice(card.querySelector('.concept__body').children).forEach(function (el) { body.appendChild(el.cloneNode(true)); });
       var title = body.querySelector('.concept__title');
       if (title) title.id = 'sheet-title';
+      panel.style.setProperty('--tone', getComputedStyle(card).getPropertyValue('--tone'));
       // The phone goes up into the stage; a stand-in keeps its place
       var from = phone.getBoundingClientRect();
       var slot = document.createElement('div');
