@@ -2441,7 +2441,7 @@
     var step = 360 / parts.length;
     var R = 300, target = 0, angle = 0, inView = false;
     // The strip comes in as it rises into view, on the black, rolling up
-    // into place; the page turns mint once it reaches the middle (backdrop)
+    // into place
     var top = 1, shown = false;
 
     modules.push({
@@ -2490,25 +2490,28 @@
   })();
 
   /* ---------------------------------------------------------------------
-     The page's colour — black, then mint for the photos, then black again
-     from the statement on. The whole screen eases from one to the other (a
-     CSS transition, about a second), like the reference, instead of a
-     gradient scrolling past. The reel comes up on the black and the page
-     turns mint as it reaches the middle of the screen (its section's top
-     within 0.1 of a screen of the top, where it pins); the statement comes
-     in on the mint and the page turns black as the middle of its words
-     passes the middle of the screen.
+     The page's colour — black, with the photos on it, then mint for the
+     statement, then black again for the concepts. The whole screen eases
+     from one to the other (a CSS transition, about a second), like the
+     reference, instead of a gradient scrolling past. It turns mint in the
+     empty stretch after the reel, once the reel has gone (the bottom of its
+     section within 0.06 of a screen of the top), just as the statement's
+     words come up, and black again half way through the empty stretch before the concepts
+     (their margin, --join in style.css), as its middle passes the middle
+     of the screen, so each section arrives on its own colour.
      --------------------------------------------------------------------- */
   (function backdrop() {
     var el = document.querySelector('[data-backdrop]'), root = document.documentElement;
     var from = document.querySelector('[data-reel]');
-    var to = document.querySelector('.mind__text') || document.querySelector('[data-concepts]');
+    var to = document.querySelector('[data-concepts]');
     if (!el || !from || !to || !motion) return;
-    var mint = false, want = false;
+    var mint = false, want = false, gapB = 0;
     modules.push({
+      measure: function () {
+        gapB = parseFloat(getComputedStyle(to).marginTop) || 0;
+      },
       read: function () {
-        var b = to.getBoundingClientRect();
-        want = from.getBoundingClientRect().top < 0.1 * vh && (b.top + b.bottom) / 2 > 0.5 * vh;
+        want = from.getBoundingClientRect().bottom < 0.06 * vh && to.getBoundingClientRect().top - gapB / 2 > 0.5 * vh;
       },
       write: function () {
         if (want === mint) return;
