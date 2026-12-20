@@ -25,17 +25,10 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <!-- ================= Header (blends against whatever is under it) ================= -->
+  <!-- ================= Header: the mark alone; once you scroll, a blurred
+       glass band behind it ================= -->
   <header class="site-header">
     <a class="brand" href="#top" aria-label="Mayank, back to top">M</a>
-    <nav aria-label="Primary">
-      <ul>
-        <li><a href="#journey">Journey</a></li>
-        <li><a href="#work">Work</a></li>
-        <li class="hide-sm"><a href="#concepts">Concepts</a></li>
-        <li><a href="#contact">Contact</a></li>
-      </ul>
-    </nav>
   </header>
 
   <!-- The page's colour behind everything: black, easing to mint for the
@@ -51,10 +44,11 @@
          in from the back left through the cuboid, the camera swings round
          to meet it head on, then follows it along the journey: cards above
          and below the rope, each assembling from particles as the rope
-         reaches it, the camera's angle drifting as it goes. Past the last
-         card the rope turns down and ends, and the camera flies on, in and
-         to the right, towards a meteoroid far back in the space. The work
-         comes in over that same shot, with the meteoroid behind it.
+         reaches it, the camera's angle drifting as it goes. At the last
+         card the camera tilts and the rope runs on out of the frame; then
+         the camera flies straight at a meteoroid far back in the space, the
+         card and rope sliding past it as it goes. The work comes in over
+         that same shot, with the meteoroid behind it.
          ===================================================================== -->
     <section class="story" id="top" data-story>
       <div class="story__stage" data-stage>
@@ -167,8 +161,11 @@
         <canvas class="rope" data-rope aria-hidden="true"></canvas>
 
         <!-- Hero: an invisible cuboid with a face for each line. At rest it
-             turns from face to face by itself; scrolling brings it round to
-             the tagline -->
+             turns from face to face by itself, and a light runs across each
+             face as it lands; scrolling brings it round to the tagline. The
+             words that matter on each line are bold (b). On a phone the
+             cuboid is a cube and each part (.hero-seg) takes a line of its
+             own, so the words fill a square face -->
         <div class="story__view" data-view>
           <div class="hero" data-hero>
             <div class="cuboid" data-cuboid>
@@ -178,21 +175,21 @@
               </div>
               <div class="cuboid__face cuboid__face--bottom" data-face="bottom">
                 <p class="hero-tagline" data-face-text>
-                  <span class="hero-tagline__line" data-fit>From making things move,</span>
-                  <span class="hero-tagline__line" data-fit>to making things work.</span>
+                  <span class="hero-tagline__line" data-fit><span class="hero-seg">From making</span> <span class="hero-seg">things <b>move,</b></span></span>
+                  <span class="hero-tagline__line" data-fit><span class="hero-seg">to making</span> <span class="hero-seg">things <b>work.</b></span></span>
                 </p>
               </div>
               <div class="cuboid__face cuboid__face--back" data-face="back">
                 <p class="hero-line hero-line--left" data-face-text>
-                  <span class="hero-line__row" data-fit>Functional by default,</span>
-                  <span class="hero-line__row" data-fit>creative when needed.</span>
+                  <span class="hero-line__row" data-fit><span class="hero-seg"><b>Functional</b></span> <span class="hero-seg">by default,</span></span>
+                  <span class="hero-line__row" data-fit><span class="hero-seg"><b>creative</b></span> <span class="hero-seg">when needed.</span></span>
                 </p>
               </div>
               <div class="cuboid__face cuboid__face--top" data-face="top">
                 <p class="hero-line hero-line--right" data-face-text>
-                  <span class="hero-line__row" data-fit>Turning complex problems</span>
-                  <span class="hero-line__row" data-fit>into simple, meaningful</span>
-                  <span class="hero-line__row" data-fit>experiences.</span>
+                  <span class="hero-line__row" data-fit><span class="hero-seg">Turning</span> <span class="hero-seg"><b>complex</b></span> <span class="hero-seg"><b>problems</b></span></span>
+                  <span class="hero-line__row" data-fit><span class="hero-seg">into <b>simple,</b></span> <span class="hero-seg"><b>meaningful</b></span></span>
+                  <span class="hero-line__row" data-fit><span class="hero-seg"><b>experiences.</b></span></span>
                 </p>
               </div>
             </div>
@@ -363,7 +360,6 @@
 
     <!-- ================= 08 · Contact — one screen ================= -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
-      <p class="contact__lead">Got a problem worth solving?</p>
       <h2 class="contact__title" id="contact-title" data-blur-words>Let’s talk.</h2>
       <div class="contact__actions">
         <a class="button button--solid" href="mailto:your@email.com">Email me <span aria-hidden="true">↗</span></a>

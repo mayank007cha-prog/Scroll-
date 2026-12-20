@@ -65,8 +65,10 @@
      background-blend-mode: overlay, so it is painted with the surface and
      leaves black as it is. --grain-mint is the same grain already worked
      into the mint, for the big mint sections: a plain image is cheaper to
-     paint while their words and photos move. */
+     paint while their words and photos move. --grain-light is the same in
+     a paler mint, for the words that matter on the opening faces. */
   --grain-mint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.72 0 0 0 .14 .72 0 0 0 .14 .72 0 0 0 .14 0 0 0 0 1' result='g'/%3E%3CfeFlood flood-color='%23a1d2b4'/%3E%3CfeBlend in='g' mode='overlay'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.72 0 0 0 .14 .72 0 0 0 .14 .72 0 0 0 .14 0 0 0 0 1' result='g'/%3E%3CfeFlood flood-color='%23c8ecd6'/%3E%3CfeBlend in='g' mode='overlay'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.72 0 0 0 .14 .72 0 0 0 .14 .72 0 0 0 .14 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   --fs-hero: clamp(64px, 11vw, 200px);     /* the one line on the contact screen */
@@ -243,18 +245,42 @@ body::after {
 }
 .w { font: inherit; }
 
-/* ---------- Header ---------- */
+/* ---------- Header ----------
+   The mark alone. Once the page has scrolled (main.js sets html.scrolled)
+   a band of frosted glass fades in behind it, tinted with the page's
+   colour: black, or mint where the page has turned mint, the mark
+   turning dark with it. Without JavaScript the mark blends against
+   whatever is under it. */
 .site-header {
   position: fixed;
   inset: 0 0 auto;
   z-index: 100;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 24px var(--gutter);
+  padding: 22px var(--gutter);
   color: var(--mint);
-  mix-blend-mode: difference;    /* stays legible over black, pastels and white */
   pointer-events: none;
+  transition: color 1s cubic-bezier(.22, .61, .36, 1);
+}
+html.no-js .site-header { mix-blend-mode: difference; }
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(5, 5, 5, .62);
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  opacity: 0;
+  transition: opacity .45s ease, background-color 1s cubic-bezier(.22, .61, .36, 1), border-color 1s;
+}
+html.motion .site-header::before { background-color: rgba(5, 5, 5, .36); }
+html.scrolled .site-header::before { opacity: 1; }
+html.motion.on-mint .site-header { color: var(--on-pastel); }
+html.motion.on-mint .site-header::before {
+  background-color: rgba(161, 210, 180, .42);
+  border-color: rgba(10, 10, 10, .08);
 }
 .site-header a { pointer-events: auto; }
 
@@ -263,18 +289,6 @@ body::after {
   letter-spacing: .02em;
   text-decoration: none;
 }
-.site-header ul {
-  display: flex;
-  gap: clamp(18px, 2.8vw, 40px);
-}
-.site-header nav a {
-  font: 400 var(--fs-label)/1 var(--font-mono);
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: opacity .3s;
-}
-.site-header nav a:hover { opacity: .55; }
 
 /* =====================================================================
    01–03 · Story
@@ -408,7 +422,7 @@ html.motion .hero-role {
 .hero-tagline {
   font-family: var(--font-sans);    /* the page's face, in capitals */
   font-size: clamp(36px, 6.4vw, 104px);
-  font-weight: var(--w-book);
+  font-weight: var(--w-light);
   line-height: 1.1;
   letter-spacing: -.01em;
   text-transform: uppercase;
@@ -422,7 +436,7 @@ html.motion .hero-tagline__line { will-change: transform, opacity; }
 .hero-line {
   margin: 0;
   font-family: var(--font-sans);
-  font-weight: var(--w-book);
+  font-weight: var(--w-light);
   line-height: 1.1;
   letter-spacing: -.01em;
   text-transform: uppercase;
@@ -441,6 +455,17 @@ html.motion .hero-line {
   width: max-content;
   white-space: nowrap;
 }
+.hero-name > span,
+.hero-tagline__line,
+.hero-line__row { position: relative; }
+
+/* The lines lead in light; the one or two words that matter on each are
+   bold, in a paler mint */
+.hero-tagline b,
+.hero-line b {
+  font-weight: var(--w-bold);
+  color: #c8ecd6;
+}
 /* The words are flat, with the cards' grain worked into the mint */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .hero-name > span,
@@ -451,6 +476,41 @@ html.motion .hero-line {
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
+  .hero-tagline b,
+  .hero-line b {
+    background: var(--grain-light) 0 0 / 200px 200px;
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+}
+
+/* The light that runs across a face as it comes to rest (main.js): a copy
+   of the line over it, its letters painted with a soft bright band that
+   main.js moves across (--sx, from where the line starts, --ox) */
+.hero-shine { display: none; }
+html.motion .hero-shine {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, .4) 35%, #fff 45%, #fff 55%, rgba(255, 255, 255, .4) 65%, rgba(255, 255, 255, 0) 82%) no-repeat;
+  background-size: var(--sw, 300px) 100%;
+  background-position: calc(var(--sx, -9999px) - var(--ox, 0px) - var(--sw, 300px) / 2) 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+html.motion .hero-shine b { background: none; }
+
+/* Each part of a line: one after another, but on a phone (main.js makes
+   the cuboid a cube there) each on a line of its own */
+@media (max-width: 760px) {
+  html.motion .hero-seg { display: block; }
+  html.motion .hero-line--right .hero-seg { text-align: right; }
 }
 
 /* ---------- Rope and particles ---------- */
@@ -961,6 +1021,136 @@ html.motion .concept__media { min-height: 0; }
   background-blend-mode: overlay, normal;
 }
 
+/* On a phone (main.js) each concept shows its phone, three lines of its
+   words and More; More opens the whole of it in a sheet from the bottom */
+.concept__peek { display: none; }
+.concept__excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: -.005em;
+  color: rgba(242, 242, 238, .78);
+}
+.concept__excerpt strong { font-weight: var(--w-semi); color: var(--paper); }
+.concept__more {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  margin-top: 14px;
+  padding: 10px 14px 9px;
+  border: 1px solid rgba(161, 210, 180, .55);
+  border-radius: 0;
+  background: none;
+  color: var(--mint);
+  font: 400 var(--fs-label)/1 var(--font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* The sheet: the page dims and blurs behind it; the phone sits above it,
+   still playing, and the sheet, in the concept's pastel with the grain,
+   holds the words. Square corners, like the buttons */
+.sheet {
+  --sheet-h: 56vh;
+  --sheet-h: 56svh;
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+}
+.sheet[hidden] { display: none; }
+.sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 5, 5, .76);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity .4s ease;
+  touch-action: none;
+}
+.sheet.is-open .sheet__scrim { opacity: 1; }
+.sheet__stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(100% - var(--sheet-h));
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.sheet__stage .phone { width: auto; height: 100%; }
+.phone-slot { flex: none; }
+.sheet__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--sheet-h);
+  display: flex;
+  flex-direction: column;
+  background: var(--grain) 0 0 / 200px 200px, var(--tone, var(--mint));
+  background-blend-mode: overlay, normal;
+  color: var(--on-pastel);
+  transform: translateY(100%);
+  transition: transform .46s cubic-bezier(.2, .7, .1, 1);
+  outline: none;
+}
+.sheet.is-open .sheet__panel { transform: none; }
+.sheet__grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  touch-action: none;
+}
+.sheet__grip span { width: 44px; height: 4px; background: rgba(10, 10, 10, .3); }
+.sheet__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(10, 10, 10, .3);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.sheet__close span::before,
+.sheet__close span::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 1.5px;
+  margin: -.75px 0 0 -8px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.sheet__close span::after { transform: rotate(-45deg); }
+.sheet__body {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 22px calc(36px + env(safe-area-inset-bottom, 0px));
+}
+.sheet__body .concept__title { max-width: none; padding-right: 52px; font-size: 22px; }
+.sheet__body .concept__list { margin-top: 16px; font-size: 16px; opacity: .88; }
+.sheet__body .concept__note { opacity: .6; }
+html.sheet-open,
+html.sheet-open body { overflow: hidden; }
+
 /* =====================================================================
    08 · Contact — one screen: a big line and three buttons
    ===================================================================== */
@@ -976,15 +1166,7 @@ html.motion .concept__media { min-height: 0; }
   color: var(--mint);
   text-align: center;
 }
-.contact__lead {
-  font-size: var(--fs-3);
-  font-weight: var(--w-book);
-  letter-spacing: -.015em;
-  color: var(--paper);
-  opacity: .7;
-}
 .contact__title {
-  margin-top: .12em;
   font-size: var(--fs-hero);
   font-weight: var(--w-semi);
   line-height: .95;
@@ -1074,8 +1256,7 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
     --fs-2: clamp(24px, 7vw, 30px);
     --fs-4: 16px;
   }
-  .hide-sm { display: none; }
-  .site-header nav a { letter-spacing: .1em; }
+  .site-header { padding: 18px var(--gutter); }
 
   .hero { --cw: min(88vw, 150vh); }
   html.motion { --join: 60vh; }
@@ -1130,6 +1311,7 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
     flex-direction: column;
     align-items: stretch;
     width: 100%;
+    max-width: none;
     height: auto;
     padding: 0;
     gap: 0;
@@ -1138,6 +1320,12 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   html.motion .concept__media { width: 100%; height: 56vh; min-height: 0; }
   .phone { width: auto; height: 88%; }
   .concept__body { padding: 24px 20px 28px; }
+  /* With JavaScript: the phone, three lines and More (the sheet has the rest) */
+  .concepts.has-sheet .concept { cursor: pointer; }
+  .concepts.has-sheet .concept__media,
+  html.motion .concepts.has-sheet .concept__media { height: 50vh; }
+  .concepts.has-sheet .concept__body { display: none; }
+  .concepts.has-sheet .concept__peek { display: block; padding: 18px 18px 22px; }
 
   .contact__title { white-space: normal; }
   .button { font-size: 20px; }

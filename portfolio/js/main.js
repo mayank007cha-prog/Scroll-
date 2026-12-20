@@ -95,6 +95,7 @@
     if (enabled) {
       window.addEventListener('wheel', function (e) {
         if (e.ctrlKey || e.defaultPrevented) return;
+        if (root.classList.contains('sheet-open')) return;   // the sheet scrolls itself
         if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         e.preventDefault();
         var d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? vh : 1);
@@ -141,6 +142,19 @@
     var y = anchors[id] ? anchors[id]() : el.getBoundingClientRect().top + window.scrollY;
     smooth.to(y);
   });
+
+  /* ---------------------------------------------------------------------
+     The header's glass band: on once the page has scrolled (style.css)
+     --------------------------------------------------------------------- */
+  (function () {
+    var on = null;
+    function check() {
+      var s = window.scrollY > 8;
+      if (s !== on) { on = s; root.classList.toggle('scrolled', s); }
+    }
+    window.addEventListener('scroll', check, { passive: true });
+    check();
+  })();
 
   /* ---------------------------------------------------------------------
      Small helpers for the story
@@ -762,6 +776,7 @@
 
       for (var pi = 0; pi < list.length; pi++) {
         var P = list[pi];
+        if (st.gone && st.gone[pi]) continue;                 // passed by
         // Skip cards well off the screen
         cam.project(0, P.y + P.h / 2, P.z, Q); var xa = Q.x, ka = Q.k;
         cam.project(0, P.y + P.h / 2, P.z + P.w, Q); var xb = Q.x;
@@ -1400,15 +1415,16 @@
      F. The camera follows the rope through the journey, its angle
         drifting a little as it goes, with dust floating in the space
         behind the cards.
-     G. Past the last card the rope falls away, out of the frame to the
-        right like a falling star, out of focus, and fades. The camera stops
-        while the last card forms and for a moment to read it; a meteoroid
-        hangs far back at the top right.
-     H. Then the camera flies on: in, to the right and a little up,
-        towards the meteoroid, and the cards and the rope slide away out of
-        the frame, the dust streaming past. The work scrolls in over this
-        same shot (the stage stays pinned behind it), the camera still
-        drifting slowly towards the meteoroid behind the title and cards.
+     G. Towards the last card the camera tilts, so the timeline runs down
+        to the right, and the rope runs on out of the frame. The camera
+        stops while the last card forms and for a moment to read it; a
+        meteoroid hangs far back at the top right.
+     H. Then the camera flies straight at the meteoroid, levelling as it
+        goes: the stone grows, and the last card and the rope, as they
+        were, slide away past the camera, the dust streaming by. The work
+        scrolls in over this same shot (the stage stays pinned behind it),
+        the camera still drifting in towards the meteoroid behind the title
+        and cards.
      --------------------------------------------------------------------- */
   (function story() {
     var section = document.querySelector('[data-story]');
@@ -1442,8 +1458,24 @@
     // face k is at 90k.
     var ORDER = [0, 2, 1, 3];
     var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent, more[0].text.textContent, more[1].text.textContent]
-      .map(function (s) { return Math.max(2000, 1200 + 220 * s.trim().split(/\s+/).length); });
-    var TURN = [0, 950, 1250];   // ms to turn over one or two faces
+      .map(function (s) { return Math.max(1600, 900 + 170 * s.trim().split(/\s+/).length); });
+    var TURN = [0, 680, 900];    // ms to turn over one or two faces
+
+    // As each face comes to rest in front of you a light runs across its
+    // words, left to right: a copy of each line over it (.hero-shine),
+    // painted with a bright band, moved by --sx (px across the face's
+    // words) from where each line starts (--ox)
+    var lit = [nameText, tagText, more[0].text, more[1].text];
+    lit.forEach(function (el) {
+      slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
+        var copy = document.createElement('span');
+        copy.className = 'hero-shine';
+        copy.setAttribute('aria-hidden', 'true');
+        slice(row.childNodes).forEach(function (n) { copy.appendChild(n.cloneNode(true)); });
+        row.appendChild(copy);
+      });
+    });
+    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0, 0, 0], sw: [0, 0, 0, 0] };
     var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, base: null, target: 0 };
     function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
     function faceAt(a) { return ((Math.round(a / 90) % 4) + 4) % 4; }
@@ -1456,7 +1488,7 @@
         if (Math.abs(near - I.a) > 0.5) { I.from = I.a; I.to = near; I.t0 = now; I.dur = 700; I.ease = easeInOut; }
         else { I.a = near; I.dur = 0; I.next = now + HOLD[faceAt(near)]; }
       }
-      if (I.next < 0) I.next = now + HOLD[0] + 1000;   // the name first, a little longer
+      if (I.next < 0) I.next = now + HOLD[0] + 600;    // the name first, a little longer
       if (I.dur > 0) {
         var u = clamp((now - I.t0) / I.dur);
         I.a = lerp(I.from, I.to, I.ease(u));
@@ -1509,9 +1541,11 @@
     var leave = 1;                   // how much of the last shot is still on screen as it scrolls away
     var RQ = {};
 
-    // Fit both lines to the face; the cuboid is as deep as a face is tall,
-    // so the second face arrives at the size the first one left at.
-    function fitHero() {
+    // Fit the words to the faces. The cuboid is as deep as a face is tall,
+    // so each face arrives at the size the one before left at. On a phone
+    // it is a cube: every face square, its words on more lines (each
+    // .hero-seg on its own), as large as the square allows.
+    function fitHero(mobile) {
       var faceW = cuboid.offsetWidth;
       nameText.style.fontSize = '100px';
       var nameSize = 100 * faceW * 0.92 / nameSpan.offsetWidth;
@@ -1519,15 +1553,20 @@
       tagText.style.fontSize = '100px';
       var widest = 0;
       tagLines.forEach(function (l) { widest = Math.max(widest, l.offsetWidth); });
-      var tagSize = 100 * faceW * 0.9 / widest;
+      var tagSize = 100 * faceW * 0.9 / widest, ch;
+      if (mobile) {
+        ch = faceW;
+        tagSize = Math.min(100 * faceW * 0.86 / widest, 100 * ch * 0.66 / tagText.offsetHeight);
+      } else ch = Math.max(nameSize * 0.86, tagSize * 2.25);
       tagText.style.fontSize = tagSize.toFixed(2) + 'px';
-      var ch = Math.max(nameSize * 0.86, tagSize * 2.25);
       hero.style.setProperty('--ch', ch.toFixed(2) + 'px');
       more.forEach(function (f) {
         f.text.style.fontSize = '100px';
         var wd = 0;
         f.rows.forEach(function (r) { wd = Math.max(wd, r.offsetWidth); });
-        var s = Math.min(100 * faceW * 0.8 / wd, 0.86 * ch / (1.1 * f.rows.length));
+        var s = mobile
+          ? Math.min(100 * faceW * 0.84 / wd, 100 * ch * 0.74 / f.text.offsetHeight)
+          : Math.min(100 * faceW * 0.8 / wd, 0.86 * ch / (1.1 * f.rows.length));
         f.text.style.fontSize = s.toFixed(2) + 'px';
       });
       // What he does, small, under the name at its right edge
@@ -1535,6 +1574,16 @@
       role.style.fontSize = Math.max(10, 0.066 * nameSize).toFixed(2) + 'px';
       role.style.right = (faceW - o[0] - nameSpan.offsetWidth + 0.012 * nameSize).toFixed(1) + 'px';
       role.style.top = (o[1] + nameSpan.offsetHeight + 0.03 * nameSize).toFixed(1) + 'px';
+      // The light's band is half as wide as the words it crosses
+      lit.forEach(function (el, k) {
+        var face = el.parentNode, at = offsetIn(el, face)[0];
+        SH.w[k] = el.offsetWidth;
+        SH.sw[k] = 0.5 * SH.w[k];
+        el.style.setProperty('--sw', SH.sw[k].toFixed(1) + 'px');
+        slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
+          row.style.setProperty('--ox', (offsetIn(row, face)[0] - at).toFixed(1) + 'px');
+        });
+      });
       return { cw: faceW, ch: ch };
     }
 
@@ -1638,7 +1687,8 @@
       W = stage.clientWidth;
       H = stage.clientHeight;
       var mobile = W <= 760;
-      var dims = fitHero();
+      M.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dims = fitHero(mobile);
       var cw = dims.cw, ch = dims.ch;
       var F = 1.25 * cw;               // the old cuboid's perspective
       M.F = F;
@@ -1728,13 +1778,7 @@
       M.swayYaw = (mobile ? 2.6 : 5) * RAD;
       M.swayPitch = (mobile ? 1.4 : 2.6) * RAD;
       M.swayP = 2.8 * M.CW;
-      // H: the flight at the end: how far in (world px towards the space
-      // behind the cards), to the right and up, and how far it turns
-      M.flyX = 0.7 * F;
-      M.flyZ = (mobile ? 1.25 : 1.1) * W;
-      M.flyY = 0.3 * H;
-      M.flyYaw = (mobile ? 6 : 9) * RAD;
-      M.flyPitch = 3 * RAD;
+      M.fly = null;                    // H: the flight to the meteoroid, set below
       // G: how far the camera tilts at the end of the journey
       M.tilt = -(mobile ? 13 : 10) * RAD;   // the right side down
 
@@ -1779,17 +1823,11 @@
       }
       M.end = Math.max(M.zF + 0.1 * H, M.zW + workH);
       section.style.height = Math.round(M.end + H) + 'px';
-      // After the flight the camera keeps drifting on towards the meteoroid
-      // while the work goes by: this much further in all
-      var xEnd = (M.end - M.z0) / (M.zF - M.z0);
-      var drEnd = Math.max(1, ramp(xEnd - 0.55, 0.6));
-      M.driftX = 0.16 * F / drEnd;
-      M.driftZ = 0.1 * W / drEnd;
       M.rockIn0 = scrollAtHead(path.sAtX(M.x5 - 0.6 * M.CW));   // the meteoroid fades in as the last card forms
       M.rockIn1 = M.z0 - 0.15 * H;
-      // The rope runs on out of the frame meanwhile. Once its head reaches
-      // the edge it draws out after it, fading and going out of focus, and
-      // is gone soon after the camera sets off for the meteoroid.
+      // The rope runs on out of the frame meanwhile, and stops just past
+      // the edge, so the stretch you see stays bright and nothing of it
+      // fades: it stays where it is as the camera flies off past it.
       var hold = poseAt(M.z0 - 1, M.zRun);
       cam.set(hold.x, hold.y, hold.z, hold.yaw, hold.pitch, hold.d, hold.roll);
       var lo = path.sAtX(M.x5), hi = lo + 3 * W;
@@ -1799,17 +1837,15 @@
         cam.project(C3.x, C3.y, C3.z, Q);
         if (Q.d > 1 && Q.x < W && Q.y < H) lo = mid; else hi = mid;
       }
-      M.sEdge = lo;
-      M.fade0 = scrollAtHead(M.sEdge) - 0.04 * H;
-      M.fade1 = Math.max(M.fade0 + 0.6 * H, M.z0 + 0.2 * H);
-      M.sStop = headS(M.fade1) + 1;
+      M.sStop = lo + 0.12 * W;
+      planFlight(mobile, copyPose(hold));
 
       // The rope is as it was through the words, then draws into a fine,
       // tightly wound cable before the journey
       M.taper0 = path.sAtX(z2);
       M.taper1 = path.sAtX(Math.max(M.xJ + 0.04 * W, z2 + 0.12 * W));
 
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = M.dpr;
       rope.configure({
         w: W, h: H, dpr: dpr, F: F,
         fog0: 2.4 * F, fog1: 5.2 * F
@@ -1832,7 +1868,6 @@
         // ...and more where the camera flies on at the end
         more: { n: mobile ? 100 : 230, z0: M.x5 - 0.3 * W, z1: M.zRun + 3 * W, y0: -2.4 * H, y1: 0.9 * H }
       }, cam);
-      placeRock(mobile, dpr);
       placeSpace(mobile, dpr);
       prevHead = null;
     }
@@ -1889,7 +1924,7 @@
           var R = r * Q.k, b = boxes[i], m = 1.2 * R + 0.02 * W;
           if (Q.x > b[0] - m && Q.x < b[2] + m && Q.y > b[1] - m && Q.y < b[3] + m) return false;
           if (near && R > 0.16 * Math.min(W, H)) return false;   // too big, too close
-          if (near && R > 6 && Q.y - 1.3 * R < 0.1 * H) return false;  // behind the menu
+          if (near && R > 6 && Q.y - 1.3 * R < 0.1 * H) return false;  // behind the M at the top
         }
         return true;
       }
@@ -1917,7 +1952,7 @@
       }
       // ...and no more than a few stones in each third of the first shot
       // (as the camera swings round they would crowd to the right), none
-      // under the menu
+      // under the M at the top
       function spare(P, r, caps, got) {
         viewAt(0);
         cam.project(P[0], P[1], P[2], Q);
@@ -1983,34 +2018,63 @@
       space.configure({ w: W, h: H, F: F }, cam, list);
     }
 
-    // The meteoroid: far back at the top right while the camera holds on
-    // the last card, and nearer once it has flown on, clear of the title.
-    // It drifts a little through the space between the two as the camera
-    // flies (it is a meteoroid), which lets both shots sit right.
-    function placeRock(mobile, dpr) {
+    /* H: from the hold on the last card the camera flies straight at the
+       meteoroid, far back at the top right. It moves along the line from
+       where it is to the stone (so the stone stays put while it grows),
+       turning a little as it goes so the stone comes a touch in from the
+       corner, and levelling out of the tilt. The last card and the rope
+       stay as they are and slide away past the camera; once the flight
+       eases off the camera keeps drifting in along the same line while the
+       work goes by. */
+    function planFlight(mobile, hold) {
+      var m = Math.min(W, H), F = M.F;
+      // Where the stone is at the hold (a share of the screen) and how big
+      // (radius, px); where it is once the camera has flown in; and how
+      // much bigger it looks then, and at the very end
+      var e0 = mobile ? [0.8, 0.13, 0.1 * m] : [0.85, 0.16, 0.068 * m];
+      var e1 = mobile ? [0.68, 0.2] : [0.8, 0.24];
+      var zoom = mobile ? 2.1 : 2.5, zoomEnd = mobile ? 2.6 : 3.3;
+      cam.set(hold.x, hold.y, hold.z, hold.yaw, hold.pitch, hold.d, hold.roll);
+      var C0 = [cam.cx, cam.cy, cam.cz];
+      // The stone: on the sight line through e0, 2.1 F away
+      var a = F, b = (e0[0] - 0.5) * W, c = (e0[1] - 0.5) * H, n = Math.hypot(a, b, c);
+      var dir = [(a * cam.fx + b * cam.rx + c * cam.ux) / n, (a * cam.fy + b * cam.ry + c * cam.uy) / n, (a * cam.fz + b * cam.rz + c * cam.uz) / n];
+      var D0 = 2.1 * F;
+      var R = [C0[0] + D0 * dir[0], C0[1] + D0 * dir[1], C0[2] + D0 * dir[2]];
+      var r = e0[2] * D0 * (a / n) / F;          // its radius in the world, to look e0[2] across at the hold
+      var K = 1 - 1 / zoom;                      // share of the way to it by the end of the flight
+      var xEnd = (M.end - M.z0) / (M.zF - M.z0);
+      M.fly = {
+        C0: C0, D: [R[0] - C0[0], R[1] - C0[1], R[2] - C0[2]],
+        K: K, KD: (1 - 1 / zoomEnd) - K, drEnd: Math.max(1e-3, ramp(xEnd - 0.55, 0.6)),
+        yaw0: hold.yaw, pitch0: hold.pitch, roll0: hold.roll, yaw1: hold.yaw, pitch1: hold.pitch
+      };
+      // Turn so the stone sits at e1, level (anywhere on the line sees it
+      // the same way)
+      var f = M.fly, tx = e1[0] * W, ty = e1[1] * H;
+      for (var it = 0; it < 40; it++) {
+        aim(C0, f.yaw1, f.pitch1, 0);
+        cam.project(R[0], R[1], R[2], RQ);
+        if (RQ.d <= 1) break;
+        f.yaw1 += Math.atan((RQ.x - tx) / F) * 0.8;
+        f.pitch1 += Math.atan((RQ.y - ty) / F) * 0.8;
+      }
       ROCK = null;
       if (!rock) return;
-      var m = Math.min(W, H);
-      var e0 = mobile ? [0.8, 0.13, 0.1 * m] : [0.85, 0.16, 0.068 * m];   // at the hold: where (share of the screen) and how big (radius, px)
-      var e1 = mobile ? [0.72, 0.17, 0.15 * m] : [0.84, 0.165, 0.105 * m];   // once it has flown on
-      var r = e1[2] * 1.35;                      // its radius in the world: 1.35 F from the camera then
-      function along(t, e) {
-        var p = poseAt(t, M.zRun);
-        cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
-        var a = cam.F, b = (e[0] - 0.5) * W, c = (e[1] - 0.5) * H;
-        var d = [a * cam.fx + b * cam.rx + c * cam.ux, a * cam.fy + b * cam.ry + c * cam.uy, a * cam.fz + b * cam.rz + c * cam.uz];
-        var dist = r * cam.F / e[2] * Math.hypot(d[0], d[1], d[2]) / a;   // depth along the view, to look e[2] across
-        var len = Math.hypot(d[0], d[1], d[2]);
-        return [cam.cx + dist * d[0] / len, cam.cy + dist * d[1] / len, cam.cz + dist * d[2] / len];
-      }
-      ROCK = { p0: along(M.z0, e0), p1: along(M.zF, e1), r: r, x: 0, y: 0, z: 0 };
+      ROCK = { x: R[0], y: R[1], z: R[2], r: r };
       // Drawn at the largest it gets, at the very end
       var pe = poseAt(M.end, M.zRun);
-      cam.set(pe.x, pe.y, pe.z, pe.yaw, pe.pitch, pe.d);
-      cam.project(ROCK.p1[0], ROCK.p1[1], ROCK.p1[2], RQ);
+      cam.set(pe.x, pe.y, pe.z, pe.yaw, pe.pitch, pe.d, pe.roll);
+      cam.project(R[0], R[1], R[2], RQ);
       ROCK.big = r * RQ.k * 1.04;
       ROCK.px = Math.ceil(3.5 * ROCK.big);
-      rock.size(ROCK.px, dpr);
+      rock.size(ROCK.px, M.dpr);
+    }
+
+    // The camera at C, turned by yaw, pitch and roll
+    function aim(C, yaw, pitch, roll) {
+      var cp = Math.cos(pitch), F = M.F;
+      cam.set(C[0] + F * Math.sin(yaw) * cp, C[1] + F * Math.sin(pitch), C[2] - F * Math.cos(yaw) * cp, yaw, pitch, F, roll);
     }
 
     // The camera at scroll t, with the head at z = hz along the journey
@@ -2034,27 +2098,57 @@
         pose.roll = M.bank0 * Math.sin(Math.PI * uA) * (1 - e) + M.bank1 * arc * (1 - 0.5 * e);
         return pose;
       }
-      // H: the flight at the end, and the slow drift that carries on from
-      // it (it gathers pace as the flight slows, so the camera never stops)
-      var x = (t - M.z0) / (M.zF - M.z0);
-      var u = easeInOut(clamp(x));
-      var dr = ramp(x - 0.55, 0.6);
+      if (M.fly && t > M.z0) return flyAt(t);
       var c = camZ(t, hz);
       // Along the journey the angle drifts as the camera moves on, so you
       // see the cards a little from one side, then the other
-      var sw = smoothstep(M.k3 - 0.4 * H, M.k3 + 0.5 * H, t) * (1 - u);
+      var sw = smoothstep(M.k3 - 0.4 * H, M.k3 + 0.5 * H, t);
       var ph = TAU * (c - M.cam0) / M.swayP;
-      side.x = M.flyX * u + M.driftX * dr;
-      side.z = c + M.flyZ * u + M.driftZ * dr;
-      side.y = -M.flyY * u;
+      side.x = 0; side.y = 0; side.z = c;
       side.d = M.F;
-      side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9) + M.flyYaw * u;
-      side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2) - M.flyPitch * u;
+      side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9);
+      side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2);
       // Towards the end of the journey the camera tilts, so the whole
-      // timeline runs down to the right, and the rope out of the frame;
-      // it levels again as it flies on
-      side.roll = M.tilt * smoothstep(M.tiltC0, M.tiltC1, c) * (1 - u);
+      // timeline runs down to the right, and the rope out of the frame
+      side.roll = M.tilt * smoothstep(M.tiltC0, M.tiltC1, c);
       return side;
+    }
+
+    // H: the flight, straight at the meteoroid, and the slow drift on
+    // along the same line that carries on from it (it gathers pace as the
+    // flight slows, so the camera never stops); levelling as it goes
+    function flyAt(t) {
+      var f = M.fly, x = (t - M.z0) / (M.zF - M.z0);
+      var u = easeInOut(clamp(x));
+      var go = f.K * u + f.KD * ramp(x - 0.55, 0.6) / f.drEnd;
+      var yaw = lerp(f.yaw0, f.yaw1, u), pitch = lerp(f.pitch0, f.pitch1, u), cp = Math.cos(pitch);
+      side.x = f.C0[0] + go * f.D[0] + M.F * Math.sin(yaw) * cp;
+      side.y = f.C0[1] + go * f.D[1] + M.F * Math.sin(pitch);
+      side.z = f.C0[2] + go * f.D[2] - M.F * Math.cos(yaw) * cp;
+      side.yaw = yaw; side.pitch = pitch; side.d = M.F;
+      side.roll = f.roll0 * (1 - smoothstep(0.15, 0.85, u));
+      return side;
+    }
+
+    // Which cards are out of the frame, or so close the camera is about
+    // to pass them (as it flies on), and whether they all are
+    var GONE = [], PB = {};
+    function panelsGone() {
+      var all = true;
+      for (var i = 0; i < panels.length; i++) {
+        var up = i % 2 === 0, y0 = up ? -(M.CH + M.band / 2) : M.band / 2, z0 = M.panelX[i];
+        var x0 = 1e9, x1 = -1e9, ya = 1e9, yb = -1e9, near = false;
+        for (var c = 0; c < 4; c++) {
+          cam.project(0, y0 + (c & 1 ? M.CH : 0), z0 + (c & 2 ? M.CW : 0), PB);
+          if (PB.d < 0.08 * M.F) { near = true; break; }
+          x0 = Math.min(x0, PB.x); x1 = Math.max(x1, PB.x);
+          ya = Math.min(ya, PB.y); yb = Math.max(yb, PB.y);
+        }
+        GONE[i] = near || x1 < 0 || x0 > W || yb < 0 || ya > H;
+        if (!GONE[i]) all = false;
+      }
+      GONE.all = all;
+      return GONE;
     }
 
     modules.push({
@@ -2120,6 +2214,20 @@
             setStyle(el, 'opacity', o.toFixed(3));
             setStyle(el, 'filter', o > 0.002 ? blurValue((1 - facing[k < 4 ? k : 0]) * 7) : 'none');
           });
+          // The light: once a face has come round to you (the first time a
+          // moment after the page opens)
+          var faceOn = -1;
+          for (var fk = 0; fk < 4; fk++) if (facing[fk] > 0.996) faceOn = fk;
+          if (faceOn !== SH.face) {
+            SH.face = faceOn;
+            SH.t0 = now + (SH.first ? 650 : 140);
+            SH.first = false;
+          }
+          lit.forEach(function (el, k) {
+            var sp = k === SH.face ? (now - SH.t0) / SH.dur : -1;
+            var sx = sp > 0 && sp < 1 ? lerp(-0.5 * SH.sw[k], SH.w[k] + 0.5 * SH.sw[k], easeInOut(sp)).toFixed(1) + 'px' : '-9999px';
+            setVar(el, '--sx', sx);
+          });
           // The two lines open to let the rope through, keeping pace with
           // its head as it crosses behind them, slide apart as if it had
           // sliced between them (the upper left, the lower right) and settle
@@ -2146,9 +2254,12 @@
           soft = { x0: x0 + 0.03 * (x1 - x0), x1: x1 - 0.03 * (x1 - x0), f: 0.1 * (x1 - x0), k: tagO };
         }
 
-        /* The journey: cards form where the rope's head reaches them. Once
-           the camera has flown on they are out of the frame, and rest */
-        var flown = t > M.z0 + 0.8 * (M.zF - M.z0);
+        /* The journey: cards form where the rope's head reaches them. As
+           the camera flies on, each card is dropped once it is out of the
+           frame (or so close the camera is about to pass it), and once they
+           all are, the rope goes too */
+        var flying = t > M.z0, gone = flying ? panelsGone() : null;
+        var flown = flying && gone.all;
         var formed = t > M.k2 && !flown;
         var inAt = function (x) { return headX + M.ahead - x; };
         setStyle(plane, 'visibility', formed ? 'visible' : 'hidden');
@@ -2157,6 +2268,7 @@
           // The photo or drawing on the left comes in as its side lands,
           // the words on the right once theirs has
           panels.forEach(function (el, i) {
+            setStyle(el, 'visibility', gone && gone[i] ? 'hidden' : '');
             setVar(el, '--q', clamp((inAt(M.panelX[i] + 0.35 * M.CW) - 0.85 * M.full) / (0.3 * M.full)).toFixed(3));
             setVar(el, '--qt', clamp((inAt(M.panelX[i] + 0.85 * M.CW) - 0.85 * M.full) / (0.3 * M.full)).toFixed(3));
             // ...and its grain once the last particle is in
@@ -2166,7 +2278,7 @@
         var key = formed
           ? [cam.cx, cam.cy, cam.cz, cam.fx * 1e3, cam.fy * 1e3].map(function (v) { return v.toFixed(1); }).join('|') + '|' + hs.toFixed(1)
           : 'off';
-        cells.draw({ off: !formed, inAt: inAt, key: key });
+        cells.draw({ off: !formed, inAt: inAt, key: key, gone: gone });
         // A canvas with nothing on it still costs the screen: hidden till used
         setStyle(cellsCv, 'visibility', formed ? 'visible' : 'hidden');
 
@@ -2174,10 +2286,6 @@
         var hide = null;
         if (rock && ROCK) {
           var ro = smoothstep(M.rockIn0, M.rockIn1, t);
-          var rm = easeInOut(clamp((t - M.z0) / (M.zF - M.z0)));
-          ROCK.x = lerp(ROCK.p0[0], ROCK.p1[0], rm);
-          ROCK.y = lerp(ROCK.p0[1], ROCK.p1[1], rm);
-          ROCK.z = lerp(ROCK.p0[2], ROCK.p1[2], rm);
           cam.project(ROCK.x, ROCK.y, ROCK.z, RQ);
           var rr = RQ.d > 1 ? ROCK.r * RQ.k : 0;
           var shown = ro > 0.005 && rr > 1 && RQ.x > -2 * rr && RQ.x < W + 2 * rr && RQ.y > -2 * rr && RQ.y < H + 2 * rr;
@@ -2197,19 +2305,16 @@
         var spA = 1 - smoothstep(M.k2 + 0.1 * H, M.k3 - 0.1 * H, t);
         var spN = 1 - smoothstep(M.k2, M.k3 - 0.3 * H, t);
 
-        /* The rope. Past the last card it falls away out of the frame, out
-           of focus; once its head is through the edge it draws out after
-           it, its trail shortening, and fades */
-        var out = smoothstep(M.fade0, M.fade1, t);
-        var trail = W * lerp(1.8, 0.3, out);
+        /* The rope. Past the last card it runs on out of the frame and
+           stays there, as bright as it was, while the camera flies off */
         rope.draw({
           s0: 0, s1: hs,
-          t: now, alpha: flown ? 0 : 1 - smoothstep(0.2, 1, out),
-          blur: 0.8 * out,
+          t: now, alpha: flown ? 0 : 1,
+          blur: 0,
           radius: function (s) { return lerp(M.rHero, M.rLine, smoothstep(M.taper0, M.taper1, s)); },
           loose: function (s) { return 1 - smoothstep(M.taper0, M.taper1, s); },
           colourAt: colourAt,
-          alphaAt: function (s) { return alphaFor(hs - s) * (out > 0 ? 1 - smoothstep(0.35 * trail, trail, hs - s) : 1); },
+          alphaAt: function (s) { return alphaFor(hs - s); },
           lwK: Math.pow(Math.max(1, M.F / p.d), 0.65),   // closer in, the strings look bolder
           soft: soft,
           ta: M.taper0, tb: M.taper1,
@@ -2546,6 +2651,170 @@
           setStyle(card, 'transform', 'scale(' + (1 - 0.05 * d).toFixed(4) + ')');
         });
       }
+    });
+  })();
+
+  /* ---------------------------------------------------------------------
+     07 · Concepts on a phone — each card shows its phone and three lines
+     of its words, and More (or a tap on the card) opens the whole of it in
+     a sheet from the bottom, the phone, and the recording on it, carried
+     up to sit above the sheet, the way a reel's caption opens. With or
+     without motion: it is how the words are read there.
+     --------------------------------------------------------------------- */
+  (function conceptSheet() {
+    var section = document.querySelector('[data-concepts]');
+    if (!section) return;
+    var cards = slice(section.querySelectorAll('[data-concept]'));
+    var narrow = window.matchMedia('(max-width: 760px)');
+    var DUR = motion ? 460 : 0;
+    var EASE = 'cubic-bezier(.2, .7, .1, 1)';
+
+    // The peek on each card: the title and the start of the words (cut at
+    // three lines), and More
+    cards.forEach(function (card, i) {
+      var title = card.querySelector('.concept__title');
+      var words = slice(card.querySelectorAll('.concept__list li')).map(function (li) { return li.textContent; }).join(' ');
+      var peek = document.createElement('div');
+      peek.className = 'concept__peek';
+      var p = document.createElement('p');
+      p.className = 'concept__excerpt';
+      var b = document.createElement('strong');
+      b.textContent = title.textContent;
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(' ' + words));
+      var more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'concept__more';
+      more.setAttribute('aria-haspopup', 'dialog');
+      more.setAttribute('aria-label', 'More: ' + title.textContent);
+      more.innerHTML = 'More <span aria-hidden="true">↑</span>';
+      peek.appendChild(p);
+      peek.appendChild(more);
+      card.querySelector('.concept__media').insertAdjacentElement('afterend', peek);
+      more.addEventListener('click', function () { open(i, more); });
+      card.addEventListener('click', function (e) {
+        if (narrow.matches && !e.target.closest('a, button')) open(i, more);
+      });
+    });
+    section.classList.add('has-sheet');
+
+    // The sheet, one for all the cards
+    var sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    sheet.hidden = true;
+    sheet.innerHTML =
+      '<div class="sheet__scrim" data-close></div>' +
+      '<div class="sheet__stage"></div>' +
+      '<div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">' +
+        '<div class="sheet__grip" aria-hidden="true"><span></span></div>' +
+        '<button class="sheet__close" type="button" data-close aria-label="Close"><span aria-hidden="true"></span></button>' +
+        '<div class="sheet__body"></div>' +
+      '</div>';
+    document.body.appendChild(sheet);
+    var stage = sheet.querySelector('.sheet__stage'), panel = sheet.querySelector('.sheet__panel');
+    var body = sheet.querySelector('.sheet__body'), closeBtn = sheet.querySelector('.sheet__close');
+    var away = [document.querySelector('.site-header'), document.getElementById('main'), document.querySelector('.site-footer')];
+    var cur = null, timer = 0;
+
+    // Show el, laid out at rect b, at rect a instead
+    function place(el, a, b) {
+      el.style.transformOrigin = '0 0';
+      el.style.transform = 'translate(' + (a.left - b.left).toFixed(1) + 'px,' + (a.top - b.top).toFixed(1) + 'px) scale(' + (a.width / b.width).toFixed(4) + ')';
+    }
+
+    function open(i, trigger) {
+      if (cur || !narrow.matches) return;
+      clearTimeout(timer);
+      var card = cards[i], phone = card.querySelector('.phone');
+      body.innerHTML = '';
+      slice(card.querySelector('.concept__body').children).forEach(function (el) { body.appendChild(el.cloneNode(true)); });
+      var title = body.querySelector('.concept__title');
+      if (title) title.id = 'sheet-title';
+      panel.style.setProperty('--tone', getComputedStyle(card).getPropertyValue('--tone'));
+      // The phone goes up into the stage; a stand-in keeps its place
+      var from = phone.getBoundingClientRect();
+      var slot = document.createElement('div');
+      slot.className = 'phone-slot';
+      slot.style.width = from.width + 'px';
+      slot.style.height = from.height + 'px';
+      phone.parentNode.insertBefore(slot, phone);
+      sheet.hidden = false;
+      stage.appendChild(phone);
+      body.scrollTop = 0;
+      cur = { phone: phone, slot: slot, back: trigger };
+      away.forEach(function (el) { if (el) el.inert = true; });
+      root.classList.add('sheet-open');
+      phone.style.transition = 'none';
+      place(phone, from, phone.getBoundingClientRect());
+      var video = phone.querySelector('video');
+      if (video && video.paused) { video.muted = true; var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (!cur) return;
+          sheet.classList.add('is-open');
+          phone.style.transition = 'transform ' + DUR + 'ms ' + EASE;
+          phone.style.transform = '';
+        });
+      });
+      closeBtn.focus({ preventScroll: true });
+    }
+
+    function close(instant) {
+      if (!cur) return;
+      var c = cur;
+      cur = null;
+      panel.style.transition = '';
+      panel.style.transform = '';
+      sheet.classList.remove('is-open');
+      root.classList.remove('sheet-open');
+      away.forEach(function (el) { if (el) el.inert = false; });
+      // The phone flies back down to its place on the card, then goes back
+      c.phone.style.transition = 'transform ' + DUR + 'ms ' + EASE;
+      place(c.phone, c.slot.getBoundingClientRect(), c.phone.getBoundingClientRect());
+      function done() {
+        c.phone.style.transition = c.phone.style.transform = c.phone.style.transformOrigin = '';
+        c.slot.parentNode.replaceChild(c.phone, c.slot);
+        if (!cur) sheet.hidden = true;
+      }
+      if (instant || !DUR) done(); else timer = setTimeout(done, DUR + 40);
+      if (c.back && !instant) c.back.focus({ preventScroll: true });
+    }
+
+    sheet.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (cur && e.key === 'Escape') close();
+      if (cur && e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); }   // only Close to go to
+    });
+    narrow.addEventListener && narrow.addEventListener('change', function () { if (!narrow.matches) close(true); });
+
+    // Pull the sheet down to close it: from its grip, or from anywhere on
+    // it once its words are scrolled to the top
+    var drag = null;
+    panel.addEventListener('touchstart', function (e) {
+      if (!cur || e.touches.length !== 1) return;
+      var onGrip = !!e.target.closest('.sheet__grip');
+      drag = { y: e.touches[0].clientY, t: performance.now(), dy: 0, on: false, ok: onGrip || body.scrollTop <= 0 };
+    }, { passive: true });
+    panel.addEventListener('touchmove', function (e) {
+      if (!drag || !drag.ok) return;
+      var dy = e.touches[0].clientY - drag.y;
+      if (!drag.on && dy < 6) { if (dy < -6) drag.ok = false; return; }
+      drag.on = true;
+      e.preventDefault();
+      drag.dy = Math.max(0, dy);
+      panel.style.transition = 'none';
+      panel.style.transform = 'translateY(' + drag.dy.toFixed(1) + 'px)';
+    }, { passive: false });
+    panel.addEventListener('touchend', function () {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      if (!d.on) return;
+      var v = d.dy / Math.max(1, performance.now() - d.t);
+      if (d.dy > 0.22 * panel.offsetHeight || v > 0.6) close();
+      else { panel.style.transition = ''; panel.style.transform = ''; }
     });
   })();
 
