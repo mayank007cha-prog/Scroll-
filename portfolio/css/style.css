@@ -793,7 +793,7 @@ html.motion .case__card {
 .reel {
   --fh: clamp(200px, 34vh, 330px);              /* frame height */
   --frame-w: calc(var(--fh) * 1.42);
-  --cap-w: clamp(220px, 23vw, 360px);
+  --cap-w: clamp(260px, 34vw, 560px);
   --rgap: clamp(28px, 5vw, 84px);
   position: relative;
   background: var(--grain-mint) 0 0 / 200px 200px, var(--mint);
@@ -801,6 +801,9 @@ html.motion .case__card {
   padding: 14vh var(--gutter);
 }
 html.motion .reel { height: 440vh; padding: 0; background: none; }
+/* Without the reel's depth the captions are set at full size, so they need
+   a wider column to stay on one line */
+html:not(.motion) .reel { --cap-w: clamp(260px, 44vw, 720px); }
 
 .reel__stage { position: relative; }
 html.motion .reel__stage {
@@ -851,15 +854,15 @@ html.motion .reel__row {
 }
 
 .reel__cap { text-align: right; }
-/* The same sizes as the words on the journey's cards, as you see them:
+/* One line beside each photo, set large. Its size is given as you see it:
    the front of the drum is nearer you than the page, which makes it look
    larger, so main.js sets --reel-k to undo that */
-.reel__cap .step-title { font-size: calc(var(--card-w) * .051 * var(--reel-k, 1)); line-height: 1.26; }
-.reel__cap .step-copy {
-  margin-left: auto;
-  max-width: 19em;
-  font-size: calc(max(15px, var(--card-w) * .025) * var(--reel-k, 1));
+.reel__cap .step-title {
+  font-size: calc(var(--card-w) * .072 * var(--reel-k, 1));
+  line-height: 1.18;
+  text-wrap: balance;
 }
+.reel__cap .step-title strong { display: inline; }
 html.motion .reel__cap { will-change: opacity, filter; }
 
 /* A strip of film: sprocket holes punched through to the mint. Each frame
@@ -1312,10 +1315,12 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
     height: calc(var(--fh) + 150px);
     transform: rotate(-7deg);
   }
-  .reel__cap { width: 100%; text-align: left; }
-  .reel__cap .step-copy { margin-left: 0; }
-  .reel__cap .step-title { font-size: 22px; }
-  .reel__cap .step-copy { font-size: 15px; }
+  /* The line spans the screen above the photo, centred over it, and is
+     sized to fit on one line there. The reel's tilt carries it to the
+     left, so it is moved back right by as much */
+  .reel__cap { width: calc(100vw - 2 * var(--gutter)); text-align: center; container-type: inline-size; }
+  html.motion .reel__cap { position: relative; left: 4vw; width: calc(100vw - 2 * var(--gutter) - 8vw); }
+  .reel__cap .step-title { font-size: 22px; font-size: min(32px, 100cqw / 12.3); }
 
   /* On phones the concept cards stack and scroll normally */
   html.motion .concepts { height: auto; padding: 16vh var(--gutter); }
