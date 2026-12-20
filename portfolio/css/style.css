@@ -153,12 +153,13 @@ html.motion .space-field {
 html.motion.on-mint .space-field { opacity: 0; }
 
 /* With motion, an empty stretch before each section after the work, so
-   every change of scene has room: the page's colour turns half way
-   through it (main.js), with nothing on screen, and the next section
-   arrives on its new colour. Shorter between the photos and the
-   statement, which share the mint, and before the contact */
+   every change of scene has room. Short before the photos, which come up
+   into the black after the work and turn the page mint as they reach the
+   middle; shorter between the photos and the statement, which share the
+   mint until the statement reaches the middle and the page turns black
+   (main.js); and short before the contact */
 html.motion { --join: 80vh; }
-html.motion .reel,
+html.motion .reel { margin-top: calc(var(--join) * .3); }
 html.motion .concepts { margin-top: var(--join); }
 html.motion .mind { margin-top: calc(var(--join) * .6); }
 html.motion .contact { margin-top: calc(var(--join) * .5); }
@@ -801,7 +802,16 @@ html.motion .case__card {
   color: var(--on-pastel);
   padding: 14vh var(--gutter);
 }
-html.motion .reel { height: 380vh; padding: 0; background: none; }
+html.motion .reel {
+  height: 380vh;
+  padding: 0;
+  background: none;
+  /* The reel comes up on black, so its captions start light and turn dark
+     with the page as it turns mint */
+  color: var(--paper);
+  transition: color 1s cubic-bezier(.22, .61, .36, 1);
+}
+html.motion.on-mint .reel { color: var(--on-pastel); }
 /* Without the reel's depth the captions are set at full size, so they need
    a wider column */
 html:not(.motion) .reel { --cap-w: clamp(260px, 32vw, 560px); }
@@ -819,9 +829,8 @@ html.motion .reel__stage {
   /* The strip and its captions dissolve into the mint at the top and bottom */
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26%, #000 74%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 26%, #000 74%, transparent 100%);
-  /* Nothing of the reel shows on the way in: the page turns mint first,
-     then, once the section has arrived, the strip fades up and rolls into
-     place (main.js adds .is-in), and it goes again the same way back */
+  /* As it comes up into the black, the strip fades up and rolls into
+     place (main.js adds .is-in); it goes again the same way back */
   opacity: 0;
   transition: opacity .8s cubic-bezier(.22, .61, .36, 1);
 }
@@ -874,7 +883,8 @@ html.motion .reel__row {
 .reel__cap .step-title > span { display: block; }
 html.motion .reel__cap { will-change: opacity, filter; }
 
-/* A strip of film: sprocket holes punched through to the mint. Each frame
+/* A strip of film: sprocket holes punched through to the page, black or
+   mint (with motion they follow the page as it turns). Each frame
    holds exactly six, half a step in from its top and bottom, so where two
    frames meet the holes run on evenly and none is cut */
 .frame {
@@ -886,8 +896,6 @@ html.motion .reel__cap { will-change: opacity, filter; }
 /* On the drum the frames meet edge to edge; a pixel more film either way
    closes the hairline that would show the mint between them */
 html.motion .frame { height: calc(var(--fh) + 2px); margin: -1px 0; }
-html.motion .frame::before,
-html.motion .frame::after { background-position: 50% 1px; }
 .frame::before,
 .frame::after {
   content: "";
@@ -895,8 +903,19 @@ html.motion .frame::after { background-position: 50% 1px; }
   top: 0;
   bottom: 0;
   width: calc(var(--fh) * .14);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 47'%3E%3Crect x='11' y='12.5' width='18' height='22' rx='4' fill='%23a1d2b4'/%3E%3C/svg%3E") repeat-y 50% 0 / 100% calc(var(--fh) / 6);
+  background-color: var(--mint);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 47'%3E%3Crect x='11' y='12.5' width='18' height='22' rx='4'/%3E%3C/svg%3E") repeat-y 50% 0 / 100% calc(var(--fh) / 6);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 47'%3E%3Crect x='11' y='12.5' width='18' height='22' rx='4'/%3E%3C/svg%3E") repeat-y 50% 0 / 100% calc(var(--fh) / 6);
 }
+html.motion .frame::before,
+html.motion .frame::after {
+  -webkit-mask-position: 50% 1px;
+  mask-position: 50% 1px;
+  background-color: var(--ink);
+  transition: background-color 1s cubic-bezier(.22, .61, .36, 1);
+}
+html.motion.on-mint .frame::before,
+html.motion.on-mint .frame::after { background-color: var(--mint); }
 .frame::before { left: 0; }
 .frame::after  { right: 0; }
 .frame img {
@@ -911,11 +930,12 @@ html.motion .frame::after { background-position: 50% 1px; }
    ===================================================================== */
 .mind {
   padding: 22vh var(--gutter) 12vh;
-  color: #141414;
-  background: var(--grain-mint) 0 0 / 200px 200px, var(--mint);
+  color: var(--paper);
+  background: var(--ink);
 }
-/* With motion the page's backdrop turns from mint back to black under the
-   statement, so its ink turns light with it, over the same second */
+/* With motion the statement comes in on the mint, dark, and as it reaches
+   the middle of the screen the page turns black under it and its ink turns
+   light, over the same second */
 html.motion .mind { background: none; color: var(--paper); transition: color 1s cubic-bezier(.22,.61,.36,1); }
 html.motion.on-mint .mind { color: #141414; }
 .mind__text {
@@ -944,8 +964,12 @@ html.motion .concepts { height: 330vh; padding: 0; background: none; }
 /* The title, as the case studies have one: it comes in out of the black
    the same way, then the cards pin below it (main.js) */
 .concepts__title { text-align: center; margin-bottom: clamp(56px, 12vh, 140px); }
-html.motion .concepts__title { margin-bottom: 4vh; will-change: transform, opacity; }
+html.motion .concepts__title { margin-bottom: 0; will-change: transform, opacity; }
 html.motion .concepts__head { padding: 0 var(--gutter); }
+/* The cards are centred in their pinned stage; it is pulled up so the
+   first card sits as far below the title as the first case study does
+   below its own (.cases__list's top margin) */
+html.motion .concepts__stage { margin-top: calc(clamp(56px, 12vh, 140px) - (100vh - var(--card-h)) / 2); }
 html.motion .contact,
 html.motion .site-footer { background: none; }   /* the space shows through */
 
@@ -1379,8 +1403,8 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   /* On phones the concept cards stack and scroll normally */
   html.motion .concepts { height: auto; padding: 16vh var(--gutter); }
   html.motion .concepts__head { padding: 0; }
-  html.motion .concepts__title { margin-bottom: clamp(48px, 9vh, 96px); }
-  html.motion .concepts__stage { position: relative; height: auto; overflow: visible; }
+  html.motion .concepts__title { margin-bottom: clamp(56px, 12vh, 140px); }
+  html.motion .concepts__stage { position: relative; height: auto; overflow: visible; margin-top: 0; }
   html.motion .concepts__track { flex-direction: column; padding-left: 0; gap: 8vh; }
   .concept,
   html.motion .concept {

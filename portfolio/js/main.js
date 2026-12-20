@@ -2440,9 +2440,9 @@
     });
     var step = 360 / parts.length;
     var R = 300, target = 0, angle = 0, inView = false;
-    // The strip waits for the mint: it comes in a moment after the page has
-    // turned and the section has all but arrived, rolling up into place
-    var top = 1, shown = false, mintAt = 0;
+    // The strip comes in as it rises into view, on the black, rolling up
+    // into place; the page turns mint once it reaches the middle (backdrop)
+    var top = 1, shown = false;
 
     modules.push({
       measure: function () {
@@ -2465,10 +2465,8 @@
         var f = Math.min(Math.floor(u), total - 2);
         target = step * (f + smoothstep(0.18, 0.82, u - f));
       },
-      write: function (now) {
-        var mint = root.classList.contains('on-mint');
-        if (!mint) mintAt = 0; else if (!mintAt) mintAt = now;
-        var want = mint && now - mintAt > 350 && top < (shown ? 0.4 : 0.15);
+      write: function () {
+        var want = top < (shown ? 0.75 : 0.6);
         if (want !== shown) {
           shown = want;
           section.classList.toggle('is-in', shown);
@@ -2492,29 +2490,25 @@
   })();
 
   /* ---------------------------------------------------------------------
-     The page's colour — black, then mint for the photos and the statement,
-     then black again for the concepts. The whole screen eases from one to
-     the other (a CSS transition, about a second), like the reference,
-     instead of a gradient scrolling past. Each change happens half way
-     through the empty stretch before the section (its margin, --join in
-     style.css), as the middle of it passes the middle of the screen, so
-     the page turns with nothing on it and the next section arrives on
-     its new colour.
+     The page's colour — black, then mint for the photos, then black again
+     from the statement on. The whole screen eases from one to the other (a
+     CSS transition, about a second), like the reference, instead of a
+     gradient scrolling past. The reel comes up on the black and the page
+     turns mint as it reaches the middle of the screen (its section's top
+     within 0.1 of a screen of the top, where it pins); the statement comes
+     in on the mint and the page turns black as the middle of its words
+     passes the middle of the screen.
      --------------------------------------------------------------------- */
   (function backdrop() {
     var el = document.querySelector('[data-backdrop]'), root = document.documentElement;
     var from = document.querySelector('[data-reel]');
-    var to = document.querySelector('[data-concepts]');
+    var to = document.querySelector('.mind__text') || document.querySelector('[data-concepts]');
     if (!el || !from || !to || !motion) return;
-    var mint = false, want = false, gapA = 0, gapB = 0;
+    var mint = false, want = false;
     modules.push({
-      measure: function () {
-        gapA = parseFloat(getComputedStyle(from).marginTop) || 0;
-        gapB = parseFloat(getComputedStyle(to).marginTop) || 0;
-      },
       read: function () {
-        var a = from.getBoundingClientRect().top - gapA / 2, b = to.getBoundingClientRect().top - gapB / 2;
-        want = a < 0.5 * vh && b > 0.5 * vh;
+        var b = to.getBoundingClientRect();
+        want = from.getBoundingClientRect().top < 0.1 * vh && (b.top + b.bottom) / 2 > 0.5 * vh;
       },
       write: function () {
         if (want === mint) return;
@@ -2642,15 +2636,19 @@
      --------------------------------------------------------------------- */
   (function blurWords() {
     if (!motion) return;
+    // Titles fill in over 0.45 of a screen of scrolling; data-blur-words="slow"
+    // (the statement) over 0.8, from a little lower, so it fills as it
+    // rises to the middle
     var items = slice(document.querySelectorAll('[data-blur-words]')).map(function (el) {
-      return { el: el, words: splitWords(el), p: 0, cur: 0 };
+      var slow = el.getAttribute('data-blur-words') === 'slow';
+      return { el: el, words: splitWords(el), p: 0, cur: 0, from: slow ? 0.95 : 0.9, span: slow ? 0.8 : 0.45 };
     });
 
     modules.push({
       read: function () {
         items.forEach(function (it) {
           var r = it.el.getBoundingClientRect();
-          it.p = clamp((vh * 0.9 - r.top) / (vh * 0.45));
+          it.p = clamp((vh * it.from - r.top) / (vh * it.span));
         });
       },
       write: function () {
