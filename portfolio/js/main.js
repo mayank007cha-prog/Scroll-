@@ -2026,6 +2026,7 @@
        stay as they are and slide away past the camera; once the flight
        eases off the camera keeps drifting in along the same line while the
        work goes by. */
+    var FLY_CLEAR = 0.4;   // on phones, how far right of the last card the camera flies by (a share of the width)
     function planFlight(mobile, hold) {
       var m = Math.min(W, H), F = M.F;
       // Where the stone is at the hold (a share of the screen) and how big
@@ -2036,6 +2037,18 @@
       var zoom = mobile ? 2.1 : 2.5, zoomEnd = mobile ? 2.6 : 3.3;
       cam.set(hold.x, hold.y, hold.z, hold.yaw, hold.pitch, hold.d, hold.roll);
       var C0 = [cam.cx, cam.cy, cam.cz];
+      // On a phone the last card fills the screen at the hold. Set the stone
+      // (and so the line the camera flies along) just past the card's right
+      // edge, so the camera flies by on its right instead of into it
+      if (mobile) {
+        var li = panels.length - 1, lup = li % 2 === 0;
+        var ly0 = lup ? -(M.CH + M.band / 2) : M.band / 2, xr = -1e9;
+        for (var lc = 0; lc < 4; lc++) {
+          cam.project(0, ly0 + (lc & 1 ? M.CH : 0), M.panelX[li] + (lc & 2 ? M.CW : 0), PB);
+          if (PB.d > 1) xr = Math.max(xr, PB.x);
+        }
+        e0[0] = Math.max(e0[0], xr / W + FLY_CLEAR);
+      }
       // The stone: on the sight line through e0, 2.1 F away
       var a = F, b = (e0[0] - 0.5) * W, c = (e0[1] - 0.5) * H, n = Math.hypot(a, b, c);
       var dir = [(a * cam.fx + b * cam.rx + c * cam.ux) / n, (a * cam.fy + b * cam.ry + c * cam.uy) / n, (a * cam.fz + b * cam.rz + c * cam.uz) / n];
@@ -2730,7 +2743,6 @@
       slice(card.querySelector('.concept__body').children).forEach(function (el) { body.appendChild(el.cloneNode(true)); });
       var title = body.querySelector('.concept__title');
       if (title) title.id = 'sheet-title';
-      panel.style.setProperty('--tone', getComputedStyle(card).getPropertyValue('--tone'));
       // The phone goes up into the stage; a stand-in keeps its place
       var from = phone.getBoundingClientRect();
       var slot = document.createElement('div');

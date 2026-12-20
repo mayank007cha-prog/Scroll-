@@ -964,9 +964,7 @@ html.motion .concepts__track {
   margin: 0 auto;
   padding-right: clamp(24px, 3vw, 48px);
   border: 1px solid rgba(255, 255, 255, .5);
-  background: var(--grain) 0 0 / 200px 200px, var(--ink);
-  background-blend-mode: overlay, normal;   /* the grain shows once it fills with its pastel */
-  transition: background-color .6s var(--ease-out), border-color .6s var(--ease-out), color .6s var(--ease-out);
+  background: var(--ink);
 }
 html.motion .concept {
   flex: none;
@@ -1014,29 +1012,75 @@ html.motion .concept__media { min-height: 0; }
   opacity: .55;
 }
 
-/* Hover: the card fills with its pastel and the words turn dark */
-@media (hover: hover) and (pointer: fine) {
-  .concept:hover {
-    background-color: var(--tone);
-    border-color: var(--tone);
-    color: var(--on-pastel);
-  }
-}
-
-/* An empty phone, ready for a recording of the concept */
+/* An empty phone, ready for a recording of the concept. It is drawn to a
+   real phone's proportions, all from its height (--ph): the body about
+   2.07 times as tall as it is wide, corners a little over an eighth of its
+   width, a thin even bezel, the screen's corners following the body's, a
+   camera island at the top and the side buttons. The space it sits in is
+   a size container, so --ph is as tall as fits there. */
+.concept__media { container-type: size; }
 .phone {
-  width: min(80%, calc(var(--card-h) * .9 * 9 / 18.5));   /* as big as the card allows */
-  aspect-ratio: 9 / 18.5;
-  padding: 8px;
-  border-radius: 36px;
-  background: #121212;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 40px 70px -34px rgba(0, 0, 0, .5);
+  --ph: min(88cqh, 80cqw * 2.07);
+  position: relative;
+  flex: none;
+  width: calc(var(--ph) / 2.07);
+  height: var(--ph);
+  padding: calc(var(--ph) * .017);
+  border-radius: calc(var(--ph) * .063);
+  background: linear-gradient(155deg, #3b3b3e 0%, #18181a 16%, #0b0b0c 50%, #18181a 84%, #2c2c2f 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .2),
+    inset 0 0 0 calc(var(--ph) * .006) #101011,
+    0 0 0 1px rgba(255, 255, 255, .06),
+    0 calc(var(--ph) * .06) calc(var(--ph) * .1) calc(var(--ph) * -.05) rgba(0, 0, 0, .6);
+}
+/* The side buttons: power on the right, the two volume keys on the left */
+.phone::before,
+.phone::after {
+  content: "";
+  position: absolute;
+  width: max(2px, calc(var(--ph) * .0055));
+  background: linear-gradient(90deg, #2c2c2f, #4a4a4e 50%, #2c2c2f);
+}
+.phone::before {
+  right: calc(-1 * max(2px, var(--ph) * .0055));
+  top: 26%;
+  height: 12%;
+  border-radius: 0 2px 2px 0;
+}
+.phone::after {
+  left: calc(-1 * max(2px, var(--ph) * .0055));
+  top: 22%;
+  height: 7%;
+  border-radius: 2px 0 0 2px;
+  box-shadow: 0 calc(var(--ph) * .09) 0 #36363a;
 }
 .phone__screen {
+  position: relative;
   height: 100%;
-  border-radius: 29px;
+  overflow: hidden;
+  border-radius: calc(var(--ph) * .046);
   background: var(--grain) 0 0 / 200px 200px, linear-gradient(180deg, #fbfbf8 0%, #f1f1ec 100%);
   background-blend-mode: overlay, normal;
+}
+/* The camera island, over whatever plays on the screen */
+.phone__screen::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--ph) * .013);
+  left: 50%;
+  width: 32%;
+  height: calc(var(--ph) * .041);
+  border-radius: 999px;
+  background: #050505;
+  transform: translateX(-50%);
+}
+.phone__screen > video,
+.phone__screen > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Browsers without size containers: a fixed-size phone, the same shape */
+@supports not (width: 1cqh) {
+  .phone { --ph: min(560px, calc(var(--card-h) * .88)); }
 }
 
 /* On a phone (main.js) each concept shows its phone, three lines of its
@@ -1104,7 +1148,8 @@ html.motion .concept__media { min-height: 0; }
   justify-content: center;
   pointer-events: none;
 }
-.sheet__stage .phone { width: auto; height: 100%; }
+.sheet__stage { container-type: size; }
+.sheet__stage .phone { --ph: 100cqh; }
 .phone-slot { flex: none; }
 .sheet__panel {
   position: absolute;
@@ -1114,9 +1159,10 @@ html.motion .concept__media { min-height: 0; }
   height: var(--sheet-h);
   display: flex;
   flex-direction: column;
-  background: var(--grain) 0 0 / 200px 200px, var(--tone, var(--mint));
+  border-top: 1px solid rgba(255, 255, 255, .16);
+  background: var(--grain) 0 0 / 200px 200px, #0d0d0d;
   background-blend-mode: overlay, normal;
-  color: var(--on-pastel);
+  color: var(--paper);
   transform: translateY(100%);
   transition: transform .46s cubic-bezier(.2, .7, .1, 1);
   outline: none;
@@ -1129,7 +1175,7 @@ html.motion .concept__media { min-height: 0; }
   height: 28px;
   touch-action: none;
 }
-.sheet__grip span { width: 44px; height: 4px; background: rgba(10, 10, 10, .3); }
+.sheet__grip span { width: 44px; height: 4px; background: rgba(255, 255, 255, .28); }
 .sheet__close {
   position: absolute;
   top: 14px;
@@ -1137,10 +1183,10 @@ html.motion .concept__media { min-height: 0; }
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid rgba(10, 10, 10, .3);
+  border: 1px solid var(--mint);
   border-radius: 0;
   background: none;
-  color: inherit;
+  color: var(--mint);
   cursor: pointer;
 }
 .sheet__close span::before,
@@ -1304,15 +1350,18 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
     --fh: min(52vw, 26vh);
     --cap-w: 78vw;
   }
+  /* Each caption sits right on top of its own photo; the space between
+     one photo and the next caption is all above the caption */
   .reel__row {
     grid-template-columns: 1fr;
     grid-template-rows: auto var(--fh);
-    gap: 18px;
+    gap: 12px;
+    align-content: end;
     justify-items: center;
   }
   html.motion .reel__tilt {
     width: calc(var(--fh) * 1.42);
-    height: calc(var(--fh) + 150px);
+    height: calc(var(--fh) + 180px);
     transform: rotate(-7deg);
   }
   /* Above the photo, as wide as it, each line fitting on it */
@@ -1335,7 +1384,6 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   }
   .concept__media,
   html.motion .concept__media { width: 100%; height: 56vh; min-height: 0; }
-  .phone { width: auto; height: 88%; }
   .concept__body { padding: 24px 20px 28px; }
   /* With JavaScript: the phone, three lines and More (the sheet has the rest) */
   .concepts.has-sheet .concept { cursor: pointer; }
