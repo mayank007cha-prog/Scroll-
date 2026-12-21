@@ -1440,8 +1440,22 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   .concept__body { padding: 24px 20px 28px; }
   /* With JavaScript: the phone, three lines and More (the sheet has the rest) */
   .concepts.has-sheet .concept { cursor: pointer; }
+  /* The phone takes most of the card's width (80%), but never more than
+     fits on the screen at once (78% of its height); the card grows to
+     hold it */
   .concepts.has-sheet .concept__media,
-  html.motion .concepts.has-sheet .concept__media { height: 50vh; }
+  html.motion .concepts.has-sheet .concept__media {
+    height: auto;
+    padding: 28px 0 34px;
+    container-type: inline-size;
+  }
+  .concepts.has-sheet .concept__media .phone { --ph: min(80cqw * 2.07, 78vh); }
+  @supports (height: 1svh) {
+    .concepts.has-sheet .concept__media .phone { --ph: min(80cqw * 2.07, 78svh); }
+  }
+  @supports not (width: 1cqw) {
+    .concepts.has-sheet .concept__media .phone { --ph: min((100vw - 42px) * .8 * 2.07, 78vh); }
+  }
   .concepts.has-sheet .concept__body { display: none; }
   .concepts.has-sheet .concept__peek { display: block; padding: 18px 18px 22px; }
 
