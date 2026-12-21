@@ -1420,7 +1420,7 @@
   /* ---------------------------------------------------------------------
      01–03 · Story — one camera, one shot
      A. The name turns to the tagline on the invisible cuboid (at rest it
-        turns through its three faces by itself; once you scroll it comes
+        turns between its two faces by itself; once you scroll it comes
         round to the tagline), in a field of stones and dust that floats both
         far behind them and close to the camera; the camera creeps in and
         swings a little round to the side, so the layers of it show.
@@ -1463,36 +1463,31 @@
     var tagLines = slice(tagText.querySelectorAll('[data-fit]'));
 
     var role = front.querySelector('[data-role]');
-    // The face underneath, fitted into the same space
-    var more = ['bottom'].map(function (n) {
-      var text = section.querySelector('[data-face="' + n + '"] [data-face-text]');
-      return { text: text, rows: slice(text.querySelectorAll('[data-fit]')) };
-    });
-    var faceTexts = [nameText, tagText, more[0].text, role];   // the role goes with the name
+    var faceTexts = [nameText, tagText, role];   // the role goes with the name
 
-    // The faces, in the order of faceTexts (0 the name, 1 the tagline, 2
-    // "Turning complex problems…"), and where each sits round the cuboid:
-    // the one at POS p comes to the front when the cuboid has turned 90p
-    // degrees (p 1 is underneath, 2 at the back; the top has no face).
-    // Turning forwards rolls the front face up and the one underneath up
-    // into its place, so scrolling down takes the words up with it: the
-    // name, Turning…, the tagline.
-    var POS = [0, 2, 1];
-    // At rest the cuboid turns from face to face by itself, in the same
-    // order, always forwards: it rolls on one face to Turning…, one more to
-    // the tagline, then flips over two (past the empty top) to the name, the
-    // flip quick off and settling slowly. Each face stays as long as it
-    // takes to read its words. Angles in degrees.
-    var ORDER = [0, 2, 1];
-    var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent, more[0].text.textContent]
+    // Two faces, the name (0) and the tagline (1). Turning forwards rolls
+    // the front face up and the one underneath up into its place, so
+    // scrolling down takes the words up with it. Each face is on two sides
+    // of the cuboid, opposite each other, and shows on whichever of them is
+    // turned towards you: the name in front or at the back, the tagline
+    // underneath or on top (it moves while it is edge on, and unseen). So
+    // the faces take turns all the way round: the face that comes to the
+    // front after the cuboid has turned 90n degrees is ORDER[n % 2].
+    // At rest the cuboid turns from face to face by itself, always
+    // forwards, one face at a time. Each face stays as long as it takes to
+    // read its words. Angles in degrees.
+    var ORDER = [0, 1], NT = ORDER.length - 1;   // NT: turns the scroll takes them through
+    var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent]
       .map(function (s) { return Math.max(1600, 900 + 170 * s.trim().split(/\s+/).length); });
-    var TURN = [0, 680, 900];    // ms to turn over one or two faces
+    var TURN = 680;    // ms to turn over a face
+    var SIDES = ['translateZ(calc(var(--ch) / 2))', 'rotateX(-90deg) translateZ(calc(var(--ch) / 2))',
+      'rotateX(-180deg) translateZ(calc(var(--ch) / 2))', 'rotateX(-270deg) translateZ(calc(var(--ch) / 2))'];
 
     // As each face comes to rest in front of you a light runs across its
     // words, left to right: a copy of each line over it (.hero-shine),
     // painted with a bright band, moved by --sx (px across the face's
     // words) from where each line starts (--ox)
-    var lit = [nameText, tagText, more[0].text];
+    var lit = [nameText, tagText];
     lit.forEach(function (el) {
       slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
         var copy = document.createElement('span');
@@ -1502,10 +1497,9 @@
         row.appendChild(copy);
       });
     });
-    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0, 0], sw: [0, 0, 0] };
-    var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, scroll: false, off: 0, cur: 0 };
-    function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
-    function faceAt(a) { return POS.indexOf(((Math.round(a / 90) % 4) + 4) % 4); }
+    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0], sw: [0, 0] };
+    var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, scroll: false, off: 0, cur: 0 };
+    function faceAt(a) { return ORDER[((Math.round(a / 90) % 2) + 2) % 2]; }
     // If you start scrolling while the words rest on (or turn to) a later
     // face, the scroll carries on from that face, never back to the name:
     // `skip` faces are already done, and the rest turn from the start of
@@ -1517,28 +1511,21 @@
     // scroll is as it was. Back at the top, skip goes back to 0.
     var skip = 0, heroMap = null;
     // How far through its turn the scroll has taken turn j (0 the name to
-    // Turning, 1 Turning to the tagline) at t
+    // the tagline) at t
     function turnQ(j, t, sk) { return j < sk ? 1 : clamp((t - M.rot0 - (j - sk) * M.fStep) / M.fTurn); }
-    // How many faces the scroll has turned the words by at t: 0 to 2
+    // How many faces the scroll has turned the words by at t: 0 to NT
     function faceSteps(t) {
       var g = 0;
-      for (var j = 0; j < 2; j++) g += easeInOut(turnQ(j, t, skip));
+      for (var j = 0; j < NT; j++) g += easeInOut(turnQ(j, t, skip));
       return g;
     }
     function heroT(t) {
       return heroMap && t < M.k2 + H ? heroMap(t) : t;
     }
-    // Where in the order (0 the name, 1 Turning, 2 the tagline) the words
-    // are as the scroll takes over: on a face, or turning to one. Over the
-    // flip from the tagline back to the name, until it is half way over
-    // it is still the tagline.
+    // Where in the order (0 the name, 1 the tagline) the words are as the
+    // scroll takes over: on a face, or turning to one
     function startFace() {
-      var k;
-      if (I.dur > 0) {
-        var span = I.to - I.from, u = span ? (I.a - I.from) / span : 1;
-        k = Math.abs(span) > 90 && u < 0.5 ? faceAt(I.from) : faceAt(I.to);
-      } else k = faceAt(I.a);
-      return Math.max(0, ORDER.indexOf(k));
+      return Math.max(0, ORDER.indexOf(faceAt(I.dur > 0 ? I.to : I.a)));
     }
     function mapHero() {
       heroMap = null;
@@ -1546,7 +1533,7 @@
       // The rest of the faces are round by tEnd (straight away from the
       // tagline); the camera gets to where the last face would be round,
       // M.rot1, then, no quicker than 2.5 times the scroll
-      var tEnd = skip > 1 ? M.rot0 : M.rot0 + (1 - skip) * M.fStep + M.fTurn;
+      var tEnd = skip >= NT ? M.rot0 : M.rot0 + (NT - 1 - skip) * M.fStep + M.fTurn;
       tEnd = Math.max(tEnd, M.rot1 / 2.5);
       heroMap = monotone([0, tEnd, M.k2, M.k2 + H], [0, M.rot1, M.k2, M.k2 + H]);
     }
@@ -1555,7 +1542,7 @@
       I.cur = I.a;
       skip = startFace();
       mapHero();
-      I.off = 360 * Math.round((I.a - 90 * faceSteps(t)) / 360);
+      I.off = 180 * Math.round((I.a - 90 * faceSteps(t)) / 180);
     }
     function turning(now) {
       if (I.scroll) {
@@ -1566,26 +1553,22 @@
         I.scroll = false;
         skip = 0; heroMap = null;
         I.a = I.cur;
-        if (Math.abs(I.off - I.a) > 0.5) { I.from = I.a; I.to = I.off; I.t0 = now; I.dur = 600; I.ease = easeInOut; }
+        if (Math.abs(I.off - I.a) > 0.5) { I.from = I.a; I.to = I.off; I.t0 = now; I.dur = 600; }
         else { I.a = ((I.off % 360) + 360) % 360; I.dur = 0; I.next = now + HOLD[0]; }
       }
       if (I.next < 0) I.next = now + HOLD[0] + 600;    // the name first, a little longer
       if (I.dur > 0) {
         var u = clamp((now - I.t0) / I.dur);
-        I.a = lerp(I.from, I.to, I.ease(u));
+        I.a = lerp(I.from, I.to, easeInOut(u));
         if (u >= 1) {
           I.a = ((I.to % 360) + 360) % 360;
           I.dur = 0;
           I.next = now + HOLD[faceAt(I.a)];
         }
       } else if (now >= I.next) {
-        // On to the next face in the order, forwards
-        var face = faceAt(I.a), i = ORDER.indexOf(face);
-        var d = ((POS[ORDER[(i + 1) % ORDER.length]] - POS[face]) % 4 + 4) % 4;
-        if (d === 3) d = -1;
-        var n = Math.abs(d);
-        I.from = I.a; I.to = I.a + 90 * d;
-        I.t0 = now; I.dur = TURN[n]; I.ease = n > 1 ? spinEase : easeInOut;
+        // On to the other face, forwards
+        I.from = I.a; I.to = I.a + 90;
+        I.t0 = now; I.dur = TURN;
       }
       return I.a;
     }
@@ -1641,15 +1624,6 @@
       } else ch = Math.max(nameSize * 0.86, tagSize * 2.25);
       tagText.style.fontSize = tagSize.toFixed(2) + 'px';
       hero.style.setProperty('--ch', ch.toFixed(2) + 'px');
-      more.forEach(function (f) {
-        f.text.style.fontSize = '100px';
-        var wd = 0;
-        f.rows.forEach(function (r) { wd = Math.max(wd, r.offsetWidth); });
-        var s = mobile
-          ? Math.min(100 * faceW * 0.84 / wd, 100 * ch * 0.74 / f.text.offsetHeight)
-          : Math.min(100 * faceW * 0.8 / wd, 0.86 * ch / (1.1 * f.rows.length));
-        f.text.style.fontSize = s.toFixed(2) + 'px';
-      });
       // What he does, small, under the name at its right edge
       var o = offsetIn(nameSpan, front);
       role.style.fontSize = Math.max(10, 0.066 * nameSize).toFixed(2) + 'px';
@@ -1880,7 +1854,9 @@
 
       // Scroll map, in px of scroll inside the section
       // A: the faces, one a turn: each turn takes fTurn, and the next
-      // starts fStep after it (the rest of the step, you read the face)
+      // starts fStep after it (the rest of the step, you read the face).
+      // The name turns to the tagline straight away, and the tagline is
+      // read while the camera creeps in, till rot1
       M.rot0 = 0.06 * H;
       M.fTurn = 0.42 * H; M.fStep = 0.66 * H;
       M.rot1 = M.rot0 + M.fStep + M.fTurn;
@@ -2047,7 +2023,7 @@
       // Clear of the words (a stone r across): all through the move for
       // what is in front; for what is behind, while you read them (it may
       // pass behind them on the way)
-      var reading = times.map(function (t) { return t < M.rot1 + 0.1 * H || t > M.k2 - 0.25 * H; });   // all three faces are read as they come round
+      var reading = times.map(function (t) { return t < M.rot1 + 0.1 * H || t > M.k2 - 0.25 * H; });   // both faces are read as they come round
       function clearOf(P, r, near) {
         for (var i = 0; i < times.length; i++) {
           if (!near && !reading[i]) continue;
@@ -2246,7 +2222,7 @@
         pose.roll = M.bank0 * Math.sin(Math.PI * uA) * (1 - e) + M.bank1 * arc * (1 - 0.5 * e);
         // A swing with each turn of the words
         var sw = 0, bob = 0;
-        for (var j = 0; j < 2; j++) {
+        for (var j = 0; j < NT; j++) {
           var q = tf === undefined ? turnQ(j, t, 0) : turnQ(j, tf, skip);
           if (q > 0 && q < 1) { var pq = Math.sin(Math.PI * q); sw += (j % 2 ? 1 : -1) * pq; bob += pq; }
         }
@@ -2360,9 +2336,8 @@
         /* The words. At rest, at the very top, the cuboid turns from face
            to face by itself. Once you scroll, the scroll turns it, one face
            at a time and always the same way round, the words rolling up as
-           you scroll down: from the name to the face underneath (Turning
-           complex problems…) and last the tagline, each held a while to
-           read.
+           you scroll down: from the name to the tagline, which is held a
+           while to read.
            If it was already on a later face when you started, the scroll
            carries on from that face (skip, heroT). Scrolling back up turns
            it back, to the name at the top. Then the words slide off to the
@@ -2374,9 +2349,10 @@
           I.cur = approach(I.cur, fa + I.off, 0.2, 0.01);
           angle = I.cur;
         }
-        // How squarely each face looks at you: the name, the tagline and
-        // the other two
-        var facing = [0, 1, 2].map(function (k) { return Math.cos((angle - 90 * POS[k]) * RAD); });
+        // How squarely each face looks at you, the name and the tagline,
+        // each on whichever of its two sides is turned your way
+        var ca = Math.cos(angle * RAD), sa = Math.sin(angle * RAD);
+        var facing = [Math.abs(ca), Math.abs(sa)];
         var si = facing[1];
         // The tagline's lines leave one after the other: the upper first
         var away1 = smoothstep(M.k2 - 0.35 * H, M.k2 + 0.35 * H, t);
@@ -2384,21 +2360,23 @@
         var shown = facing.map(function (f) { return smoothstep(0.12, 0.72, f); });
         var nameO = shown[0];
         var tagO = shown[1] * (1 - away2);
-        var heroOn = nameO > 0.002 || tagO > 0.002 || shown[2] > 0.002;
+        var heroOn = nameO > 0.002 || tagO > 0.002;
         setStyle(hero, 'visibility', heroOn ? 'visible' : 'hidden');
         if (heroOn) {
           setStyle(hero, 'transform', cam.css());
           setVar(cuboid, '--rx', angle.toFixed(3) + 'deg');
+          setStyle(front, 'transform', SIDES[ca >= 0 ? 0 : 2]);
+          setStyle(tagFace, 'transform', SIDES[sa >= 0 ? 1 : 3]);
           // Each face dims and blurs as it turns away
           faceTexts.forEach(function (el, k) {
-            var o = shown[k < 3 ? k : 0];
+            var o = shown[k < 2 ? k : 0];
             setStyle(el, 'opacity', o.toFixed(3));
-            setStyle(el, 'filter', o > 0.002 ? blurValue((1 - facing[k < 3 ? k : 0]) * 7) : 'none');
+            setStyle(el, 'filter', o > 0.002 ? blurValue((1 - facing[k < 2 ? k : 0]) * 7) : 'none');
           });
           // The light: once a face has come round to you (the first time a
           // moment after the page opens)
           var faceOn = -1;
-          for (var fk = 0; fk < 3; fk++) if (facing[fk] > 0.996) faceOn = fk;
+          for (var fk = 0; fk < 2; fk++) if (facing[fk] > 0.996) faceOn = fk;
           if (faceOn !== SH.face) {
             SH.face = faceOn;
             SH.t0 = now + (SH.first ? 650 : 140);

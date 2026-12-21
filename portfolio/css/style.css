@@ -402,7 +402,6 @@ html.motion .cuboid__face {
   -webkit-backface-visibility: hidden;
 }
 html.motion .cuboid__face--front  { transform: translateZ(calc(var(--ch) / 2)); }
-html.motion .cuboid__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2)); }
 html.motion .cuboid__face--back   { transform: rotateX(-180deg) translateZ(calc(var(--ch) / 2)); }
 
 /* Wordmark: the condensed lettering from the Figma */
@@ -448,53 +447,30 @@ html.motion .hero-role {
 html.motion .hero-tagline { will-change: opacity, filter; }
 html.motion .hero-tagline__line { will-change: transform, opacity; }
 
-/* The face underneath: the same capitals, fitted into the name's space,
-   set to the right */
-.hero-line {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-weight: var(--w-light);
-  line-height: 1.1;
-  letter-spacing: -.01em;
-  text-transform: uppercase;
-  color: var(--mint);
-}
-html.motion .hero-line {
-  width: 100%;
-  padding: 0 4%;
-  will-change: opacity, filter;
-}
-.hero-line__row { display: block; width: max-content; white-space: nowrap; }
-.hero-line--right .hero-line__row { margin-left: auto; }
-
 .hero-tagline__line {
   display: block;
   width: max-content;
   white-space: nowrap;
 }
 .hero-name > span,
-.hero-tagline__line,
-.hero-line__row { position: relative; }
+.hero-tagline__line { position: relative; }
 
 /* The lines lead in light; the one or two words that matter on each are
    bold, in a paler mint */
-.hero-tagline b,
-.hero-line b {
+.hero-tagline b {
   font-weight: var(--w-bold);
   color: #c8ecd6;
 }
 /* The words are flat, with the cards' grain worked into the mint */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .hero-name > span,
-  .hero-tagline__line,
-  .hero-line__row {
+  .hero-tagline__line {
     background: var(--grain-mint) 0 0 / 200px 200px;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  .hero-tagline b,
-  .hero-line b {
+  .hero-tagline b {
     background: var(--grain-light) 0 0 / 200px 200px;
     -webkit-background-clip: text;
     background-clip: text;
@@ -527,7 +503,6 @@ html.motion .hero-shine b { background: none; }
    the cuboid a cube there) each on a line of its own */
 @media (max-width: 760px) {
   html.motion .hero-seg { display: block; }
-  html.motion .hero-line--right .hero-seg { text-align: right; }
 }
 
 /* ---------- Rope and particles ---------- */
@@ -1354,8 +1329,6 @@ html:not(.motion) .story__view { position: relative; order: -1; }   /* the name 
 html:not(.motion) .cuboid { display: grid; gap: 4vh; text-align: center; }
 html:not(.motion) .hero-tagline__line { margin: 0 auto; white-space: normal; width: auto; }
 html:not(.motion) .hero-tagline { font-size: clamp(24px, 4.4vw, 72px); }   /* capitals run wide: kept under the name */
-html:not(.motion) .hero-line { font-size: clamp(18px, 2.6vw, 40px); text-align: center; }
-html:not(.motion) .hero-line__row { margin: 0 auto; width: auto; white-space: normal; }
 html:not(.motion) .panel__photo { bottom: 0; }
 html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
 
