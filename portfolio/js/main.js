@@ -1499,18 +1499,65 @@
     var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, scroll: false, off: 0, cur: 0 };
     function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
     function faceAt(a) { return POS.indexOf(((Math.round(a / 90) % 4) + 4) % 4); }
+    // If you start scrolling while the words rest on (or turn to) a later
+    // face, the scroll carries on from that face, never back to the name:
+    // `skip` faces are already done, and the rest turn from the start of
+    // the scroll, each as it would from the name. The camera and the rope
+    // are not held back for the faces skipped: up to M.k2 they run on a
+    // remapped scroll (heroT), quicker while the rest of the faces turn, so
+    // the rope comes in as the last of them comes round, and a little
+    // slower after, all the way to the square-on shot (k2), from where the
+    // scroll is as it was. Back at the top, skip goes back to 0.
+    var skip = 0, heroMap = null;
+    // How far through its turn the scroll has taken turn j (0 the name to
+    // Turning, 1 Turning to the tagline) at t
+    function turnQ(j, t, sk) { return j < sk ? 1 : clamp((t - M.rot0 - (j - sk) * M.fStep) / M.fTurn); }
     // How many faces the scroll has turned the words by at t: 0 to 2
     function faceSteps(t) {
       var g = 0;
-      for (var j = 0; j < 2; j++) g += easeInOut(clamp((t - M.rot0 - j * M.fStep) / M.fTurn));
+      for (var j = 0; j < 2; j++) g += easeInOut(turnQ(j, t, skip));
       return g;
+    }
+    function heroT(t) {
+      return heroMap && t < M.k2 + H ? heroMap(t) : t;
+    }
+    // Where in the order (0 the name, 1 Turning, 2 the tagline) the words
+    // are as the scroll takes over: on a face, or turning to one. Over the
+    // flip from the tagline back to the name, until it is half way over
+    // it is still the tagline.
+    function startFace() {
+      var k;
+      if (I.dur > 0) {
+        var span = I.to - I.from, u = span ? (I.a - I.from) / span : 1;
+        k = Math.abs(span) > 90 && u < 0.5 ? faceAt(I.from) : faceAt(I.to);
+      } else k = faceAt(I.a);
+      return Math.max(0, ORDER.indexOf(k));
+    }
+    function mapHero() {
+      heroMap = null;
+      if (!skip) return;
+      // The rest of the faces are round by tEnd (straight away from the
+      // tagline); the camera gets to where the last face would be round,
+      // M.rot1, then, no quicker than 2.5 times the scroll
+      var tEnd = skip > 1 ? M.rot0 : M.rot0 + (1 - skip) * M.fStep + M.fTurn;
+      tEnd = Math.max(tEnd, M.rot1 / 2.5);
+      heroMap = monotone([0, tEnd, M.k2, M.k2 + H], [0, M.rot1, M.k2, M.k2 + H]);
+    }
+    function startScroll(t) {
+      I.scroll = true;
+      I.cur = I.a;
+      skip = startFace();
+      mapHero();
+      I.off = 360 * Math.round((I.a - 90 * faceSteps(t)) / 360);
     }
     function turning(now) {
       if (I.scroll) {
         // Back at the top: the scroll has turned the words back to the
-        // name; finish that turn if it is still on its way, hold the name,
-        // and carry on turning from there
+        // face it started from; finish that turn if it is still on its
+        // way, turn back to the name, hold it, and carry on turning from
+        // there
         I.scroll = false;
+        skip = 0; heroMap = null;
         I.a = I.cur;
         if (Math.abs(I.off - I.a) > 0.5) { I.from = I.a; I.to = I.off; I.t0 = now; I.dur = 600; I.ease = easeInOut; }
         else { I.a = ((I.off % 360) + 360) % 360; I.dur = 0; I.next = now + HOLD[0]; }
@@ -1833,6 +1880,7 @@
       M.k0 = M.rot1 - 0.06 * H;                  // B: the rope starts in
       M.k1 = M.k0 + 1.1 * H;                     // C: the camera swings round
       M.k2 = M.k1 + 1.1 * H;                     // D: square on
+      mapHero();                                 // if the scroll started on a later face
       var z1 = 0.45 * cw;
       var z2 = Math.min(Math.max(z1 + 0.1 * W, M.lead + 0.05 * W), M.xJ - 0.02 * W);
       M.c2 = ramp(z2 - M.lead, 0.15 * W);         // where the camera is then
@@ -2171,7 +2219,9 @@
     // The camera at scroll t, with the head at z = hz along the journey
     function copyPose(p) { return mkPose(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll); }
 
-    function poseAt(t, hz) {
+    // tf, if given, is the scroll that turns the words (see heroT): the
+    // camera swings with each turn of them
+    function poseAt(t, hz, tf) {
       if (t < M.k2) {
         // A to D: one unbroken move from the opening shot to square on.
         // Each part eases in and out on its own span and they overlap, so
@@ -2190,7 +2240,7 @@
         // A swing with each turn of the words
         var sw = 0, bob = 0;
         for (var j = 0; j < 2; j++) {
-          var q = clamp((t - M.rot0 - j * M.fStep) / M.fTurn);
+          var q = tf === undefined ? turnQ(j, t, 0) : turnQ(j, tf, skip);
           if (q > 0 && q < 1) { var pq = Math.sin(Math.PI * q); sw += (j % 2 ? 1 : -1) * pq; bob += pq; }
         }
         if (bob > 0) {
@@ -2280,7 +2330,11 @@
         if (!inView) return;
         if (ts === null) ts = tsT;
         ts = approach(ts, tsT, 0.14, 0.05);
-        var t = ts;
+        // tf, the scroll, turns the words; t, remapped when the scroll
+        // started on a later face (heroT), moves everything else
+        var tf = ts;
+        if (tf >= 0.5 && !I.scroll) startScroll(tf);
+        var t = heroT(tf);
 
         /* Rope head */
         var hs = Math.min(headS(t), M.sStop);
@@ -2293,7 +2347,7 @@
         spin = (spin + 0.004 * dtScale + headVel * 0.0012 * dtScale) % TAU;
 
         /* Camera */
-        var p = poseAt(t, headZ);
+        var p = poseAt(t, headZ, tf);
         cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
 
         /* The words. At rest, at the very top, the cuboid turns from face
@@ -2302,19 +2356,14 @@
            you scroll down: from the name to the face underneath (Turning
            complex problems…) and last the tagline, each held a while to
            read.
-           Scrolling back up turns it back, to the name at the top. (If it
-           was on another face when you started, it catches up quickly.)
-           Then the words slide off to the left as the camera follows the
-           rope */
+           If it was already on a later face when you started, the scroll
+           carries on from that face (skip, heroT). Scrolling back up turns
+           it back, to the name at the top. Then the words slide off to the
+           left as the camera follows the rope */
         var angle;
-        if (t < 0.5) angle = turning(now);
+        if (tf < 0.5) angle = turning(now);
         else {
-          var fa = 90 * faceSteps(t);
-          if (!I.scroll) {
-            I.scroll = true;
-            I.cur = I.a;
-            I.off = 360 * Math.round((I.a - fa) / 360);
-          }
+          var fa = 90 * faceSteps(tf);
           I.cur = approach(I.cur, fa + I.off, 0.2, 0.01);
           angle = I.cur;
         }
