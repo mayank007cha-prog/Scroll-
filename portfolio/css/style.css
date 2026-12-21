@@ -498,7 +498,7 @@ html.motion .hero-shine {
   color: transparent;
 }
 html.motion .hero-shine b { background: none; }
-/* The name through water while the pointer is over it (main.js) */
+/* The name seen through water (main.js) */
 .hero-ripple { display: none; }
 html.motion .hero-ripple { position: absolute; pointer-events: none; }
 
@@ -1519,4 +1519,22 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
   pointer-events: none;
   background: radial-gradient(closest-side, rgba(250,250,252,.2), rgba(236,239,244,.85) 55%, rgba(244,245,248,.5) 80%, transparent);
   filter: blur(30px);
+}
+
+/* The cursor (main.js): a white drop in place of the pointer, inverting
+   what is under it, so it shows on the black, the mint and white alike */
+.cursor { display: none; }
+html.has-cursor,
+html.has-cursor * { cursor: none !important; }
+html.has-cursor .cursor {
+  display: block;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 160px;
+  height: 160px;
+  z-index: 400;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  will-change: transform;
 }
