@@ -3150,6 +3150,34 @@
       '}'
     ].join('\n');
 
+    /* The way back: the smoke you come out through. It blooms out of the
+       middle of the black, still turning a little with the swirl you fell
+       through, streams out past you and thins, clearing in the middle
+       first. The black goes the same way, from the middle out */
+    var SMOKE = PREC + [
+      'uniform vec2 uC;',
+      'uniform float uS, uT, uU, uBlack, uDen;',
+      NOISE,
+      'void main() {',
+      '  vec2 p = (gl_FragCoord.xy - uC) / uS;',
+      '  float r = length(p);',
+      '  float g = 1.1 * (1.0 - pow(1.0 - uU, 3.0)) * exp(-1.2 * r) + 0.3 * uU;',
+      '  float c = cos(g), s = sin(g);',
+      '  vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x) / (1.0 + 2.0 * (1.0 - pow(1.0 - uU, 2.5)));',
+      '  float w = fbm(vec3(q * 2.8, uT * 0.12));',
+      '  float n = fbm(vec3(q * 4.6 + 1.4 * vec2(w, -w), uT * 0.18 + 3.0));',
+      '  float m = n3(vec3(q * 11.0 + 2.0 * vec2(-w, w), uT * 0.35 + 7.0));',
+      '  float den = 0.85 * n + 0.22 * m + 0.1 * (1.0 - smoothstep(0.0, 1.2, r)) - 0.05;',
+      '  float thr = mix(0.2, 1.05, uU) + 0.24 * (1.0 - smoothstep(0.0, 0.85, r)) * smoothstep(0.08, 0.35, uU);',
+      '  float rv = 1.8 * uU / 0.12;',
+      '  float a = smoothstep(thr, thr + 0.35, den) * (1.0 - smoothstep(rv - 0.4, rv, r)) * uDen;',
+      '  a *= 0.55 + 0.4 * smoothstep(0.45, 1.0, den);',
+      '  vec3 col = mix(vec3(0.66, 0.7, 0.77), vec3(0.98, 0.98, 0.99), smoothstep(0.35, 1.0, den));',
+      '  float bk = uBlack * (1.0 - smoothstep(0.0, 1.0, (uU - 0.03 - 0.12 * r) / 0.3));',
+      '  gl_FragColor = vec4(col * a, a + bk * (1.0 - a));',
+      '}'
+    ].join('\n');
+
     /* The space, under everything: black, with stars at three depths that
        turn slowly round the hole and spread apart as the camera closes in
        on it, the nearer ones faster */
@@ -3210,8 +3238,8 @@
     var TRI_V = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
 
     var state = 'idle', t0 = 0, last = 0, endAt = -1e4, born = performance.now();
-    var el = null, cv = null, bg = null, cloth = null, samples = null, styleEl = null, go = null;
-    var ring = null, disc = null, glT = null, glB = null, UT = {}, UB = {}, B = null;
+    var el = null, cv = null, bg = null, cloth = null, samples = null, styleEl = null, tOpen = 0;
+    var ring = null, disc = null, mist = null, haze = null, hazeF = '', glT = null, glB = null, UT = {}, US = {}, UB = {}, B = null, TP = null;
     var grainImg = null;
     var W = 0, H = 0, k = 1, Rf = 0, R0 = 0, F = 900, Dref = 800, Dmax = 1000;
     var p0 = { x: 0, y: 0 };                   // where it opened
@@ -3247,16 +3275,23 @@
     function initTop(c) {
       var g = context(c);
       if (!g) return null;
-      var pr = program(g, TRI_V, HOLE);
-      if (!pr) return null;
-      g.useProgram(pr);
+      var pr = program(g, TRI_V, HOLE), ps = program(g, TRI_V, SMOKE);
+      if (!pr || !ps) return null;
       g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
       g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
-      var at = g.getAttribLocation(pr, 'p');
-      g.enableVertexAttribArray(at);
-      g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
       uniforms(g, pr, ['uC', 'uR', 'uT', 'uSpin', 'uGlow', 'uWarp', 'uAng', 'uSq'], UT);
+      uniforms(g, ps, ['uC', 'uS', 'uT', 'uU', 'uBlack', 'uDen'], US);
+      TP = { hole: { pr: pr, at: g.getAttribLocation(pr, 'p') }, smoke: { pr: ps, at: g.getAttribLocation(ps, 'p') }, on: null };
       return g;
+    }
+    // Which of the two the top canvas draws with
+    function topUse(which) {
+      if (TP.on === which) return;
+      var P = TP[which];
+      glT.useProgram(P.pr);
+      glT.enableVertexAttribArray(P.at);
+      glT.vertexAttribPointer(P.at, 2, glT.FLOAT, false, 0, 0);
+      TP.on = which;
     }
     function initBottom(c) {
       var g = context(c);
@@ -3288,18 +3323,21 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-label', 'A black hole');
+      el.setAttribute('aria-describedby', 'bh-note');
+      el.tabIndex = -1;
       el.innerHTML = '<canvas class="bh__bg" aria-hidden="true"></canvas>' +
         '<div class="bh__cloth" aria-hidden="true"></div>' +
         '<div class="bh__samples" aria-hidden="true"></div>' +
+        '<div class="bh__haze" aria-hidden="true"></div>' +
         '<canvas class="bh__cv" aria-hidden="true"></canvas>' +
-        '<button class="button button--solid bh__go" type="button" tabindex="-1">Get into it</button>';
+        '<p class="bh__note" id="bh-note">It pulls the page in, takes you through and brings you back where you were, in about eight seconds. Escape skips ahead to the end.</p>';
       document.body.appendChild(el);
       bg = el.querySelector('.bh__bg');
       cloth = el.querySelector('.bh__cloth');
       samples = el.querySelector('.bh__samples');
+      haze = el.querySelector('.bh__haze');
       cv = el.querySelector('.bh__cv');
-      go = el.querySelector('.bh__go');
-      go.addEventListener('click', dive);
+      var note = el.querySelector('.bh__note');
       styleEl = document.createElement('style');
       document.head.appendChild(styleEl);
       glT = initTop(cv);
@@ -3316,8 +3354,11 @@
         ring.className = 'bh__ring';
         disc = document.createElement('div');
         disc.className = 'bh__disc';
-        el.insertBefore(disc, go);
+        mist = document.createElement('div');
+        mist.className = 'bh__mist';
+        el.insertBefore(disc, note);
         el.insertBefore(ring, disc);
+        el.insertBefore(mist, note);
       }
       away = [document.querySelector('.site-header'), document.getElementById('main'), document.querySelector('.site-footer')].filter(Boolean);
       // The grain worked into the mint, to paint the backdrop with
@@ -3368,9 +3409,8 @@
     window.addEventListener('touchmove', block, { capture: true, passive: false });
     window.addEventListener('keydown', function (e) {
       if (state === 'idle') return;
-      if (e.key === 'Escape') { e.preventDefault(); dive(); return; }
-      if (e.key === 'Tab') { e.preventDefault(); if (state === 'hold') go.focus({ preventScroll: true }); return; }
-      if (e.target === go && (e.key === 'Enter' || e.key === ' ')) return;
+      if (e.key === 'Escape') { e.preventDefault(); skip(); return; }
+      if (e.key === 'Tab') { e.preventDefault(); el.focus({ preventScroll: true }); return; }
       if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) block(e);
     }, true);
     window.addEventListener('scroll', function () {
@@ -4225,6 +4265,7 @@
     function drawTop(t, glow, warp, ang, sq, sx, sy) {
       var R = Math.max(hole.r, 1);
       if (glT) {
+        topUse('hole');
         glT.viewport(0, 0, cv.width, cv.height);
         glT.uniform2f(UT.uC, (hole.x + sx) * k, (H - hole.y - sy) * k);
         glT.uniform1f(UT.uR, R * k);
@@ -4243,6 +4284,29 @@
       ring.style.opacity = Math.min(1, glow).toFixed(3);
       disc.style.transform = 'translate(' + (x - R).toFixed(1) + 'px,' + (y - R).toFixed(1) + 'px)';
       disc.style.width = disc.style.height = (2 * R).toFixed(1) + 'px';
+    }
+
+    function drawOut(t, u, black, den) {
+      if (glT) {
+        topUse('smoke');
+        glT.viewport(0, 0, cv.width, cv.height);
+        glT.uniform2f(US.uC, W / 2 * k, H / 2 * k);
+        glT.uniform1f(US.uS, Math.min(W, H) * k);
+        glT.uniform1f(US.uT, t % 1000);
+        glT.uniform1f(US.uU, u);
+        glT.uniform1f(US.uBlack, black);
+        glT.uniform1f(US.uDen, den);
+        glT.drawArrays(glT.TRIANGLES, 0, 3);
+        return;
+      }
+      // Without WebGL: the black thins, and a cloud of white grows and clears
+      var R = Math.max(W, H) * 2;
+      ring.style.opacity = '0';
+      disc.style.transform = 'translate(' + (W / 2 - R).toFixed(1) + 'px,' + (H / 2 - R).toFixed(1) + 'px)';
+      disc.style.width = disc.style.height = (2 * R).toFixed(1) + 'px';
+      disc.style.opacity = (1 - smoothstep(0.03, 0.4, u)).toFixed(3);
+      mist.style.opacity = (0.85 * smoothstep(0, 0.1, u) * (1 - smoothstep(0.1, 0.95, u))).toFixed(3);
+      mist.style.transform = 'scale(' + (0.7 + 1.1 * u).toFixed(3) + ')';
     }
 
     function open(x, y) {
@@ -4271,10 +4335,11 @@
       spin = 0; zoom = 1; feed = 0;
       swapped = false;
       state = 'open';
-      t0 = last = performance.now();
+      t0 = last = tOpen = performance.now();
       away.forEach(function (n) { n.inert = true; });
-      el.classList.remove('is-ready', 'is-swapped');
+      el.classList.remove('is-swapped', 'is-space', 'is-out');
       el.classList.add('is-on');
+      el.focus({ preventScroll: true });
       cloth.innerHTML = '';
       jobs = [plan];
       sheets = []; film = null; cap = null;
@@ -4300,12 +4365,22 @@
       el.classList.remove('is-swapped');
       if (!glB) bg.style.transform = '';
     }
-    function dive() {
-      if (state !== 'hold') return;
-      state = 'dive';
-      t0 = performance.now();
-      el.classList.remove('is-ready');
-      go.blur();
+    // Out of the black and through the smoke, back to the page
+    function startOut(now) {
+      state = 'out';
+      t0 = now;
+      el.classList.remove('is-swapped', 'is-space');
+      el.classList.add('is-out');
+    }
+    // Escape: straight to the way back (or, before anything has gone, away)
+    function skip() {
+      var now = performance.now();
+      if (state === 'open') { finish(now); return; }
+      if (state !== 'suck' && state !== 'fall') return;
+      cloth.innerHTML = '';
+      glass = [];
+      feed = 0;
+      startOut(now);
     }
     function finish(now) {
       release();
@@ -4313,8 +4388,9 @@
       state = 'idle';
       endAt = now;
       frozen = false;
-      el.classList.remove('is-on', 'is-ready');
-      el.style.opacity = '';
+      el.classList.remove('is-on', 'is-out');
+      if (haze) { haze.style.webkitBackdropFilter = haze.style.backdropFilter = ''; hazeF = ''; }
+      if (disc) { disc.style.opacity = ''; ring.style.opacity = ''; mist.style.opacity = ''; }
       away.forEach(function (n) { n.inert = false; });
       if (focusWas && focusWas !== document.body && focusWas.focus) focusWas.focus({ preventScroll: true });
       if (remeasure) { remeasure = false; measureAll(); }
@@ -4326,11 +4402,11 @@
         if (state === 'idle') return;
         var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
         last = now;
-        var t = (now - t0) / 1000, tt = (now - born) / 1000;
+        var t = (now - t0) / 1000, tt = (now - born) / 1000, ta = (now - tOpen) / 1000;
         var glow = 1, warp = 0, omega = 3.4, ang = 0, sq = 1, sx = 0, sy = 0, u, film0 = false;
         if (state === 'open' || state === 'suck') {
           // It opens small, right where you shook, and stays there
-          hole.r = R0 * (easeOut(clamp(t / 0.55)) * (1 + 0.04 * Math.sin(t * 3.1)));
+          hole.r = R0 * (easeOut(clamp(t / 0.55)) * (1 + 0.04 * Math.sin(ta * 3.1)));
           glow = smoothstep(0, 0.3, t) * (1 + 0.35 * (1 - smoothstep(0.1, 0.8, t))) + 0.55 * feed;
           omega = 3.4 + 2.6 * (1 - smoothstep(0, 1.2, t)) + 2.2 * feed;
         }
@@ -4355,7 +4431,7 @@
           var left = (film && film.alive ? 1 : 0);
           sheets.forEach(function (S) { if (S.alive) left++; });
           if (!left || ts > 6.5) {
-            state = 'approach';
+            state = 'fall';
             t0 = now;
             t = 0;
             cloth.innerHTML = '';
@@ -4364,56 +4440,44 @@
             el.classList.add('is-space');
           }
         }
-        if (state === 'approach') {
-          // Then the camera moves up to it: it comes to the middle as it grows
-          u = clamp((t - 0.25) / 1.8);
-          var e = easeInOut(u);
-          baseK = 1 - smoothstep(0, 0.6, u);
+        if (state === 'fall') {
+          // Then the camera moves up to it and on into it, without a stop:
+          // the hole comes to the middle as it grows, the swirl speeds up,
+          // and the view rolls with it, tips and drops in, shaking
+          var TA = 1.9, TB = 1.7, Lg = Math.log(Rf / R0), v0 = Lg / TA, L, x = clamp(t / TA);
+          u = clamp((t - TA) / TB);
+          L = t < TA ? Lg * x * x * (2 - x) : Lg + v0 * (t - TA) + Math.max(0, 5.4 - v0 * TB) * u * u * u;
+          var e = easeInOut(x);
+          baseK = 1 - smoothstep(0, 0.6, x);
           hole.x = lerp(p0.x, W / 2, e);
           hole.y = lerp(p0.y, H / 2, e);
-          hole.r = R0 * Math.pow(Rf / R0, e) * (1 + 0.012 * Math.sin(t * 2.1));
-          zoom = Math.pow(Rf / R0, e * 0.55);
+          hole.r = R0 * Math.exp(L) * (1 + 0.04 * Math.sin(ta * 3.1) * (1 - smoothstep(0, 1, t)));
+          zoom = Math.exp(0.57 * L);
           feed *= Math.exp(-dt * 2);
           glow = 1 + 0.55 * feed;
-          omega = 3.4 + 1.4 * Math.sin(Math.PI * u);
-          if (u >= 1) {
-            state = 'hold';
-            t0 = now;
-            el.classList.add('is-ready');
-            setTimeout(function () { if (state === 'hold') go.focus({ preventScroll: true }); }, 350);
-          }
-        } else if (state === 'hold') {
-          hole.r = Rf * (1 + 0.012 * Math.sin(t * 2.1));
-          hole.x = W / 2;
-          hole.y = H / 2;
-        } else if (state === 'dive') {
-          // The screen shakes and the camera tips and drops into the hole
-          u = clamp(t / 1.5);
-          var z = u * u * u;
-          hole.r = Rf * Math.exp(5.4 * z);
-          zoom = Math.pow(Rf / R0, 0.55) * Math.exp(3.2 * z);
+          omega = 3.4 + 2.2 * feed + 1.6 * smoothstep(0, TA, t) + 8 * u * u * u;
+          var wr = clamp((t - TA + 0.6) / (TB + 0.6));
+          ang = 0.8 * wr * wr;
           warp = smoothstep(0.05, 0.7, u) * (1 - smoothstep(0.85, 1, u));
-          omega = 3.4 + 8 * z;
-          ang = 0.35 * Math.sin(Math.PI * u);
           sq = 1 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.15));
-          var A = 16 * Math.sin(Math.PI * clamp(t / 1.25)) * (1 - 0.5 * u);
-          sx = A * (Math.sin(t * 61) + 0.6 * Math.sin(t * 37.3 + 1)) / 1.6;
-          sy = A * (Math.sin(t * 53 + 2) + 0.6 * Math.sin(t * 29.1)) / 1.6;
-          if (u >= 1) {
-            state = 'out';
-            t0 = now;
-            t = 0;
-            el.classList.remove('is-space');
-          }
+          var A = 12 * Math.sin(Math.PI * clamp(Math.max(0, t - TA) / 1.4)) * (1 - 0.5 * u);
+          sx = A * (Math.sin(t * 37) + 0.6 * Math.sin(t * 23.3 + 1)) / 1.6;
+          sy = A * (Math.sin(t * 31 + 2) + 0.6 * Math.sin(t * 19.1)) / 1.6;
+          // Out the other side as soon as the black fills the screen
+          if (u >= 1 || hole.r * 0.97 / sq > 0.5 * Math.hypot(W, H) + 30) { startOut(now); t = 0; }
         }
         if (state === 'out') {
-          // ...and the page comes back out of the black, where it was
-          u = clamp(t / 1.25);
-          var eo = easeOut(u);
-          hole.r = Rf * 300;
-          turnIn(0.84 + 0.16 * eo, -9 * (1 - eo));
-          el.style.opacity = (1 - smoothstep(0.04, 0.72, u)).toFixed(3);
+          // ...and you come out through soft white smoke into the page, which
+          // sharpens as it settles back just where you were
+          u = clamp(t / 2.4);
+          var eo = easeOut(clamp(u / 0.8));
+          turnIn(0.9 + 0.1 * eo, -6 * (1 - eo));
+          var bl = 18 * (1 - smoothstep(0.08, 0.92, u)), bf = bl > 0.25 ? 'blur(' + bl.toFixed(1) + 'px)' : 'none';
+          if (bf !== hazeF) { haze.style.webkitBackdropFilter = haze.style.backdropFilter = bf; hazeF = bf; }
           if (u >= 1) { finish(now); return; }
+          spin += omega * dt;
+          drawOut(tt, u, 1, 1 - smoothstep(0.85, 1, u));
+          return;
         }
         spin += omega * dt;
         if (glB && (swapped || state !== 'open')) drawBottom(tt, film0);
