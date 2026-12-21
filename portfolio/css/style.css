@@ -936,6 +936,25 @@ html.motion .frame::after {
    back to black after it, and its ink follows, over the same second */
 html.motion .mind { background: none; color: var(--paper); transition: color 1s cubic-bezier(.22,.61,.36,1); }
 html.motion.on-mint .mind { color: #141414; }
+/* With motion the statement fills in as it rises, stops in the middle of
+   the screen as its last words land, stays there for --mind-hold of
+   scrolling and then goes on up with the page (main.js keys the words to
+   the section, so they fill the same either side of the stop) */
+html.motion .mind {
+  --mind-hold: 60vh;
+  height: calc(100vh + var(--mind-hold));
+  height: calc(100svh + var(--mind-hold));
+  padding: 0 var(--gutter);
+  margin-bottom: -5vh;   /* it leaves half a screen below itself, so the stretch to the concepts is a little shorter */
+}
+html.motion .mind__pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+}
 .mind__text {
   max-width: 12.5em;
   margin: 0 auto;

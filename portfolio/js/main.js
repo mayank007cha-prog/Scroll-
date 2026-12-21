@@ -2716,18 +2716,26 @@
   (function blurWords() {
     if (!motion) return;
     // Titles fill in over 0.45 of a screen of scrolling; data-blur-words="slow"
-    // (the statement) over 0.8, from a little lower, so it fills as it
-    // rises to the middle
+    // (the statement) from a little lower, so it fills as it rises to the
+    // middle. The statement stops there (a sticky [data-pin], style.css), so
+    // it is keyed to its section instead: where its top would be if it
+    // went on rising. Its last words land PIN_IN of a screen after the stop
+    var PIN_IN = 0.1;
     var items = slice(document.querySelectorAll('[data-blur-words]')).map(function (el) {
       var slow = el.getAttribute('data-blur-words') === 'slow';
-      return { el: el, words: splitWords(el), p: 0, cur: 0, from: slow ? 0.95 : 0.9, span: slow ? 0.8 : 0.45 };
+      var pin = el.closest('[data-pin]');
+      return { el: el, words: splitWords(el), p: 0, cur: 0, from: slow ? 0.95 : 0.9, span: slow ? 0.8 : 0.45,
+        pin: pin, box: pin && pin.parentNode };
     });
 
     modules.push({
       read: function () {
         items.forEach(function (it) {
           var r = it.el.getBoundingClientRect();
-          it.p = clamp((vh * it.from - r.top) / (vh * it.span));
+          if (!it.pin) { it.p = clamp((vh * it.from - r.top) / (vh * it.span)); return; }
+          var at = r.top - it.pin.getBoundingClientRect().top;   // its top in the pin
+          var top = it.box.getBoundingClientRect().top + at;     // ... had it not stopped
+          it.p = clamp((vh * it.from - top) / (vh * (it.from + PIN_IN) - at));
         });
       },
       write: function () {
