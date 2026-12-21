@@ -1812,18 +1812,14 @@
       M.swayYaw = (mobile ? 2.6 : 5) * RAD;
       M.swayPitch = (mobile ? 0.8 : 1.2) * RAD;   // little: the camera pans up and down to each card as well (below)
       M.swayP = 2.8 * M.CW;
-      // ...and it pans up and down to each card in turn, so the one you are
-      // reading sits in the middle of the screen, clear of the header. On a
-      // wide screen, which shows several cards, it arrives on a card as its
-      // words come in (by where the head is) and holds there a while before
-      // moving on; on a phone, which shows one, it follows the card in the
-      // middle, moving on as the next one slides in
-      M.panA = (M.CH + M.band) / 2;
-      // Up to an upper card the camera centres it; down to a lower one, on a
-      // wide screen, only as far as keeps the upper row clear of the header
-      // (a phone shows one card at a time, and centres them all)
+      // ...and it pans gently up and down with the cards, towards the
+      // middle of each in turn (panK of the way), so the one you are reading
+      // sits near the middle of the screen, clear of the header. On a wide
+      // screen it goes down to a lower card only as far as keeps the upper
+      // row clear of the header (a phone shows one card at a time)
+      var panK = mobile ? 0.5 : 0.55;
+      M.panA = panK * (M.CH + M.band) / 2;
       M.panD = mobile ? M.panA : clamp(H / 2 - M.CH - M.band / 2 - (header ? header.offsetHeight : 0) - 24 - F * Math.tan(M.swayPitch), 0, M.panA);
-      M.panMove = mobile ? [0.2, 0.8] : [0.3, 1];   // when it moves, between one card and the next
       M.fly = null;                    // H: the flight to the meteoroid, set below
       // G: how far the camera tilts at the end of the journey
       M.tilt = -(mobile ? 13 : 10) * RAD;   // the right side down
@@ -1873,12 +1869,13 @@
       // pause to read it.
       M.headL = clamp(0.1 * W, 90, 170);
       M.stopR = 0.25 * W;                         // how gently the camera stops
-      // Where the camera has panned to each card: on a wide screen by the
-      // head's z (as the card's words come in; the last one before the
-      // camera stops), on a phone by the camera's (the card in the middle)
-      M.panAt = M.panelX.map(function (x) { return x + (mobile ? 0.5 * M.CW : 0.85 * M.CW + 0.8 * M.full); });
-      if (!mobile) M.panAt[M.panAt.length - 1] = Math.min(M.panAt[M.panAt.length - 1], M.zRun - 0.1 * M.stopR);
-      M.panCam = mobile;
+      // When (in scroll) the camera has panned to each card: half way
+      // through the head's stop at it; the last one as the head reaches it,
+      // before the camera stops
+      M.panT = M.panelX.map(function (x, i) {
+        return i < panels.length - 1 ? (kt[4 + 2 * i] + kt[5 + 2 * i]) / 2
+          : scrollAtHead(path.sAtX(Math.min(x + zRead, M.zRun - 0.1 * M.stopR)));
+      });
       M.sRead = path.sAtX(M.x5 + 1.15 * M.full - M.ahead);   // the last card is in, words, grain and all
       M.z0 = Math.max(scrollAtHead(M.sRead), scrollAtHead(path.sAtX(M.zRun + M.stopR / 2))) + (mobile ? 0.5 : 0.42) * H;
       // H: then it flies on until zF. The work starts in from the bottom of
@@ -2210,7 +2207,7 @@
       // see the cards a little from one side, then the other
       var sw = smoothstep(M.k3 - 0.4 * H, M.k3 + 0.5 * H, t);
       var ph = TAU * (c - M.cam0) / M.swayP;
-      side.x = 0; side.y = panY(M.panCam ? c : hz) * smoothstep(M.k2 + 0.3 * H, M.k3 + 0.2 * H, t); side.z = c;
+      side.x = 0; side.y = panY(t) * smoothstep(M.k2 + 0.3 * H, M.k3 + 0.2 * H, t); side.z = c;
       side.d = M.F;
       side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9);
       side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2);
@@ -2220,16 +2217,18 @@
       return side;
     }
 
-    // Where the camera looks up or down along the journey, z being where
-    // the head is (or on a phone, the camera): the card in focus (the upper
-    // cards are even, the lower odd), easing from one to the next
-    function panY(z) {
-      var at = M.panAt, i = 0, m = M.panMove;
-      while (i < at.length - 1 && z >= at[i + 1]) i++;
+    // Where the camera looks up or down along the journey at scroll t:
+    // towards the card the head has stopped at (the upper cards are even,
+    // the lower odd), and on towards the next one all the way from one stop
+    // to the next, on a gentle curve, at the pace of the scroll, so it never
+    // moves faster than it must
+    function panY(t) {
+      var at = M.panT, i = 0;
+      while (i < at.length - 1 && t >= at[i + 1]) i++;
       var ya = i % 2 ? M.panD : -M.panA;
-      if (i === at.length - 1 || z <= at[i]) return ya;
-      var f = (z - at[i]) / (at[i + 1] - at[i]);
-      return lerp(ya, i % 2 ? -M.panA : M.panD, easeInOut(clamp((f - m[0]) / (m[1] - m[0]))));
+      if (i === at.length - 1 || t <= at[i]) return ya;
+      var f = (t - at[i]) / (at[i + 1] - at[i]);
+      return lerp(ya, i % 2 ? -M.panA : M.panD, 0.5 - 0.5 * Math.cos(Math.PI * f));
     }
 
     // H: the flight, straight at the meteoroid, and the slow drift on
