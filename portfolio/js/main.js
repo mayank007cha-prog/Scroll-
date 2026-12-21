@@ -58,6 +58,9 @@
   // While the black hole runs, the page stands still: no module reads it,
   // and a resize waits until it is over
   var frozen = false, remeasure = false;
+  // The modules' clock: it stops while the page is frozen (the black hole)
+  var held = 0, heldAt = -1;
+  function clock() { return (heldAt >= 0 ? heldAt : performance.now()) - held; }
   var anchors = {}; // id -> function returning a scroll position
 
   /* ---------------------------------------------------------------------
@@ -1009,7 +1012,7 @@
         g.drawImage(sh.canvas, 0, 0, c.width, c.height);
         soft = { canvas: c, k: 1 / 3 };
       }
-      softT = performance.now();
+      softT = clock();
       STONES.soft = soft; STONES.softT = softT;
     }
 
@@ -1090,7 +1093,7 @@
   function createRock(cv) {
     var gl = null;
     try {
-      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
+      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, preserveDrawingBuffer: true });
     } catch (e) { gl = null; }
     if (!gl) return null;
 
@@ -2142,7 +2145,7 @@
         sheetAsked = true;
         rock.sprites({
           cell: mobile ? 128 : 176, frames: 24,
-          done: function (sh) { space.setSheet(sh, performance.now()); }
+          done: function (sh) { space.setSheet(sh, clock()); }
         });
       }
       space.configure({ w: W, h: H, F: F }, cam, list);
@@ -3058,43 +3061,30 @@
   })();
 
   /* ---------------------------------------------------------------------
-     The black hole. Shake the mouse anywhere and a black hole opens where
-     the pointer is: a black disc in a fast-turning ring of light, about
-     60% white and 40% the site's pastels (mint, teal, blue, lavender,
-     sand) running round it. Everything on screen spirals into it, drawn
-     to the middle of the screen as it grows, until only black space and
-     a few stars are left, and a button: "Get into it". That shakes the
-     screen and takes the camera down into the hole, and the page comes
-     back out of the black just where it was. With a mouse only, and not
-     with reduced motion. While it runs the page stands still: the other
-     modules stop reading the page (frozen), and the scroll is held.
-     The hole itself is one WebGL shader (FRAG); without WebGL, a blurred
-     ring of the same colours round a black disc.
+     The black hole. Shake the mouse anywhere and a small black hole opens
+     right where the pointer is: a black disc in a fast-turning ring of
+     white light. Everything on the screen is pulled into it as if it were
+     paper or cloth. Each card, line of words, photo and drawing is copied,
+     its look frozen, onto a sheet of small tiles; each sheet is a cloth
+     that peels up off the page, the edge nearest the hole first,
+     stretches towards it, flutters and swirls round it, and is swallowed.
+     The page's colour and the space behind it (the backdrop and the
+     canvases) go the same way, last, as one big sheet. When the screen is
+     empty, black space and stars, the camera moves up to the hole, which
+     comes to the middle of the screen as it grows, and a button appears:
+     "Get into it". That shakes the screen and takes the camera down into
+     the hole, and the page comes back out of the black just where it was.
+     With a mouse only, and not with reduced motion. While it runs the
+     page stands still: the other modules stop reading the page and their
+     clocks stop (frozen), and the scroll is held. The hole, the space and
+     the big sheet are WebGL; without it, a blurred white ring round a
+     black disc, and the big sheet simply turns into the hole.
      --------------------------------------------------------------------- */
   (function blackHole() {
     if (!motion) return;
-    var FRAG = [
-      '#ifdef GL_FRAGMENT_PRECISION_HIGH',
-      'precision highp float;',
-      '#else',
-      'precision mediump float;',
-      '#endif',
-      'uniform vec2 uC;',
-      'uniform float uR, uT, uSpin, uGlow, uSpace, uWarp, uPx, uAng, uSq;',
-      'const vec3 C0 = vec3(0.631, 0.824, 0.706);',   // mint
-      'const vec3 C1 = vec3(0.447, 0.824, 0.812);',   // teal
-      'const vec3 C2 = vec3(0.510, 0.651, 0.898);',   // blue
-      'const vec3 C3 = vec3(0.592, 0.494, 0.839);',   // lavender
-      'const vec3 C4 = vec3(0.871, 0.831, 0.596);',   // sand
-      'vec3 pal(float x) {',
-      '  x = fract(x) * 5.0;',
-      '  float f = smoothstep(0.0, 1.0, fract(x));',
-      '  if (x < 1.0) return mix(C0, C1, f);',
-      '  if (x < 2.0) return mix(C1, C2, f);',
-      '  if (x < 3.0) return mix(C2, C3, f);',
-      '  if (x < 4.0) return mix(C3, C4, f);',
-      '  return mix(C4, C0, f);',
-      '}',
+    var SVGNS = 'http://www.w3.org/2000/svg';
+    var PREC = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+    var NOISE = [
       'float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
       'float n3(vec3 x) {',
       '  vec3 i = floor(x), f = fract(x);',
@@ -3108,30 +3098,24 @@
       '  float s = 0.0, a = 0.5;',
       '  for (int i = 0; i < 3; i++) { s += a * n3(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }',
       '  return s / 0.875;',
-      '}',
+      '}'
+    ].join('\n');
+
+    /* The hole, over everything: a black disc, a thin white-hot ring, fine
+       strands of light swirling round it (the inner ones faster) and two
+       bright arcs sweeping round. All white: hot at the ring, a cooler
+       silver white out in the swirl */
+    var HOLE = PREC + [
+      'uniform vec2 uC;',
+      'uniform float uR, uT, uSpin, uGlow, uWarp, uAng, uSq;',
+      NOISE,
       'void main() {',
       '  vec2 d = (gl_FragCoord.xy - uC) / uR;',
       '  float ca = cos(uAng), sa = sin(uAng);',
       '  d = vec2(ca * d.x - sa * d.y, sa * d.x + ca * d.y);',   // the camera rolls...
       '  d.y *= uSq;',                                            // ...and tips, as it dives
       '  float r = length(d), a = atan(d.y, d.x);',
-      '  vec3 col = vec3(0.0);',
-      // Stars, turning slowly round the hole
-      '  if (uSpace > 0.01) {',
-      '    float s2 = a - uSpin * 0.05 / max(r, 0.8);',
-      '    vec2 q = vec2(cos(s2), sin(s2)) * r * uR / uPx;',
-      '    vec2 cell = floor(q / 52.0);',
-      '    float hs = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);',
-      '    if (hs > 0.82) {',
-      '      vec2 o = vec2(fract(hs * 13.7), fract(hs * 7.3));',
-      '      float dd = length(q - (cell + 0.15 + 0.7 * o) * 52.0);',
-      '      float tw = 0.55 + 0.45 * sin(uT * (1.5 + 3.0 * o.x) + hs * 40.0);',
-      '      col += vec3(0.82, 0.88, 0.92) * smoothstep(1.5, 0.2, dd) * tw * (hs - 0.82) * 5.0 * uSpace;',
-      '    }',
-      '  }',
       '  float rr = max(r - 1.0, 0.0), rs = max(r, 1.0);',
-      // The swirl: hair-fine streaks running round the hole, in two
-      // layers, the inner turning faster, each spiralling in a little
       '  float streak = 0.0, hair = 1.0, spark = 0.0;',
       '  if (r < 3.2) {',
       '    float p1 = a - uSpin * 0.8 + 0.85 * log(rs);',
@@ -3139,13 +3123,11 @@
       '    float n = fbm(vec3(cos(p1) * 1.5, sin(p1) * 1.5, rs * 11.0));',
       '    hair = n3(vec3(cos(p2) * 2.6, sin(p2) * 2.6, rs * 64.0));',
       '    streak = pow(smoothstep(0.38, 0.86, n), 1.6) * (0.25 + smoothstep(0.3, 0.9, hair));',
-      // Fine bright filaments, like sparks thrown off the ring
       '    spark = pow(n3(vec3(cos(p2) * 7.0, sin(p2) * 7.0, rs * 110.0)), 9.0) * smoothstep(3.0, 1.05, r);',
       '  }',
-      '  float ring = exp(-pow((r - 1.03) / 0.02, 2.0));',            // the photon ring: thin and white hot
+      '  float ring = exp(-pow((r - 1.03) / 0.02, 2.0));',
       '  float soft = exp(-pow((r - 1.05) / 0.09, 2.0));',
       '  float halo = exp(-rr * 2.6);',
-      // Two bright arcs sweeping round, each with a fading tail
       '  float arcs = 0.0;',
       '  for (int i = 0; i < 2; i++) {',
       '    float fi = float(i);',
@@ -3155,56 +3137,147 @@
       '    arcs += exp(-pow((r - ri) / 0.014, 2.0)) * smoothstep(-2.0, 0.4, da) * smoothstep(0.9, 0.3, da);',
       '  }',
       '  float I = (ring * 2.6 + soft * 0.75 + streak * exp(-rr * 2.9) * 2.2 + spark * 5.0 + halo * 0.14 + arcs * 1.3) * uGlow;',
-      // Diving in: streaks of light rushing past
       '  if (uWarp > 0.0) {',
       '    float rays = n3(vec3(cos(a) * 30.0, sin(a) * 30.0, r * 0.6 - uT * 6.0));',
       '    I += pow(rays, 5.0) * uWarp * 3.0 * smoothstep(1.0, 1.3, r);',
       '  }',
-      // White hot at the ring, the pastels further out and in the swirl:
-      // about 60 to 40
-      '  float tint = clamp(0.14 + 0.5 * smoothstep(1.03, 1.75, r) + 0.18 * (1.0 - hair), 0.0, 0.8);',
-      '  vec3 pc = pal(a * 0.1591549 - uSpin * 0.06 + uT * 0.03);',
-      '  pc = max(mix(vec3(dot(pc, vec3(0.333))), pc, 2.0), 0.0) * 1.3;',      // a little richer, to read as colour in the glow
-      '  vec3 hue = mix(vec3(1.0, 0.98, 0.95), pc, tint);',
-      '  col += 1.0 - exp(-I * hue * 1.5);',
+      '  float cool = clamp(0.5 * smoothstep(1.03, 2.2, r) + 0.2 * (1.0 - hair), 0.0, 0.7);',
+      '  vec3 hue = mix(vec3(1.0, 0.99, 0.97), vec3(0.84, 0.88, 0.95), cool);',
+      '  vec3 col = 1.0 - exp(-I * hue * 1.5);',
       '  float disc = smoothstep(1.0, 0.975, r);',
       '  col *= 1.0 - disc;',
-      '  gl_FragColor = vec4(col, max(max(uSpace, disc), max(col.r, max(col.g, col.b))));',
+      '  gl_FragColor = vec4(col, max(disc, max(col.r, max(col.g, col.b))));',
       '}'
     ].join('\n');
 
-    var state = 'idle', t0 = 0, last = 0, endAt = -1e4, born = performance.now();
-    var el = null, cv = null, go = null, ring = null, disc = null, gl = null, U = {};
-    var W = 0, H = 0, k = 1;
-    var p0 = { x: 0, y: 0 };                   // where it opened
-    var hole = { x: 0, y: 0, r: 0 }, spin = 0;
-    var layers = [], lockY = 0, focusWas = null, away = [];
+    /* The space, under everything: black, with stars at three depths that
+       turn slowly round the hole and spread apart as the camera closes in
+       on it, the nearer ones faster */
+    var SPACE = PREC + [
+      'uniform vec2 uC, uW;',
+      'uniform float uZ, uT, uSpin, uPx;',
+      'uniform vec3 uBase;',
+      'void main() {',
+      '  vec2 f = (gl_FragCoord.xy - uC) / uPx;',
+      // A dark page's own colour and grain, so what is pulled off it shows
+      // no edge; it goes to black as the camera moves in
+      '  float gr = fract(sin(dot(floor(gl_FragCoord.xy / uPx), vec2(12.9898, 78.233))) * 43758.5453);',
+      '  vec3 col = uBase * (0.86 + 0.28 * gr);',
+      '  for (int L = 0; L < 3; L++) {',
+      '    float fl = float(L);',
+      '    float dep = L == 0 ? 0.16 : (L == 1 ? 0.42 : 1.0);',
+      '    float z = 1.0 + (uZ - 1.0) * dep;',
+      '    vec2 q = f / z;',
+      '    float r = length(q), a = atan(q.y, q.x) - uSpin * (0.012 + 0.02 * dep) * 180.0 / max(r, 180.0);',
+      '    q = vec2(cos(a), sin(a)) * r + uW + fl * vec2(311.0, 173.0);',
+      '    float cs = 44.0 + 26.0 * fl;',
+      '    vec2 cell = floor(q / cs);',
+      '    float hs = fract(sin(dot(cell, vec2(127.1, 311.7)) + fl * 17.0) * 43758.5453);',
+      '    if (hs > 0.8) {',
+      '      vec2 o = vec2(fract(hs * 13.7), fract(hs * 7.3));',
+      '      float dd = length(q - (cell + 0.15 + 0.7 * o) * cs) * z;',
+      '      float sz = (0.55 + 0.9 * dep) * sqrt(min(z, 4.0));',
+      '      float tw = 0.55 + 0.45 * sin(uT * (1.5 + 3.0 * o.x) + hs * 40.0);',
+      '      col += vec3(0.82, 0.88, 0.94) * smoothstep(sz + 0.9, sz * 0.2, dd) * tw * (hs - 0.8) * 4.2 * (0.45 + 0.55 * dep);',
+      '    }',
+      '  }',
+      '  gl_FragColor = vec4(col, 1.0);',
+      '}'
+    ].join('\n');
 
-    function initGL(c) {
+    /* The big sheet: the page's colour and canvases, as a textured mesh */
+    var FILM_V = [
+      'attribute vec2 p;',
+      'attribute vec2 t;',
+      'attribute float s;',
+      'uniform vec2 uS;',
+      'varying vec2 vT;',
+      'varying float vS;',
+      'void main() {',
+      '  vT = t; vS = s;',
+      '  gl_Position = vec4(p.x / uS.x * 2.0 - 1.0, 1.0 - p.y / uS.y * 2.0, 0.0, 1.0);',
+      '}'
+    ].join('\n');
+    var FILM_F = PREC + [
+      'uniform sampler2D uTex;',
+      'varying vec2 vT;',
+      'varying float vS;',
+      'void main() {',
+      '  vec4 c = texture2D(uTex, vT);',
+      '  gl_FragColor = vec4(c.rgb * vS, c.a);',
+      '}'
+    ].join('\n');
+    var TRI_V = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
+
+    var state = 'idle', t0 = 0, last = 0, endAt = -1e4, born = performance.now();
+    var el = null, cv = null, bg = null, cloth = null, samples = null, styleEl = null, go = null;
+    var ring = null, disc = null, glT = null, glB = null, UT = {}, UB = {}, B = null;
+    var grainImg = null;
+    var W = 0, H = 0, k = 1, Rf = 0, R0 = 0, F = 900, Dref = 800, Dmax = 1000;
+    var p0 = { x: 0, y: 0 };                   // where it opened
+    var base = [0, 0, 0], baseK = 0;             // the space's starting colour
+    var hole = { x: 0, y: 0, r: 0 }, spin = 0, zoom = 1, feed = 0;
+    var layers = [], lockY = 0, focusWas = null, away = [];
+    var jobs = [], cap = null, sheets = [], film = null, tS = 0, swapped = false, glass = [];
+
+    /* ---- WebGL ---- */
+    function context(c) {
       var g = null;
       try { g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); } catch (e) { g = null; }
-      if (!g) return null;
+      return g;
+    }
+    function program(g, vs, fs) {
       function sh(type, src) {
         var s = g.createShader(type);
         g.shaderSource(s, src);
         g.compileShader(s);
         return g.getShaderParameter(s, g.COMPILE_STATUS) ? s : null;
       }
-      var vs = sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}');
-      var fs = sh(g.FRAGMENT_SHADER, FRAG);
-      if (!vs || !fs) return null;
-      var prog = g.createProgram();
-      g.attachShader(prog, vs);
-      g.attachShader(prog, fs);
-      g.linkProgram(prog);
-      if (!g.getProgramParameter(prog, g.LINK_STATUS)) return null;
-      g.useProgram(prog);
+      var v = sh(g.VERTEX_SHADER, vs), f = sh(g.FRAGMENT_SHADER, fs);
+      if (!v || !f) return null;
+      var pr = g.createProgram();
+      g.attachShader(pr, v);
+      g.attachShader(pr, f);
+      g.linkProgram(pr);
+      return g.getProgramParameter(pr, g.LINK_STATUS) ? pr : null;
+    }
+    function uniforms(g, pr, names, into) {
+      names.forEach(function (n) { into[n] = g.getUniformLocation(pr, n); });
+    }
+    function initTop(c) {
+      var g = context(c);
+      if (!g) return null;
+      var pr = program(g, TRI_V, HOLE);
+      if (!pr) return null;
+      g.useProgram(pr);
       g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
       g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
-      var at = g.getAttribLocation(prog, 'p');
+      var at = g.getAttribLocation(pr, 'p');
       g.enableVertexAttribArray(at);
       g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
-      ['uC', 'uR', 'uT', 'uSpin', 'uGlow', 'uSpace', 'uWarp', 'uPx', 'uAng', 'uSq'].forEach(function (n) { U[n] = g.getUniformLocation(prog, n); });
+      uniforms(g, pr, ['uC', 'uR', 'uT', 'uSpin', 'uGlow', 'uWarp', 'uAng', 'uSq'], UT);
+      return g;
+    }
+    function initBottom(c) {
+      var g = context(c);
+      if (!g) return null;
+      var sp = program(g, TRI_V, SPACE), fp = program(g, FILM_V, FILM_F);
+      if (!sp || !fp) return null;
+      B = { sp: sp, fp: fp, tri: g.createBuffer(), vbuf: g.createBuffer(), ibuf: g.createBuffer(), tex: g.createTexture(), n: 0, verts: null };
+      g.bindBuffer(g.ARRAY_BUFFER, B.tri);
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+      B.spP = g.getAttribLocation(sp, 'p');
+      B.fpP = g.getAttribLocation(fp, 'p');
+      B.fpT = g.getAttribLocation(fp, 't');
+      B.fpS = g.getAttribLocation(fp, 's');
+      uniforms(g, sp, ['uC', 'uW', 'uZ', 'uT', 'uSpin', 'uPx', 'uBase'], UB);
+      B.uS = g.getUniformLocation(fp, 'uS');
+      B.uTex = g.getUniformLocation(fp, 'uTex');
+      g.bindTexture(g.TEXTURE_2D, B.tex);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
       return g;
     }
 
@@ -3215,15 +3288,29 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-label', 'A black hole');
-      el.innerHTML = '<canvas class="bh__cv" aria-hidden="true"></canvas>' +
+      el.innerHTML = '<canvas class="bh__bg" aria-hidden="true"></canvas>' +
+        '<div class="bh__cloth" aria-hidden="true"></div>' +
+        '<div class="bh__samples" aria-hidden="true"></div>' +
+        '<canvas class="bh__cv" aria-hidden="true"></canvas>' +
         '<button class="button button--solid bh__go" type="button" tabindex="-1">Get into it</button>';
       document.body.appendChild(el);
+      bg = el.querySelector('.bh__bg');
+      cloth = el.querySelector('.bh__cloth');
+      samples = el.querySelector('.bh__samples');
       cv = el.querySelector('.bh__cv');
       go = el.querySelector('.bh__go');
       go.addEventListener('click', dive);
-      gl = initGL(cv);
-      if (!gl) {
-        el.removeChild(cv);
+      styleEl = document.createElement('style');
+      document.head.appendChild(styleEl);
+      glT = initTop(cv);
+      glB = glT ? initBottom(bg) : null;
+      if (!glB) {
+        // Without WebGL: a ring and a disc, and the big sheet on a plain canvas
+        if (glT) { glT = null; el.removeChild(cv); } else el.removeChild(cv);
+        el.removeChild(bg);
+        bg = document.createElement('canvas');
+        bg.className = 'bh__bg';
+        el.insertBefore(bg, cloth);
         cv = null;
         ring = document.createElement('div');
         ring.className = 'bh__ring';
@@ -3233,6 +3320,10 @@
         el.insertBefore(ring, disc);
       }
       away = [document.querySelector('.site-header'), document.getElementById('main'), document.querySelector('.site-footer')].filter(Boolean);
+      // The grain worked into the mint, to paint the backdrop with
+      var bd = document.querySelector('[data-backdrop]');
+      var m = bd && /url\("?(data:[^")]+)"?\)/.exec(getComputedStyle(bd).backgroundImage);
+      if (m) { grainImg = new Image(); grainImg.src = m[1]; }
     }
 
     /* Shaking: the pointer turning back on itself at least four times
@@ -3286,41 +3377,872 @@
       if (state !== 'idle' && Math.abs(window.scrollY - lockY) > 1) window.scrollTo(0, lockY);
     }, { passive: true });
 
-    /* The page's layers, each pulled round and into the hole about the
-       same point on the screen (ox, oy), and cut to what was on screen;
-       eat is how far out from that point, on the screen, they are gone */
+    /* ---- The page's layers: hidden while their copies are pulled in,
+       then turned back in from the black at the end ---- */
     function grab() {
       layers = [document.querySelector('.site-header'), document.querySelector('[data-backdrop]'),
         document.querySelector('[data-space-field]'), document.getElementById('main'), document.querySelector('.site-footer')]
         .filter(Boolean).map(function (n) {
           var r = n.getBoundingClientRect();
-          return { el: n, x: r.left, y: r.top, on: r.width > 0 && r.bottom > 0 && r.top < H };
-        }).filter(function (L) { return L.on; });
+          return { el: n, x: r.left, y: r.top };
+        });
     }
-    function pull(s, deg, ox, oy, eat) {
+    function turnIn(s, deg) {
       layers.forEach(function (L) {
-        var st = L.el.style, lx = (ox - L.x).toFixed(1), ly = (oy - L.y).toFixed(1);
+        var st = L.el.style, lx = (W / 2 - L.x).toFixed(1), ly = (H / 2 - L.y).toFixed(1);
         st.visibility = '';
         st.transformOrigin = '0 0';
         st.transform = 'translate(' + lx + 'px,' + ly + 'px) rotate(' + deg.toFixed(2) + 'deg) scale(' + s.toFixed(4) + ') translate(' + (-lx) + 'px,' + (-ly) + 'px)';
-        var m = 'linear-gradient(#000, #000)';
-        if (eat > 0) {
-          var e0 = eat / s, e1 = e0 + 0.3 * hole.r / s;
-          m = 'radial-gradient(circle at ' + ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px, transparent ' + e0.toFixed(1) + 'px, #000 ' + e1.toFixed(1) + 'px)';
-        }
-        st.webkitMaskImage = st.maskImage = m;
-        st.webkitMaskSize = st.maskSize = W + 'px ' + H + 'px';
-        st.webkitMaskPosition = st.maskPosition = (-L.x).toFixed(1) + 'px ' + (-L.y).toFixed(1) + 'px';
-        st.webkitMaskRepeat = st.maskRepeat = 'no-repeat';
       });
     }
     function hideLayers() { layers.forEach(function (L) { L.el.style.visibility = 'hidden'; }); }
     function release() {
       layers.forEach(function (L) {
         var st = L.el.style;
-        ['visibility', 'transform', 'transformOrigin', 'maskImage', 'webkitMaskImage', 'maskSize', 'webkitMaskSize',
-          'maskPosition', 'webkitMaskPosition', 'maskRepeat', 'webkitMaskRepeat'].forEach(function (p) { st[p] = ''; });
+        st.visibility = st.transform = st.transformOrigin = '';
       });
+    }
+
+    /* =====================================================================
+       Taking the page apart. What is on screen is split into pieces: the
+       blocks you see (a card, a line of words, a photo, a face of the
+       cuboid), each copied with every style it has worked out, so the copy
+       looks the same anywhere; and the canvases and the backdrop, painted
+       together into one picture. The work is spread over a few frames
+       while the hole opens.
+       ===================================================================== */
+    // Properties a child takes from its parent
+    var INHERIT = /^(--|color|font|line-height|letter-spacing|word-spacing|text-(align|indent|transform|shadow|rendering|wrap|orientation|combine|underline|emphasis|justify|size|anchor|spacing|autospace)|white-space|visibility|cursor|direction|list-style|quotes|tab-size|hyphen|word-break|overflow-wrap|line-break|-webkit-text-(fill|stroke|security)|-webkit-(font|locale|hyphen|line-break|rtl|print|user-modify|ruby|writing|box-direction|border-(horizontal|vertical))|caret|fill|stroke|paint-order|marker|writing-mode|orientation|border-collapse|border-spacing|empty-cells|caption-side|image-|pointer-events|shape-rendering|color-|dominant-baseline|clip-rule|ruby|speak|math|accent-color|forced-color|print-color|dynamic-range|interpolate-size|-webkit-tap)/;
+    // Left as they are, or set for the copy itself
+    var SKIP = /^(transition|will-change|view-transition|anchor-name|position-anchor|content-visibility|interactivity)/;
+    var ROOT = /^(position|left|top|right|bottom|inset|margin|transform|translate|rotate|scale|opacity|visibility|z-index|float|offset|pointer-events)$|^(inset|margin)-/;
+    var defs = {}, pdef = null, rid = 0;
+
+    function readAll(cs) {
+      var o = {};
+      for (var i = 0; i < cs.length; i++) o[cs[i]] = cs.getPropertyValue(cs[i]);
+      return o;
+    }
+    function defaultsFor(n) {
+      var key = (n.namespaceURI === SVGNS ? 's:' : '') + n.localName;
+      if (defs[key]) return defs[key];
+      var s = n.namespaceURI === SVGNS ? document.createElementNS(SVGNS, n.localName) : document.createElement(n.localName);
+      samples.appendChild(s);
+      defs[key] = readAll(getComputedStyle(s));
+      samples.removeChild(s);
+      return defs[key];
+    }
+    function pseudoDefaults() {
+      if (pdef) return pdef;
+      var s = document.createElement('div');
+      s.className = 'bh__pd';
+      samples.appendChild(s);
+      pdef = readAll(getComputedStyle(s, '::before'));
+      samples.removeChild(s);
+      return pdef;
+    }
+    // The rule that makes a copy of n look as n does: whatever differs from
+    // a plain element of its kind, or, for what is inherited, from its parent
+    function declare(vals, parentVals, def, root) {
+      var s = '';
+      for (var p in vals) {
+        if (SKIP.test(p) || (root && ROOT.test(p))) continue;
+        var v = vals[p];
+        if (INHERIT.test(p) ? (parentVals ? v === parentVals[p] : v === def[p]) : v === def[p]) continue;
+        s += p + ':' + v + ';';
+      }
+      return s;
+    }
+    function copyOne(src, dst, parentVals, css, root, op, todo) {
+      var cs = getComputedStyle(src), vals = readAll(cs);
+      var cls = 'bhc' + (++rid);
+      var body = declare(vals, parentVals, defaultsFor(src), root);
+      if (root) {
+        body += 'position:absolute;left:0;top:0;margin:0;transform:none;translate:none;rotate:none;scale:none;float:none;' +
+          'z-index:auto;visibility:inherit;pointer-events:none;opacity:' + op.toFixed(3) + ';';
+        if (vals.display === 'inline') body += 'display:inline-block;';
+      }
+      css.push('.' + cls + '{' + body + 'transition:none;will-change:auto}');
+      ['::before', '::after'].forEach(function (ps) {
+        var pc = getComputedStyle(src, ps), c = pc.getPropertyValue('content');
+        if (!c || c === 'none' || c === 'normal') return;
+        // Frosted glass (the header's band) can't frost a sheet of tiles: it
+        // stays where it is, over everything, and clears as the pull starts
+        var bf = pc.getPropertyValue('backdrop-filter') || pc.getPropertyValue('-webkit-backdrop-filter');
+        if (bf && bf !== 'none') {
+          if (root && cap) cap.glass.push({ r: src.getBoundingClientRect(), body: declare(readAll(pc), null, pseudoDefaults(), false), op: parseFloat(pc.opacity) });
+          return;
+        }
+        // (content always: without it there is no pseudo-element at all)
+        css.push('.' + cls + ps + '{content:' + c + ';' + declare(readAll(pc), vals, pseudoDefaults(), false) + 'transition:none}');
+      });
+      // A copy, not the thing: no ids, classes, inline styles or data
+      for (var i = dst.attributes.length - 1; i >= 0; i--) {
+        var a = dst.attributes[i].name;
+        if (a === 'id' || a === 'class' || a === 'style' || a.indexOf('data-') === 0 || a === 'tabindex' || a === 'href') dst.removeAttribute(a);
+      }
+      dst.setAttribute('class', cls);
+      var sk = src.children, dk = dst.children;
+      for (var j = Math.min(sk.length, dk.length) - 1; j >= 0; j--) todo.push([sk[j], dk[j], vals]);
+      return vals;
+    }
+    // A whole tree at once; prepare() below does it a few elements a step
+    function copyNode(src, dst, parentVals, css, root, op) {
+      var todo = [], v = copyOne(src, dst, parentVals, css, root, op, todo);
+      while (todo.length) { var w = todo.pop(); copyOne(w[0], w[1], w[2], css, false, 1, todo); }
+      return v;
+    }
+
+    function boxOf(cs) {
+      return !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(cs.backgroundColor) || cs.backgroundImage !== 'none' ||
+        cs.boxShadow !== 'none' || (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none') ||
+        (parseFloat(cs.borderLeftWidth) > 0 && cs.borderLeftStyle !== 'none');
+    }
+    function onScreen(r, pad) {
+      return r.right > -pad && r.left < W + pad && r.bottom > -pad && r.top < H + pad && r.width > 0.5 && r.height > 0.5;
+    }
+    // Really seen: not just a sliver at the edge
+    function seen(r) {
+      var iw = Math.min(r.right, W) - Math.max(r.left, 0), ih = Math.min(r.bottom, H) - Math.max(r.top, 0);
+      return iw >= 10 && ih >= 10 && iw * ih >= Math.min(0.06 * r.width * r.height, 6000);
+    }
+    function hasText(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && /\S/.test(c.nodeValue)) return true;
+      return false;
+    }
+    // Walk the page: into anything big, in 3D, or holding a canvas; the
+    // rest are the pieces. Pieces never nest
+    function walk(n, op, out, mk) {
+      var cs = getComputedStyle(n);
+      if (cs.display === 'none') return;
+      op *= parseFloat(cs.opacity);
+      if (op < 0.02) return;
+      if (n.localName === 'canvas' || n.localName === 'script' || n.localName === 'style' || n === el) return;
+      var r = n.getBoundingClientRect(), kids = n.children;
+      var deep = cs.transformStyle === 'preserve-3d', area = r.width * r.height;
+      var into = cs.display === 'contents' || deep || (kids.length && !hasText(n) &&
+        (area > 0.45 * W * H || area < 1 || n.querySelector('canvas')));
+      if (into) {
+        if (!deep && cs.display !== 'contents' && boxOf(cs) && onScreen(r, 0) && cs.visibility === 'visible') {
+          out.push({ el: n, op: op, box: true, r: r, mk: mk });
+        }
+        var own = maskOf(cs, r);
+        if (own) mk = (mk || []).concat([own]);
+        for (var i = 0; i < kids.length; i++) walk(kids[i], op, out, mk);
+        return;
+      }
+      if (cs.visibility !== 'visible' || !seen(r)) return;
+      if (!/\S/.test(n.textContent) && !n.querySelector('img, svg, picture, video') && !boxOf(cs) &&
+        !/^(img|svg|picture|video)$/.test(n.localName)) return;
+      if (n.namespaceURI === SVGNS || /^(img|video|picture|svg|br|hr|input)$/.test(n.localName)) {
+        // A piece holds four marks at its corners while it is measured, so it
+        // has to be an element that can hold children
+        out.push({ el: n, op: op, box: true, r: r, solid: true, mk: mk });
+        return;
+      }
+      out.push({ el: n, op: op, cs: cs, mk: mk });
+    }
+
+    /* A container's mask (a straight gradient, like the reel's fade at top
+       and bottom) is on the screen, not on its pieces: worked out here so
+       each tile can carry its own share of it */
+    function maskOf(cs, r) {
+      var v = (cs.getPropertyValue('mask-image') || cs.getPropertyValue('-webkit-mask-image') || '').trim();
+      var m = /^linear-gradient\((.*)\)$/.exec(v);
+      if (!m) return null;
+      var body = m[1], ang = 180, d = /^\s*(-?[\d.]+)deg\s*,/.exec(body), w = /^\s*to ([a-z ]+),/.exec(body);
+      if (d) ang = parseFloat(d[1]);
+      else if (w) {
+        ang = { top: 0, right: 90, bottom: 180, left: 270 }[w[1].trim()];
+        if (ang == null) return null;
+      }
+      var st = [], re = /rgba?\(([^)]*)\)(?:\s*(-?[\d.]+)%)?/g, g;
+      while ((g = re.exec(body))) {
+        var c = g[1].split(/[\s,\/]+/).filter(Boolean);
+        st.push([g[2] == null ? null : parseFloat(g[2]) / 100, c.length > 3 ? parseFloat(c[3]) : 1]);
+      }
+      if (st.length < 2) return null;
+      if (st[0][0] == null) st[0][0] = 0;
+      if (st[st.length - 1][0] == null) st[st.length - 1][0] = 1;
+      for (var i = 1; i < st.length - 1; i++) {
+        if (st[i][0] != null) continue;
+        var j = i;
+        while (st[j][0] == null) j++;
+        for (var q = i; q < j; q++) st[q][0] = st[i - 1][0] + (st[j][0] - st[i - 1][0]) * (q - i + 1) / (j - i + 1);
+      }
+      var a = ang * Math.PI / 180;
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, dx: Math.sin(a), dy: -Math.cos(a),
+        L: Math.abs(r.width * Math.sin(a)) + Math.abs(r.height * Math.cos(a)) || 1, s: st };
+    }
+    function maskAt(mk, x, y) {
+      var A = 1;
+      mk.forEach(function (M) {
+        var t = ((x - M.x) * M.dx + (y - M.y) * M.dy) / M.L + 0.5, s = M.s, a = s[0][1];
+        if (t >= s[s.length - 1][0]) a = s[s.length - 1][1];
+        else for (var i = 1; i < s.length; i++) {
+          if (t < s[i][0]) { a = t <= s[i - 1][0] ? s[i - 1][1] : lerp(s[i - 1][1], s[i][1], (t - s[i - 1][0]) / (s[i][0] - s[i - 1][0])); break; }
+        }
+        A *= a;
+      });
+      return A;
+    }
+    // A tile's share: the mask's values at its corners, as a straight
+    // gradient across it. Not as see-through tiles (where two overlap they
+    // would show a line) but as the page's own colour laid over the tile,
+    // which looks the same against that colour
+    function tileFade(t, P, hm, x0, y0, bw, bh) {
+      var at = function (x, y) { var p = mapH(hm, x / P.w, y / P.h); return maskAt(P.mk, p[0], p[1]); };
+      var a0 = at(x0, y0), a1 = at(x0 + bw, y0), a2 = at(x0 + bw, y0 + bh), a3 = at(x0, y0 + bh);
+      var ac = (a0 + a1 + a2 + a3) / 4, lo = Math.min(a0, a1, a2, a3), hi = Math.max(a0, a1, a2, a3);
+      if (lo > 0.995) return;
+      var c = 'rgba(' + cap.bk.join(',') + ',', f = document.createElement('div');
+      f.className = 'bh__f';
+      f.style.width = bw.toFixed(2) + 'px';
+      f.style.height = bh.toFixed(2) + 'px';
+      if (hi - lo < 0.01) { f.style.background = c + (1 - ac).toFixed(3) + ')'; t.appendChild(f); return; }
+      var gx = ((a1 - a0) + (a2 - a3)) / (2 * bw), gy = ((a3 - a0) + (a2 - a1)) / (2 * bh);
+      var th = Math.atan2(gx, -gy), gl = Math.hypot(gx, gy);
+      var Lb = Math.abs(bw * Math.sin(th)) + Math.abs(bh * Math.cos(th));
+      var s0 = ac - gl * Lb / 2, s1 = ac + gl * Lb / 2, k = s1 - s0, stops = [[0, s0]];
+      [[0, (0 - s0) / k], [1, (1 - s0) / k]].forEach(function (b) { if (b[1] > 0 && b[1] < 1) stops.push([b[1], b[0]]); });
+      stops.push([1, s1]);
+      stops.sort(function (p, q) { return p[0] - q[0]; });
+      f.style.background = 'linear-gradient(' + (th * 180 / Math.PI).toFixed(2) + 'deg,' + stops.map(function (p) {
+        return c + (1 - clamp(p[1])).toFixed(3) + ') ' + (p[0] * 100).toFixed(2) + '%';
+      }).join(',') + ')';
+      t.appendChild(f);
+    }
+
+    /* Where each piece's corners are on screen: four marks put at its
+       corners, wherever 3D transforms take them, read in one go */
+    function corners(list) {
+      var marks = [];
+      list.forEach(function (P) {
+        var n = P.el, cs = P.cs, st = n.style;
+        var bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+        var w = parseFloat(cs.width), h = parseFloat(cs.height);
+        if (cs.boxSizing !== 'border-box') {
+          w += (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + bl + (parseFloat(cs.borderRightWidth) || 0);
+          h += (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + bt + (parseFloat(cs.borderBottomWidth) || 0);
+        }
+        if (!(w > 0) || !(h > 0)) { w = n.offsetWidth; h = n.offsetHeight; }
+        P.w = w; P.h = h;
+        P.was = cs.position === 'static' ? [st.getPropertyValue('position'), st.getPropertyPriority('position')] : null;
+        if (P.was) st.setProperty('position', 'relative', 'important');
+        P.marks = [[-bl, -bt], [w - bl, -bt], [w - bl, h - bt], [-bl, h - bt]].map(function (c) {
+          var m = document.createElement('span');
+          m.style.cssText = 'position:absolute!important;left:' + c[0] + 'px!important;top:' + c[1] +
+            'px!important;width:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;transform:none!important;translate:none!important;display:block!important';
+          n.appendChild(m);
+          marks.push(m);
+          return m;
+        });
+      });
+      list.forEach(function (P) {
+        P.q = P.marks.map(function (m) { var r = m.getBoundingClientRect(); return [r.left, r.top]; });
+      });
+      marks.forEach(function (m) { m.remove(); });
+      list.forEach(function (P) {
+        if (P.was) {
+          if (P.was[0]) P.el.style.setProperty('position', P.was[0], P.was[1]);
+          else P.el.style.removeProperty('position');
+        }
+        delete P.marks; delete P.was;
+      });
+    }
+    function area4(q) {
+      var a = 0;
+      for (var i = 0; i < 4; i++) { var j = (i + 1) % 4; a += q[i][0] * q[j][1] - q[j][0] * q[i][1]; }
+      return a / 2;
+    }
+
+    /* The canvases and the backdrop, painted into one picture, back to
+       front. The journey cards' colour is on a canvas under their words:
+       it goes with each card (its underlay) and is cut out of the picture */
+    function paint(pieces) {
+      var c = document.createElement('canvas');
+      c.width = Math.round(W * k);
+      c.height = Math.round(H * k);
+      var g = c.getContext('2d');
+      var bd = document.querySelector('[data-backdrop]');
+      var bcs = bd && getComputedStyle(bd);
+      g.fillStyle = bcs && bcs.display !== 'none' ? bcs.backgroundColor : '#050505';
+      g.fillRect(0, 0, c.width, c.height);
+      if (bcs && bcs.display !== 'none' && grainImg && grainImg.complete && grainImg.naturalWidth && /grain|svg/.test(bcs.backgroundImage)) {
+        g.save();
+        g.globalCompositeOperation = 'overlay';
+        g.scale(k, k);
+        var gw = 200, gh = 200;
+        for (var y = 0; y < H; y += gh) for (var x = 0; x < W; x += gw) g.drawImage(grainImg, x, y, gw, gh);
+        g.restore();
+      }
+      // The page's colour, grain and all: behind a dark page the space
+      // starts out that colour
+      base = [0, 0, 0];
+      cap.bk = [5, 5, 5];
+      try {
+        var sw = Math.min(96, c.width), shh = Math.min(96, c.height), px = g.getImageData(0, 0, sw, shh).data, sum = [0, 0, 0];
+        for (var pi = 0; pi < px.length; pi += 4) { sum[0] += px[pi]; sum[1] += px[pi + 1]; sum[2] += px[pi + 2]; }
+        var np = px.length / 4, avg = sum.map(function (v) { return v / np / 255; });
+        cap.bk = avg.map(function (v) { return Math.round(v * 255); });
+        if (0.2126 * avg[0] + 0.7152 * avg[1] + 0.0722 * avg[2] < 0.12) base = avg;
+      } catch (e) { /* a tainted canvas: black it is */ }
+      var cards = pieces.filter(function (P) { return P.el.hasAttribute('data-panel'); });
+      ['[data-space-field]', '[data-rock]', '[data-dust]', '[data-cells]', '[data-rope]'].forEach(function (sel) {
+        var n = document.querySelector(sel);
+        if (!n || !n.width || !n.height) return;
+        var cs = getComputedStyle(n);
+        if (cs.display === 'none' || cs.visibility !== 'visible') return;
+        var op = parseFloat(cs.opacity);
+        for (var a = n.parentElement; a && a !== document.body; a = a.parentElement) op *= parseFloat(getComputedStyle(a).opacity);
+        var r = n.getBoundingClientRect();
+        if (op < 0.01 || !onScreen(r, 0)) return;
+        var src = n;
+        if (sel === '[data-cells]' && cards.length) {
+          cards.forEach(function (P) { P.under = underlay(n, r, P); });
+          src = document.createElement('canvas');
+          src.width = n.width; src.height = n.height;
+          var sg = src.getContext('2d');
+          sg.drawImage(n, 0, 0);
+          sg.globalCompositeOperation = 'destination-out';
+          sg.setTransform(n.width / r.width, 0, 0, n.height / r.height, -r.left * n.width / r.width, -r.top * n.height / r.height);
+          cards.forEach(function (P) {
+            var q = grow(P.q, 1.5);
+            sg.beginPath();
+            sg.moveTo(q[0][0], q[0][1]);
+            for (var i = 1; i < 4; i++) sg.lineTo(q[i][0], q[i][1]);
+            sg.closePath();
+            sg.fill();
+          });
+        }
+        g.globalAlpha = op;
+        g.drawImage(src, r.left * k, r.top * k, r.width * k, r.height * k);
+        g.globalAlpha = 1;
+      });
+      return c;
+    }
+    function grow(q, d) {
+      var cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4;
+      return q.map(function (p) {
+        var dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1;
+        return [p[0] + dx / l * d, p[1] + dy / l * d];
+      });
+    }
+    // The cells canvas under a card, taken into the card's own flat space:
+    // in two triangles, each mapped exactly at its corners
+    function underlay(n, r, P) {
+      var s = Math.min(1, 700 / Math.max(P.w, P.h));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(P.w * s));
+      c.height = Math.max(1, Math.round(P.h * s));
+      var g = c.getContext('2d'), q = P.q, w = c.width, h = c.height;
+      [[[0, 0], [w, 0], [0, h], q[0], q[1], q[3]], [[w, 0], [w, h], [0, h], q[1], q[2], q[3]]].forEach(function (T) {
+        // local = M (screen - origin): solve the affine taking the screen
+        // triangle onto the local one
+        var a = T[3], b = T[4], d = T[5], la = T[0], lb = T[1], ld = T[2];
+        var sx1 = b[0] - a[0], sy1 = b[1] - a[1], sx2 = d[0] - a[0], sy2 = d[1] - a[1];
+        var det = sx1 * sy2 - sx2 * sy1;
+        if (Math.abs(det) < 1e-6) return;
+        var lx1 = lb[0] - la[0], ly1 = lb[1] - la[1], lx2 = ld[0] - la[0], ly2 = ld[1] - la[1];
+        // M * [sx1 sx2; sy1 sy2] = [lx1 lx2; ly1 ly2]
+        var i11 = sy2 / det, i12 = -sx2 / det, i21 = -sy1 / det, i22 = sx1 / det;
+        var m11 = lx1 * i11 + lx2 * i21, m12 = lx1 * i12 + lx2 * i22;
+        var m21 = ly1 * i11 + ly2 * i21, m22 = ly1 * i12 + ly2 * i22;
+        g.save();
+        g.beginPath();
+        g.moveTo(la[0], la[1]); g.lineTo(lb[0], lb[1]); g.lineTo(ld[0], ld[1]); g.closePath();
+        g.clip();
+        g.setTransform(m11, m21, m12, m22, la[0] - m11 * a[0] - m12 * a[1], la[1] - m21 * a[0] - m22 * a[1]);
+        g.drawImage(n, r.left, r.top, r.width, r.height);
+        g.restore();
+      });
+      return c;
+    }
+
+    /* The work, a few steps a frame */
+    function plan() {
+      var list = [];
+      [document.getElementById('main'), document.querySelector('.site-footer'), document.querySelector('.site-header')]
+        .forEach(function (n) { if (n) walk(n, 1, list); });
+      var leaves = list.filter(function (P) { return !P.box; });
+      corners(leaves);
+      list.forEach(function (P) {
+        if (!P.box) return;
+        var r = P.r;
+        P.q = [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]];
+        P.w = r.width; P.h = r.height;
+      });
+      // Faces turned away, or edge on, are not seen
+      list = list.filter(function (P) {
+        var a = area4(P.q);
+        if (!(Math.abs(a) > 6) || Math.abs(a) < 0.12 * P.w * P.h * (P.box ? 0 : 1)) return false;
+        return !(a < 0 && P.cs && P.cs.backfaceVisibility === 'hidden');
+      });
+      cap = { pieces: list, css: [], i: 0, glass: [] };
+      list.forEach(function (P) { jobs.push(function () { prepare(P); }); });
+      jobs.push(function () { cap.pic = paint(cap.pieces); });
+      jobs.push(function () {
+        styleEl.textContent = cap.css.join('\n');
+        cap.css = null;
+      });
+      jobs.push(lay);
+    }
+    function prepare(P) {
+      var n = P.el;
+      if (P.solid) {
+        // Something that can't hold the marks (a picture, a drawing): copied
+        // as it is and set over its box on screen
+        var s = n.cloneNode(true);
+        copyNode(n, s, null, cap.css, true, 1);
+        s.style.cssText = 'width:' + P.w + 'px;height:' + P.h + 'px;box-sizing:border-box';
+        P.proto = s;
+        return;
+      }
+      var c = P.box ? n.cloneNode(false) : n.cloneNode(true), todo = [];
+      copyOne(n, c, null, cap.css, true, 1, todo);
+      if (P.box) c.style.cssText = 'width:' + P.w + 'px;height:' + P.h + 'px;box-sizing:border-box;overflow:visible';
+      P.proto = c;
+      // The rest of its elements, a few milliseconds' worth a step
+      if (todo.length) jobs.unshift(function more() {
+        var until = performance.now() + 3;
+        while (todo.length && performance.now() < until) { var w = todo.pop(); copyOne(w[0], w[1], w[2], cap.css, false, 1, todo); }
+        if (todo.length) jobs.unshift(more);
+      });
+    }
+
+    /* Each piece on its sheet of tiles: a tile is a window onto a copy of
+       the piece, moved and bent with one 3D matrix to its four corners */
+    function lay() {
+      var total = 0;
+      cap.pieces.forEach(function (P) { total += Math.abs(area4(P.q)); });
+      var sp = clamp(Math.sqrt(total / 260), 46, 120);
+      var frag = document.createDocumentFragment();
+      sheets = [];
+      // A piece a step, so laying them out never holds up a frame for long
+      var steps = cap.pieces.map(function (P) { return function () { layPiece(P, sp, frag); }; });
+      steps.push(function () { layEnd(frag); });
+      jobs.unshift.apply(jobs, steps);
+    }
+    function layPiece(P, sp, frag) {
+      var q = P.q;
+      var sw = (Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) + Math.hypot(q[2][0] - q[3][0], q[2][1] - q[3][1])) / 2;
+      var sh = (Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]) + Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1])) / 2;
+      var nx = Math.round(clamp(sw / sp, 1, 16)), ny = Math.round(clamp(sh / sp, 1, 12));
+      var hm = homography(q, 1, 1);
+      var S = sheet(nx, ny, function (u, v) { return mapH(hm, u, v); }, P.box && !P.solid ? 0.55 : 1);
+      S.tiles = [];
+      var tw = P.w / nx, th = P.h / ny, into = frag;
+      // A see-through piece is faded as a whole: faded tile by tile, the
+      // strips where tiles overlap would show twice as strong
+      if (P.op < 0.995) {
+        into = document.createElement('div');
+        into.className = 'bh__g';
+        into.style.opacity = P.op.toFixed(3);
+        frag.appendChild(into);
+      }
+      S.tw = tw; S.th = th;
+      for (var j = 0; j < ny; j++) {
+        for (var i = 0; i < nx; i++) {
+          var t = document.createElement('div');
+          t.className = 'bh__t';
+          t.style.width = (tw + OV).toFixed(2) + 'px';
+          t.style.height = (th + OV).toFixed(2) + 'px';
+          var inner = document.createElement('div');
+          inner.className = 'bh__i';
+          inner.style.transform = 'translate(' + (-i * tw).toFixed(2) + 'px,' + (-j * th).toFixed(2) + 'px)';
+          if (P.under) {
+            var u = document.createElement('canvas');
+            u.className = 'bh__u';
+            var us = P.under.width / P.w;
+            u.width = Math.max(1, Math.ceil((tw + OV) * us));
+            u.height = Math.max(1, Math.ceil((th + OV) * us));
+            u.style.width = (u.width / us).toFixed(2) + 'px';
+            u.style.height = (u.height / us).toFixed(2) + 'px';
+            u.style.transform = 'translate(' + (i * tw).toFixed(2) + 'px,' + (j * th).toFixed(2) + 'px)';
+            u.getContext('2d').drawImage(P.under, -i * tw * us, -j * th * us);
+            inner.appendChild(u);
+          }
+          inner.appendChild(P.proto.cloneNode(true));
+          t.appendChild(inner);
+          if (P.mk) tileFade(t, P, hm, i * tw, j * th, tw + OV, th + OV);
+          into.appendChild(t);
+          S.tiles.push({ el: t, i: i, j: j, on: true, m: '', b: -1 });
+        }
+      }
+      sheets.push(S);
+    }
+    function layEnd(frag) {
+      glass = cap.glass.map(function (G) {
+        var cls = 'bhc' + (++rid), w = document.createElement('div'), g = document.createElement('div');
+        styleEl.textContent += '\n.' + cls + '{' + G.body + 'z-index:auto;visibility:inherit;pointer-events:none;transition:none}';
+        w.style.cssText = 'position:absolute;left:' + G.r.left + 'px;top:' + G.r.top + 'px;width:' + G.r.width + 'px;height:' + G.r.height + 'px';
+        g.className = cls;
+        w.appendChild(g);
+        frag.appendChild(w);
+        return { el: g, op: G.op };
+      });
+      cloth.appendChild(frag);
+      // The page's colour and canvases: one big sheet
+      film = sheet(Math.round(clamp(W / 38, 12, 60)), Math.round(clamp(H / 38, 8, 40)), function (u, v) { return [u * W, v * H]; }, 0.4);
+      film.late = 0.22;
+      film.whole = true;
+      if (glB) {
+        glB.bindTexture(glB.TEXTURE_2D, B.tex);
+        glB.pixelStorei(glB.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        glB.texImage2D(glB.TEXTURE_2D, 0, glB.RGBA, glB.RGBA, glB.UNSIGNED_BYTE, cap.pic);
+        meshFor(film);
+      } else {
+        bg.width = cap.pic.width; bg.height = cap.pic.height;
+        bg.getContext('2d').drawImage(cap.pic, 0, 0);
+      }
+      cap.pic = null;
+      // Let the copies' pictures decode before they show
+      var imgs = slice(cloth.querySelectorAll('img'));
+      cap.wait = Promise.all(imgs.slice(0, 40).map(function (im) { return im.decode ? im.decode().catch(function () {}) : null; }));
+      cap.ready = false;
+      cap.wait.then(function () { if (cap) cap.ready = true; });
+      setTimeout(function () { if (cap) cap.ready = true; }, 400);
+    }
+
+    /* ---- Homographies: the unit square (or a w by h box) onto a quad ---- */
+    function homography(q, w, h) {
+      var x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1], x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];
+      var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+      var dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+      var a, b, c, d, e, f, g, hh;
+      if (Math.abs(dx3) < 1e-9 && Math.abs(dy3) < 1e-9) {
+        a = x1 - x0; b = x2 - x1; c = x0; d = y1 - y0; e = y2 - y1; f = y0; g = 0; hh = 0;
+      } else {
+        var den = dx1 * dy2 - dx2 * dy1;
+        if (Math.abs(den) < 1e-9) return null;
+        g = (dx3 * dy2 - dx2 * dy3) / den;
+        hh = (dx1 * dy3 - dx3 * dy1) / den;
+        a = x1 - x0 + g * x1; b = x3 - x0 + hh * x3; c = x0;
+        d = y1 - y0 + g * y1; e = y3 - y0 + hh * y3; f = y0;
+      }
+      return [a / w, b / h, c, d / w, e / h, f, g / w, hh / h];
+    }
+    function flatFit(q, w, h) {
+      var ax = (q[1][0] - q[0][0] + q[2][0] - q[3][0]) / 2, ay = (q[1][1] - q[0][1] + q[2][1] - q[3][1]) / 2;
+      var bx = (q[3][0] - q[0][0] + q[2][0] - q[1][0]) / 2, by = (q[3][1] - q[0][1] + q[2][1] - q[1][1]) / 2;
+      if (Math.abs(ax * by - ay * bx) < 0.04 * w * h) return null;
+      var cx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4 - (ax + bx) / 2;
+      var cy = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4 - (ay + by) / 2;
+      return [ax / w, bx / h, cx, ay / w, by / h, cy, 0, 0];
+    }
+    function mapH(m, u, v) {
+      var z = m[6] * u + m[7] * v + 1;
+      return [(m[0] * u + m[1] * v + m[2]) / z, (m[3] * u + m[4] * v + m[5]) / z];
+    }
+
+    /* =====================================================================
+       The cloth. A sheet is a grid of points joined by springs: along the
+       rows and columns (they barely stretch), across the diagonals (they
+       keep it from shearing) and two points apart (it resists bending a
+       little). Each point is held to the page until the pull reaches it,
+       the nearest first; it lifts a little towards you just before, then
+       is drawn round and into the hole, fluttering, and sinks into its
+       throat. Near the hole the springs give, and the sheet stretches
+       out into it. A point that crosses into the disc is swallowed.
+       ===================================================================== */
+    function sheet(nx, ny, at, stiff) {
+      var n = (nx + 1) * (ny + 1);
+      var S = {
+        nx: nx, ny: ny, n: n, stiff: stiff, late: 0,
+        X: new Float32Array(n), Y: new Float32Array(n), Z: new Float32Array(n),
+        VX: new Float32Array(n), VY: new Float32Array(n), VZ: new Float32Array(n),
+        QX: new Float32Array(n), QY: new Float32Array(n), QZ: new Float32Array(n),
+        RX: new Float32Array(n), RY: new Float32Array(n), TAU: new Float32Array(n),
+        G: new Float32Array(n), DEAD: new Uint8Array(n), PH: new Float32Array(n),
+        SX: new Float32Array(n), SY: new Float32Array(n), alive: n
+      };
+      var ca = [], cb = [], cl = [], ck = [];
+      function link(a, b, kk) {
+        ca.push(a); cb.push(b); ck.push(kk);
+        cl.push(Math.hypot(S.RX[a] - S.RX[b], S.RY[a] - S.RY[b]));
+      }
+      for (var j = 0; j <= ny; j++) {
+        for (var i = 0; i <= nx; i++) {
+          var id = j * (nx + 1) + i, p = at(i / nx, j / ny);
+          S.RX[id] = S.X[id] = S.SX[id] = p[0];
+          S.RY[id] = S.Y[id] = S.SY[id] = p[1];
+          S.PH[id] = i * 0.55 + j * 0.37;
+        }
+      }
+      for (j = 0; j <= ny; j++) {
+        for (i = 0; i <= nx; i++) {
+          id = j * (nx + 1) + i;
+          if (i < nx) link(id, id + 1, 1);
+          if (j < ny) link(id, id + nx + 1, 1);
+          if (i < nx && j < ny) { link(id, id + nx + 2, 0.65); link(id + 1, id + nx + 1, 0.65); }
+          if (i < nx - 1) link(id, id + 2, 0.32);
+          if (j < ny - 1) link(id, id + 2 * (nx + 1), 0.32);
+        }
+      }
+      S.CA = new Uint16Array(ca); S.CB = new Uint16Array(cb);
+      S.CL = new Float32Array(cl); S.CK = new Float32Array(ck);
+      S.ph = Math.random() * 6.283;
+      return S;
+    }
+    // When the pull reaches each point. A piece goes as one sheet: the
+    // pieces nearest the hole first, the furthest about 1.2 s later, and
+    // on each its near edge a little before its far one. The big sheet
+    // drains from the hole outwards, a little after the pieces on it
+    function schedule(S) {
+      var i, d, near = 1e9;
+      for (i = 0; i < S.n; i++) near = Math.min(near, Math.hypot(S.RX[i] - hole.x, S.RY[i] - hole.y));
+      for (i = 0; i < S.n; i++) {
+        d = Math.hypot(S.RX[i] - hole.x, S.RY[i] - hole.y);
+        S.TAU[i] = S.whole ?
+          0.06 + S.late + 1.05 * Math.pow(clamp(d / Dmax), 0.85) + 0.05 * Math.sin(S.ph + i * 0.9) :
+          0.06 + 0.85 * Math.pow(clamp(near / Dmax), 0.85) + 0.3 * (d - near) / Dmax + 0.03 * Math.sin(S.ph + i * 0.9);
+      }
+    }
+
+    var SUB = 2, ITER = 3;
+    var OV = 2;     // each tile runs this far into the next, so no seam shows
+    function stepSheet(S, t, dt) {
+      var X = S.X, Y = S.Y, Z = S.Z, VX = S.VX, VY = S.VY, VZ = S.VZ, QX = S.QX, QY = S.QY, QZ = S.QZ;
+      var hx = hole.x, hy = hole.y, R = hole.r, rmin = 0.6 * R, RZ = 5.5 * R, ZD = 2.4 * F;
+      var kv = 1 - Math.exp(-2.6 * dt), absorb = 0.62 * R;
+      for (var i = 0; i < S.n; i++) {
+        if (S.DEAD[i]) { QX[i] = X[i]; QY[i] = Y[i]; QZ[i] = Z[i]; S.G[i] = 0; continue; }
+        var u = (t - S.TAU[i]) / 0.42, g = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+        S.G[i] = g;
+        var dx = X[i] - hx, dy = Y[i] - hy, r = Math.sqrt(dx * dx + dy * dy) + 1e-3;
+        if (g <= 0) {
+          // Still on the page: it leans and lifts towards you as the pull nears
+          var pre = smoothstep(-0.45, 0, t - S.TAU[i]);
+          var rx = S.RX[i] - hx, ry = S.RY[i] - hy, rl = Math.sqrt(rx * rx + ry * ry) + 1e-3;
+          QX[i] = S.RX[i] - rx / rl * 7 * pre;
+          QY[i] = S.RY[i] - ry / rl * 7 * pre;
+          QZ[i] = -28 * pre * (0.6 + 0.4 * Math.sin(S.ph + S.PH[i] + t * 9));
+          VX[i] = VY[i] = VZ[i] = 0;
+          continue;
+        }
+        var rc = Math.max(r, rmin);
+        // Drawn in and round: the pull grows faster than the swirl close
+        // in, so nothing circles for ever
+        // (and a point that has been falling a while is hurried along)
+        var late = 1 + 1.5 * smoothstep(1.6, 3, t - S.TAU[i]);
+        var vr = -0.44 * late * Dref * (Math.pow(Dref / rc, 0.72) + 0.22);
+        var vt = -0.16 * Dref * Math.pow(Dref / rc, 0.5);
+        var tx = dx / r * vr - dy / r * vt, ty = dy / r * vr + dx / r * vt;
+        var sp = Math.sqrt(VX[i] * VX[i] + VY[i] * VY[i]);
+        // Flutter: a wave running across the sheet, stronger as it speeds up
+        var fl = Math.min(1, sp / 520), w = S.ph + S.PH[i] * 1.6 - t * 11;
+        var kg = kv * g;
+        VX[i] += (tx - VX[i]) * kg + Math.cos(w * 0.7) * 90 * fl * dt;
+        VY[i] += (ty - VY[i]) * kg + Math.sin(w * 0.9) * 90 * fl * dt;
+        var zt = r < RZ ? ZD * Math.pow(1 - r / RZ, 2) : 0;
+        zt += Math.sin(w) * 34 * fl * (1 - zt / ZD) - 28 * (1 - g);
+        VZ[i] += ((zt - Z[i]) * 160 - VZ[i] * 22) * dt;
+        QX[i] = X[i] + VX[i] * dt;
+        QY[i] = Y[i] + VY[i] * dt;
+        QZ[i] = Z[i] + VZ[i] * dt;
+      }
+      // The springs: a point held to the page doesn't move; a swallowed one
+      // holds where it went in
+      var CA = S.CA, CB = S.CB, CL = S.CL, CK = S.CK, G = S.G, m = CA.length;
+      for (var it = 0; it < ITER; it++) {
+        for (var c = 0; c < m; c++) {
+          var a = CA[c], b = CB[c], wa = G[a], wb = G[b], ws = wa + wb;
+          if (ws <= 0) continue;
+          // A swallowed point still drags its neighbours in, but never
+          // pushes them back out
+          var held = S.DEAD[a] || S.DEAD[b];
+          var ex = QX[b] - QX[a], ey = QY[b] - QY[a], ez = QZ[b] - QZ[a];
+          var L = Math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-4, L0 = CL[c];
+          var mx = (QX[a] + QX[b]) / 2 - hx, my = (QY[a] + QY[b]) / 2 - hy;
+          // Paper gives a little, and only at the very lip of the hole
+          var give = 1 - smoothstep(1.0 * R, 5 * R, Math.sqrt(mx * mx + my * my));
+          var hi = L0 * (1.03 + 1.5 * give), lo = L0 * 0.55;
+          var tgt = L > hi ? hi : L < lo && !held ? lo : L;
+          if (tgt === L) continue;
+          var corr = (L - tgt) / L * CK[c] * S.stiff / ws;
+          QX[a] += ex * corr * wa; QY[a] += ey * corr * wa; QZ[a] += ez * corr * wa;
+          QX[b] -= ex * corr * wb; QY[b] -= ey * corr * wb; QZ[b] -= ez * corr * wb;
+        }
+      }
+      var gone = 0;
+      for (i = 0; i < S.n; i++) {
+        if (S.DEAD[i]) continue;
+        if (G[i] > 0) {
+          VX[i] = (QX[i] - X[i]) / dt; VY[i] = (QY[i] - Y[i]) / dt; VZ[i] = (QZ[i] - Z[i]) / dt;
+          var lim = 2600, vs = Math.sqrt(VX[i] * VX[i] + VY[i] * VY[i]);
+          if (vs > lim) { VX[i] *= lim / vs; VY[i] *= lim / vs; }
+        }
+        X[i] = QX[i]; Y[i] = QY[i]; Z[i] = QZ[i];
+        var ddx = X[i] - hx, ddy = Y[i] - hy, f = F / (F + Math.max(Z[i], -0.5 * F)), rr2 = ddx * ddx + ddy * ddy;
+        if (G[i] > 0 && (rr2 * f * f < absorb * absorb || rr2 < 0.64 * R * R)) {
+          // Into the disc: it stays where it went in, under the black
+          S.DEAD[i] = 1;
+          S.alive--; gone++;
+        }
+      }
+      return gone;
+    }
+    // Where each point is seen: the camera looks down the hole's throat
+    function project(S) {
+      var hx = hole.x, hy = hole.y;
+      for (var i = 0; i < S.n; i++) {
+        var f = F / (F + Math.max(S.Z[i], -0.5 * F));
+        S.SX[i] = hx + (S.X[i] - hx) * f;
+        S.SY[i] = hy + (S.Y[i] - hy) * f;
+      }
+    }
+
+    /* Each tile to its four points, shaded by which way it faces */
+    function drawSheet(S) {
+      var nx = S.nx, X = S.SX, Y = S.SY, tw = S.tw, th = S.th, R2 = Math.pow(hole.r * 0.97, 2);
+      for (var k2 = 0; k2 < S.tiles.length; k2++) {
+        var T = S.tiles[k2], a = T.j * (nx + 1) + T.i, b = a + 1, c = a + nx + 2, d = a + nx + 1;
+        var inside = S.DEAD[a] && S.DEAD[b] && S.DEAD[c] && S.DEAD[d];
+        if (!inside) {
+          inside = true;
+          [a, b, c, d].forEach(function (p) {
+            var ex = X[p] - hole.x, ey = Y[p] - hole.y;
+            if (ex * ex + ey * ey > R2) inside = false;
+          });
+        }
+        if (inside) {
+          if (T.on) { T.el.style.visibility = 'hidden'; T.on = false; }
+          continue;
+        }
+        var q = [[X[a], Y[a]], [X[b], Y[b]], [X[c], Y[c]], [X[d], Y[d]]];
+        var h = convex(q) && homography(q, tw, th), ow = tw + OV, oh = th + OV;
+        // Folded over, or pulled almost to a triangle (its far edge would be
+        // thrown across the screen): drawn flat, the nearest parallelogram,
+        // so the sheet stays whole; only one folded to a line goes from sight
+        if (!h || Math.min(1 + h[6] * ow, 1 + h[7] * oh, 1 + h[6] * ow + h[7] * oh) < 0.3) h = flatFit(q, tw, th);
+        if (!h) {
+          if (T.on) { T.el.style.visibility = 'hidden'; T.on = false; }
+          continue;
+        }
+        var m = 'matrix3d(' + h[0].toFixed(5) + ',' + h[3].toFixed(5) + ',0,' + h[6].toFixed(7) + ',' +
+          h[1].toFixed(5) + ',' + h[4].toFixed(5) + ',0,' + h[7].toFixed(7) + ',0,0,1,0,' +
+          h[2].toFixed(2) + ',' + h[5].toFixed(2) + ',0,1)';
+        if (m !== T.m) { T.el.style.transform = m; T.m = m; }
+        if (!T.on) { T.el.style.visibility = ''; T.on = true; }
+        // Light: from the way the tile faces, and darker down the throat
+        var ux = S.X[b] - S.X[a], uy = S.Y[b] - S.Y[a], uz = S.Z[b] - S.Z[a];
+        var vx = S.X[d] - S.X[a], vy = S.Y[d] - S.Y[a], vz = S.Z[d] - S.Z[a];
+        var nxx = uy * vz - uz * vy, nyy = uz * vx - ux * vz, nzz = ux * vy - uy * vx;
+        var nl = Math.sqrt(nxx * nxx + nyy * nyy + nzz * nzz) + 1e-6;
+        var face = Math.abs(nzz) / nl, za = (S.Z[a] + S.Z[c]) / 2;
+        var lit = (0.72 + 0.28 * face) * Math.min(1.04, Math.pow(F / (F + Math.max(za, 0)), 0.6));
+        lit = Math.round(clamp(lit, 0.3, 1.1) * 60) / 60;
+        if (lit !== T.b) { T.el.style.filter = lit === 1 ? '' : 'brightness(' + lit + ')'; T.b = lit; }
+      }
+    }
+    function convex(q) {
+      var s = 0;
+      for (var i = 0; i < 4; i++) {
+        var a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+        var cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+        if (Math.abs(cr) < 1e-3) continue;
+        var sg = cr > 0 ? 1 : -1;
+        if (!s) s = sg; else if (sg !== s) return false;
+      }
+      return s !== 0;
+    }
+
+    /* The big sheet as a mesh in WebGL */
+    function meshFor(S) {
+      var nx = S.nx, ny = S.ny, idx = [];
+      for (var j = 0; j < ny; j++) {
+        for (var i = 0; i < nx; i++) {
+          var a = j * (nx + 1) + i, b = a + 1, c = a + nx + 2, d = a + nx + 1;
+          idx.push(a, b, d, b, c, d);
+        }
+      }
+      B.n = idx.length;
+      B.verts = new Float32Array(S.n * 5);
+      for (var p = 0; p < S.n; p++) {
+        B.verts[p * 5 + 2] = S.RX[p] / W;
+        B.verts[p * 5 + 3] = S.RY[p] / H;
+      }
+      glB.bindBuffer(glB.ELEMENT_ARRAY_BUFFER, B.ibuf);
+      glB.bufferData(glB.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), glB.STATIC_DRAW);
+      glB.bindBuffer(glB.ARRAY_BUFFER, B.vbuf);
+      glB.bufferData(glB.ARRAY_BUFFER, B.verts, glB.DYNAMIC_DRAW);
+    }
+    function drawBottom(t, showFilm) {
+      var g = glB;
+      g.viewport(0, 0, bg.width, bg.height);
+      g.disable(g.BLEND);
+      g.useProgram(B.sp);
+      g.bindBuffer(g.ARRAY_BUFFER, B.tri);
+      g.enableVertexAttribArray(B.spP);
+      g.vertexAttribPointer(B.spP, 2, g.FLOAT, false, 0, 0);
+      g.uniform2f(UB.uC, hole.x * k, (H - hole.y) * k);
+      g.uniform2f(UB.uW, p0.x, H - p0.y);
+      g.uniform1f(UB.uZ, zoom);
+      g.uniform1f(UB.uT, t % 1000);
+      g.uniform1f(UB.uSpin, spin % 6283.1853);
+      g.uniform1f(UB.uPx, k);
+      g.uniform3f(UB.uBase, base[0] * baseK, base[1] * baseK, base[2] * baseK);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+      g.disableVertexAttribArray(B.spP);
+      if (!showFilm || !film || !film.alive) return;
+      var S = film, V = B.verts;
+      for (var p = 0; p < S.n; p++) {
+        V[p * 5] = S.SX[p];
+        V[p * 5 + 1] = S.SY[p];
+        var z = S.Z[p];
+        V[p * 5 + 4] = clamp(Math.pow(F / (F + Math.max(z, 0)), 0.7) + Math.max(0, -z) / 500, 0.15, 1.1);
+      }
+      g.enable(g.BLEND);
+      g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+      g.useProgram(B.fp);
+      g.bindBuffer(g.ARRAY_BUFFER, B.vbuf);
+      g.bufferSubData(g.ARRAY_BUFFER, 0, V);
+      g.enableVertexAttribArray(B.fpP);
+      g.enableVertexAttribArray(B.fpT);
+      g.enableVertexAttribArray(B.fpS);
+      g.vertexAttribPointer(B.fpP, 2, g.FLOAT, false, 20, 0);
+      g.vertexAttribPointer(B.fpT, 2, g.FLOAT, false, 20, 8);
+      g.vertexAttribPointer(B.fpS, 1, g.FLOAT, false, 20, 16);
+      g.uniform2f(B.uS, W, H);
+      g.activeTexture(g.TEXTURE0);
+      g.bindTexture(g.TEXTURE_2D, B.tex);
+      g.uniform1i(B.uTex, 0);
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, B.ibuf);
+      g.drawElements(g.TRIANGLES, B.n, g.UNSIGNED_SHORT, 0);
+      g.disableVertexAttribArray(B.fpP);
+      g.disableVertexAttribArray(B.fpT);
+      g.disableVertexAttribArray(B.fpS);
+    }
+    // Without WebGL the big sheet simply turns into the hole
+    function drawFlat(t) {
+      if (!film) return;
+      var u = clamp((t - 0.25) / 2.4), s = 1 - u * u * u;
+      bg.style.transformOrigin = hole.x.toFixed(1) + 'px ' + hole.y.toFixed(1) + 'px';
+      bg.style.transform = 'rotate(' + (300 * u * u).toFixed(2) + 'deg) scale(' + Math.max(s, 0.001).toFixed(4) + ')';
+      if (u >= 1) film.alive = 0;
+    }
+
+    function drawTop(t, glow, warp, ang, sq, sx, sy) {
+      var R = Math.max(hole.r, 1);
+      if (glT) {
+        glT.viewport(0, 0, cv.width, cv.height);
+        glT.uniform2f(UT.uC, (hole.x + sx) * k, (H - hole.y - sy) * k);
+        glT.uniform1f(UT.uR, R * k);
+        glT.uniform1f(UT.uT, t % 1000);
+        glT.uniform1f(UT.uSpin, spin % 6283.1853);
+        glT.uniform1f(UT.uGlow, glow);
+        glT.uniform1f(UT.uWarp, warp);
+        glT.uniform1f(UT.uAng, ang);
+        glT.uniform1f(UT.uSq, sq);
+        glT.drawArrays(glT.TRIANGLES, 0, 3);
+        return;
+      }
+      var x = hole.x + sx, y = hole.y + sy;
+      ring.style.transform = 'translate(' + (x - 1.9 * R).toFixed(1) + 'px,' + (y - 1.9 * R).toFixed(1) + 'px) rotate(' + (spin % 6.2832).toFixed(3) + 'rad)';
+      ring.style.width = ring.style.height = (3.8 * R).toFixed(1) + 'px';
+      ring.style.opacity = Math.min(1, glow).toFixed(3);
+      disc.style.transform = 'translate(' + (x - R).toFixed(1) + 'px,' + (y - R).toFixed(1) + 'px)';
+      disc.style.width = disc.style.height = (2 * R).toFixed(1) + 'px';
     }
 
     function open(x, y) {
@@ -3328,23 +4250,55 @@
       W = root.clientWidth;
       H = window.innerHeight;
       k = Math.min(window.devicePixelRatio || 1, 1) * (W * H > 1.6e6 ? 0.7 : 0.85);
-      if (cv) {
-        cv.width = Math.round(W * k);
-        cv.height = Math.round(H * k);
-      }
+      [cv, bg].forEach(function (c) {
+        if (!c) return;
+        c.width = Math.round(W * k);
+        c.height = Math.round(H * k);
+      });
+      Rf = 0.25 * Math.min(W, H);
+      R0 = 0.25 * Rf;
+      F = 1.1 * Math.max(W, H);
       smooth.stop();
       lockY = window.scrollY;
       focusWas = document.activeElement;
       frozen = true;
       grab();
-      p0.x = clamp(x, 0.18 * W, 0.82 * W);
-      p0.y = clamp(y, 0.2 * H, 0.8 * H);
+      p0.x = clamp(x, 0.1 * W, 0.9 * W);
+      p0.y = clamp(y, 0.14 * H, 0.86 * H);
       hole.x = p0.x; hole.y = p0.y; hole.r = 0;
-      state = 'in';
+      Dmax = Math.max(Math.hypot(p0.x, p0.y), Math.hypot(W - p0.x, p0.y), Math.hypot(p0.x, H - p0.y), Math.hypot(W - p0.x, H - p0.y));
+      Dref = 0.5 * Math.hypot(W, H);
+      spin = 0; zoom = 1; feed = 0;
+      swapped = false;
+      state = 'open';
       t0 = last = performance.now();
       away.forEach(function (n) { n.inert = true; });
-      el.classList.remove('is-ready');
+      el.classList.remove('is-ready', 'is-swapped');
       el.classList.add('is-on');
+      cloth.innerHTML = '';
+      jobs = [plan];
+      sheets = []; film = null; cap = null;
+    }
+    function swap(now) {
+      // The copies take the page's place, in the same frame
+      hideLayers();
+      // Under it all, the page's own colour if it is dark (else black), so
+      // nothing of the page can show through
+      el.style.setProperty('--bh-base', base[0] || base[1] || base[2] ? 'rgb(' + cap.bk.join(',') + ')' : '#000');
+      el.classList.add('is-swapped');
+      sheets.forEach(schedule);
+      schedule(film);
+      swapped = true;
+      tS = now;
+      state = 'suck';
+    }
+    function clear() {
+      cloth.innerHTML = '';
+      glass = [];
+      styleEl.textContent = '';
+      sheets = []; film = null; cap = null; jobs = [];
+      el.classList.remove('is-swapped');
+      if (!glB) bg.style.transform = '';
     }
     function dive() {
       if (state !== 'hold') return;
@@ -3355,6 +4309,7 @@
     }
     function finish(now) {
       release();
+      clear();
       state = 'idle';
       endAt = now;
       frozen = false;
@@ -3365,54 +4320,63 @@
       if (remeasure) { remeasure = false; measureAll(); }
     }
 
-    function draw(t, glow, space, warp, ang, sq, sx, sy) {
-      var R = Math.max(hole.r, 1);
-      if (gl) {
-        gl.viewport(0, 0, cv.width, cv.height);
-        gl.uniform2f(U.uC, (hole.x + sx) * k, (H - hole.y - sy) * k);
-        gl.uniform1f(U.uR, R * k);
-        gl.uniform1f(U.uT, t % 1000);
-        gl.uniform1f(U.uSpin, spin % 6283.1853);
-        gl.uniform1f(U.uGlow, glow);
-        gl.uniform1f(U.uSpace, space);
-        gl.uniform1f(U.uWarp, warp);
-        gl.uniform1f(U.uPx, k);
-        gl.uniform1f(U.uAng, ang);
-        gl.uniform1f(U.uSq, sq);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        return;
-      }
-      el.style.background = 'rgba(5,5,5,' + space.toFixed(3) + ')';
-      var x = hole.x + sx, y = hole.y + sy;
-      ring.style.transform = 'translate(' + (x - 1.9 * R).toFixed(1) + 'px,' + (y - 1.9 * R).toFixed(1) + 'px) rotate(' + (spin % 6.2832).toFixed(3) + 'rad)';
-      ring.style.width = ring.style.height = (3.8 * R).toFixed(1) + 'px';
-      ring.style.opacity = glow.toFixed(3);
-      disc.style.transform = 'translate(' + (x - R).toFixed(1) + 'px,' + (y - R).toFixed(1) + 'px)';
-      disc.style.width = disc.style.height = (2 * R).toFixed(1) + 'px';
-    }
-
     modules.push({
+      live: true,
       write: function (now) {
         if (state === 'idle') return;
         var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
         last = now;
-        var t = (now - t0) / 1000, Rf = 0.25 * Math.min(W, H);
-        var glow = 1, space = 1, warp = 0, omega = 3.2, ang = 0, sq = 1, sx = 0, sy = 0, u;
-        if (state === 'in') {
-          // It opens where you shook, grows, and draws everything into it,
-          // gliding to the middle of the screen
-          hole.r = Rf * (0.1 + 0.9 * easeOut(clamp(t / 1.5)));
-          var m = easeInOut(clamp((t - 0.1) / 1.6));
-          hole.x = lerp(p0.x, W / 2, m);
-          hole.y = lerp(p0.y, H / 2, m);
-          glow = smoothstep(0, 0.4, t);
-          omega = 3.2 + 3.4 * (1 - smoothstep(0, 1.4, t));    // quicker still while it opens
-          u = clamp((t - 0.08) / 1.55);
-          var s = 1 - u * u * u;                               // slow at first, then sucked in
-          space = smoothstep(0.55, 1, u);
-          if (s > 0.004) pull(s, 330 * u * u, hole.x, hole.y, 1.04 * hole.r);
-          else hideLayers();
-          if (t >= 2.05) {
+        var t = (now - t0) / 1000, tt = (now - born) / 1000;
+        var glow = 1, warp = 0, omega = 3.4, ang = 0, sq = 1, sx = 0, sy = 0, u, film0 = false;
+        if (state === 'open' || state === 'suck') {
+          // It opens small, right where you shook, and stays there
+          hole.r = R0 * (easeOut(clamp(t / 0.55)) * (1 + 0.04 * Math.sin(t * 3.1)));
+          glow = smoothstep(0, 0.3, t) * (1 + 0.35 * (1 - smoothstep(0.1, 0.8, t))) + 0.55 * feed;
+          omega = 3.4 + 2.6 * (1 - smoothstep(0, 1.2, t)) + 2.2 * feed;
+        }
+        if (state === 'open') {
+          // Take the page apart while it opens, a few steps a frame
+          var until = performance.now() + 7;
+          while (jobs.length && performance.now() < until) jobs.shift()();
+          if (!jobs.length && cap && cap.ready && t > 0.32) swap(now);
+        }
+        baseK = state === 'suck' ? 1 : 0;
+        if (state === 'suck') {
+          var ts = (now - tS) / 1000, h = dt / SUB, gone = 0;
+          for (var s = 0; s < SUB; s++) {
+            sheets.forEach(function (S) { if (S.alive) gone += stepSheet(S, ts, h); });
+            if (film && film.alive && glB) gone += stepSheet(film, ts, h);
+          }
+          feed += (Math.min(1, gone / 40) - feed) * Math.min(1, dt * 4);
+          glass.forEach(function (G) { G.el.style.opacity = (G.op * (1 - smoothstep(0.05, 0.6, ts))).toFixed(3); });
+          sheets.forEach(function (S) { project(S); drawSheet(S); });
+          if (film) { if (glB) project(film); else drawFlat(ts); }
+          film0 = true;
+          var left = (film && film.alive ? 1 : 0);
+          sheets.forEach(function (S) { if (S.alive) left++; });
+          if (!left || ts > 6.5) {
+            state = 'approach';
+            t0 = now;
+            t = 0;
+            cloth.innerHTML = '';
+            glass = [];
+            el.classList.remove('is-swapped');
+            el.classList.add('is-space');
+          }
+        }
+        if (state === 'approach') {
+          // Then the camera moves up to it: it comes to the middle as it grows
+          u = clamp((t - 0.25) / 1.8);
+          var e = easeInOut(u);
+          baseK = 1 - smoothstep(0, 0.6, u);
+          hole.x = lerp(p0.x, W / 2, e);
+          hole.y = lerp(p0.y, H / 2, e);
+          hole.r = R0 * Math.pow(Rf / R0, e) * (1 + 0.012 * Math.sin(t * 2.1));
+          zoom = Math.pow(Rf / R0, e * 0.55);
+          feed *= Math.exp(-dt * 2);
+          glow = 1 + 0.55 * feed;
+          omega = 3.4 + 1.4 * Math.sin(Math.PI * u);
+          if (u >= 1) {
             state = 'hold';
             t0 = now;
             el.classList.add('is-ready');
@@ -3427,8 +4391,9 @@
           u = clamp(t / 1.5);
           var z = u * u * u;
           hole.r = Rf * Math.exp(5.4 * z);
+          zoom = Math.pow(Rf / R0, 0.55) * Math.exp(3.2 * z);
           warp = smoothstep(0.05, 0.7, u) * (1 - smoothstep(0.85, 1, u));
-          omega = 3.2 + 8 * z;
+          omega = 3.4 + 8 * z;
           ang = 0.35 * Math.sin(Math.PI * u);
           sq = 1 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.15));
           var A = 16 * Math.sin(Math.PI * clamp(t / 1.25)) * (1 - 0.5 * u);
@@ -3438,19 +4403,21 @@
             state = 'out';
             t0 = now;
             t = 0;
+            el.classList.remove('is-space');
           }
         }
         if (state === 'out') {
           // ...and the page comes back out of the black, where it was
           u = clamp(t / 1.25);
-          var e = easeOut(u);
+          var eo = easeOut(u);
           hole.r = Rf * 300;
-          pull(0.84 + 0.16 * e, -9 * (1 - e), W / 2, H / 2, 0);
+          turnIn(0.84 + 0.16 * eo, -9 * (1 - eo));
           el.style.opacity = (1 - smoothstep(0.04, 0.72, u)).toFixed(3);
           if (u >= 1) { finish(now); return; }
         }
         spin += omega * dt;
-        draw((now - born) / 1000, glow, space, warp, ang, sq, sx, sy);
+        if (glB && (swapped || state !== 'open')) drawBottom(tt, film0);
+        drawTop(tt, glow, warp, ang, sq, sx, sy);
       }
     });
   })();
@@ -3477,9 +4444,12 @@
     var dt = Math.min(64, Math.max(1, now - last));
     last = now;
     dtScale = dt / 16.667;
+    if (frozen && heldAt < 0) heldAt = now;
+    if (!frozen && heldAt >= 0) { held += now - heldAt; heldAt = -1; }
+    var mt = (heldAt >= 0 ? heldAt : now) - held;
     smooth.tick();
     if (!frozen) for (var i = 0; i < modules.length; i++) if (modules[i].read) modules[i].read();
-    for (var j = 0; j < modules.length; j++) if (modules[j].write) modules[j].write(now, dt);
+    for (var j = 0; j < modules.length; j++) if (modules[j].write) modules[j].write(modules[j].live ? now : mt, dt);
     requestAnimationFrame(frame);
   }
 
