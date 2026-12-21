@@ -1418,10 +1418,288 @@
   }
 
   /* ---------------------------------------------------------------------
+     Water on the name. While the pointer is over MAYANK, the name is drawn
+     on a canvas laid exactly over its words (.hero-ripple), through a thin
+     sheet of water the pointer stirs: it lands with a drop, and while it
+     stays it bobs gently, so an even train of rings spreads out from it
+     (and trails behind it as it moves), bending the letters a little and
+     catching the light as they pass. When it leaves, the rings settle and
+     die away and the words take over again. The water is a small grid (a
+     cell every CELL px) worked out on the CPU, a step every 1/60 s; the
+     canvas draws the name, copied with its grain, bent by the water's
+     slope. Without WebGL it does nothing.
+     --------------------------------------------------------------------- */
+  function createWater(host, span) {
+    var CELL = 4;          // px of the name a cell of water covers
+    var C2 = 0.3;          // how fast the rings spread (squared, cells a step)
+    var DAMP = 0.988;      // how long they last: kept each step
+    var AMP = 7;           // px the letters bend at most
+    var LIGHT = 0.45;      // how much light the rings catch
+    var SIG = 2.4;         // cells across a drop, and the bob under the pointer
+    var LAND = 1;          // the drop as the pointer lands
+    var BOB = 0.06;        // how hard the pointer bobs, each step
+    var FREQ = 2.4;        // rings a second while it stays (about 55px apart)
+    var CALM = 0.02;       // how much faster they die away once it leaves
+    var cv = document.createElement('canvas');
+    cv.className = 'hero-ripple';
+    cv.setAttribute('aria-hidden', 'true');
+    host.appendChild(cv);
+    var gl = null, failed = false, U = {}, texT = null, texW = null;
+    var grain = new Image(), grainOk = false;
+    grain.onload = function () { grainOk = true; dirty = true; ready(); };
+    grain.src = getComputedStyle(document.documentElement).getPropertyValue('--grain-mint').trim()
+      .replace(/^url\(\s*["']?/, '').replace(/["']?\s*\)$/, '');
+    var w = 0, h = 0, pad = 0, k = 1, gw = 0, gh = 0, cell = CELL;
+    var h0 = null, h1 = null, damp = null, bytes = null;
+    var dirty = true, on = false, acc = 0, last = 0, peak = 0;
+    var was = false, px = 0, py = 0, bob = 0, phase = 0;
+
+    function fit() {
+      var fs = parseFloat(getComputedStyle(span).fontSize) || 100;
+      pad = Math.round(0.14 * fs + 10);
+      w = span.offsetWidth + 2 * pad;
+      h = span.offsetHeight + 2 * pad;
+      cv.style.left = (span.offsetLeft - pad) + 'px';
+      cv.style.top = (span.offsetTop - pad) + 'px';
+      cv.style.width = w + 'px';
+      cv.style.height = h + 'px';
+      k = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(w * k);
+      cv.height = Math.round(h * k);
+      gw = Math.ceil(w / CELL);
+      gh = Math.ceil(h / CELL);
+      cell = w / gw;
+      h0 = new Float32Array(gw * gh);
+      h1 = new Float32Array(gw * gh);
+      bytes = new Uint8Array(gw * gh * 4);
+      // Still water at the edges, so the rings fade out there rather than
+      // bounce back
+      damp = new Float32Array(gw * gh);
+      for (var y = 0; y < gh; y++) for (var x = 0; x < gw; x++) {
+        var e = Math.min(x, y, gw - 1 - x, gh - 1 - y);
+        damp[y * gw + x] = DAMP * (e < 4 ? 0.82 + 0.045 * e : 1);
+      }
+      dirty = true;
+      if (on) off();
+      ready();
+    }
+
+    // Get the canvas and the name on it ready while the page is idle, so
+    // the first touch of the pointer doesn't wait for them
+    var prep = 0;
+    function ready() {
+      if (prep || failed || !window.requestIdleCallback) return;
+      prep = requestIdleCallback(function () {
+        prep = 0;
+        if (on || !w) return;
+        if (!gl && !init()) { failed = true; gl = null; return; }
+        if (dirty) paint();
+      }, { timeout: 4000 });
+    }
+
+    function init() {
+      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+      if (!gl) return false;
+      function sh(type, src) {
+        var o = gl.createShader(type);
+        gl.shaderSource(o, src);
+        gl.compileShader(o);
+        return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null;
+      }
+      var vs = sh(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 v; void main() { v = vec2(0.5 + 0.5 * p.x, 0.5 - 0.5 * p.y); gl_Position = vec4(p, 0.0, 1.0); }');
+      var fsh = sh(gl.FRAGMENT_SHADER, [
+        'precision mediump float;',
+        'uniform sampler2D uText, uWave;',
+        'uniform vec2 uPx;',
+        'uniform float uAmp, uLight;',
+        'varying vec2 v;',
+        'void main() {',
+        '  vec2 s = texture2D(uWave, v).rg * 2.0 - 1.0;',          // the water's slope
+        '  vec4 c = texture2D(uText, v - s * uAmp * uPx);',         // the name, seen through it
+        '  float l = dot(s, vec2(-0.55, -0.83));',                  // light from the top left
+        '  vec3 col = c.rgb + c.a * (vec3(0.95, 1.0, 0.97) * max(l, 0.0) - vec3(0.12, 0.18, 0.15) * max(-l, 0.0)) * uLight;',
+        '  gl_FragColor = vec4(clamp(col, 0.0, c.a), c.a);',
+        '}'
+      ].join('\n'));
+      if (!vs || !fsh) return false;
+      var pr = gl.createProgram();
+      gl.attachShader(pr, vs);
+      gl.attachShader(pr, fsh);
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      var at = gl.getAttribLocation(pr, 'p');
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      ['uText', 'uWave', 'uPx', 'uAmp', 'uLight'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      function tex(unit) {
+        var t = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        return t;
+      }
+      texT = tex(0);
+      texW = tex(1);
+      gl.uniform1i(U.uText, 0);
+      gl.uniform1i(U.uWave, 1);
+      return true;
+    }
+
+    // The name as the words show it: the same letters, size and place, in
+    // the mint with its grain (tiles of 200px from the words' corner)
+    function paint() {
+      var t = document.createElement('canvas');
+      t.width = cv.width;
+      t.height = cv.height;
+      var g = t.getContext('2d'), cs = getComputedStyle(span);
+      var fs = parseFloat(cs.fontSize);
+      var text = '';
+      for (var n = span.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) text += n.nodeValue;
+      text = text.trim().toUpperCase();
+      g.setTransform(k, 0, 0, k, 0, 0);
+      g.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily;
+      if ('letterSpacing' in g) g.letterSpacing = (parseFloat(cs.letterSpacing) || 0) + 'px';
+      var m = g.measureText(text);
+      var lh = parseFloat(cs.lineHeight);
+      if (!(lh > 0)) lh = span.offsetHeight;
+      var asc = m.fontBoundingBoxAscent || 0.9 * fs, dsc = m.fontBoundingBoxDescent || 0.25 * fs;
+      // The words' colour and grain stop at their box, which cuts the
+      // tops of the capitals a little; so here too
+      g.beginPath();
+      g.rect(pad, pad, span.offsetWidth, span.offsetHeight);
+      g.clip();
+      g.fillStyle = cs.color;
+      g.fillText(text, pad, pad + (lh - asc - dsc) / 2 + asc);
+      if (grainOk) {
+        var gc = document.createElement('canvas');
+        gc.width = gc.height = Math.round(200 * k);
+        gc.getContext('2d').drawImage(grain, 0, 0, gc.width, gc.height);
+        g.setTransform(1, 0, 0, 1, pad * k, pad * k);
+        g.globalCompositeOperation = 'source-in';   // (still inside the clip)
+        g.fillStyle = g.createPattern(gc, 'repeat');
+        g.fillRect(-pad * k, -pad * k, t.width, t.height);
+      }
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texT);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      dirty = false;
+    }
+
+    // Water pushed down where the pointer is (x and y in px across the
+    // words): still, a drop landing (both steps); moving, a push (the last)
+    function press(x0, y0, amt, still) {
+      var cx = (x0 + pad) / cell - 0.5, cy = (y0 + pad) / cell - 0.5, r = Math.ceil(SIG * 2.6);
+      for (var y = Math.max(1, Math.floor(cy - r)); y <= Math.min(gh - 2, Math.ceil(cy + r)); y++) {
+        for (var x = Math.max(1, Math.floor(cx - r)); x <= Math.min(gw - 2, Math.ceil(cx + r)); x++) {
+          var d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy), i = y * gw + x;
+          var a = amt * Math.exp(-d2 / (2 * SIG * SIG));
+          if (still) h0[i] -= a;
+          h1[i] -= a;
+        }
+      }
+    }
+
+    // q: kept a step on top of DAMP, below one to calm the water faster
+    function step(q) {
+      for (var y = 1; y < gh - 1; y++) {
+        for (var x = 1, i = y * gw + 1; x < gw - 1; x++, i++) {
+          var c = h1[i];
+          h0[i] = (2 * c - h0[i] + C2 * (h1[i - 1] + h1[i + 1] + h1[i - gw] + h1[i + gw] - 4 * c)) * damp[i] * q;
+        }
+      }
+      var sw = h0; h0 = h1; h1 = sw;
+    }
+
+    // peak: the steepest the water is anywhere, in steps of the slope the
+    // canvas can show; under one, it shows the words exactly as they are
+    function show() {
+      gl.viewport(0, 0, cv.width, cv.height);
+      var mx = 0;
+      for (var y = 0; y < gh; y++) {
+        for (var x = 0; x < gw; x++) {
+          var i = y * gw + x, j = i * 4;
+          var sx = x > 0 && x < gw - 1 ? 165 * (h1[i + 1] - h1[i - 1]) : 0;
+          var sy = y > 0 && y < gh - 1 ? 165 * (h1[i + gw] - h1[i - gw]) : 0;
+          mx = Math.max(mx, Math.abs(sx), Math.abs(sy));
+          bytes[j] = Math.max(0, Math.min(255, Math.round(128 + sx)));
+          bytes[j + 1] = Math.max(0, Math.min(255, Math.round(128 + sy)));
+          bytes[j + 2] = 128;
+          bytes[j + 3] = 255;
+        }
+      }
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, texW);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gw, gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+      gl.uniform2f(U.uPx, 1 / w, 1 / h);
+      gl.uniform1f(U.uAmp, AMP);
+      gl.uniform1f(U.uLight, LIGHT);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      peak = mx;
+    }
+
+    function off() {
+      on = false;
+      cv.style.display = 'none';
+      span.style.opacity = '';
+      if (h0) { h0.fill(0); h1.fill(0); }
+      peak = 0;
+    }
+
+    return {
+      fit: fit,
+      // Each frame: ok, while the name faces you and the page isn't
+      // frozen; over, x and y: the pointer on the name
+      run: function (now, ok, over, x, y) {
+        if (!ok || failed || !w) { if (on) off(); was = false; return; }
+        if (!on) {
+          if (!over) { was = false; return; }
+          if (!gl && !init()) { failed = true; gl = null; return; }
+          if (dirty) paint();
+          on = true;
+          last = now;
+          acc = 0;
+          show();
+          cv.style.display = 'block';
+          span.style.opacity = '0';
+        } else if (dirty) paint();
+        if (over) {
+          if (!was) { press(x, y, LAND, true); bob = 0; phase = 0; }
+          px = x; py = y;
+        }
+        was = over;
+        acc += Math.min(100, now - last);
+        last = now;
+        for (var n = 0; acc >= 16.667 && n < 4; n++) {
+          // The bob comes up over about half a second after the drop, and
+          // eases away when the pointer leaves, as the water calms (CALM)
+          bob += ((over ? 1 : 0) - bob) * 0.06;
+          phase += 2 * Math.PI * FREQ / 60;
+          if (bob > 0.01) press(px, py, BOB * bob * Math.sin(phase), false);
+          step(1 - CALM * (1 - bob));
+          acc -= 16.667;
+        }
+        if (acc > 16.667) acc = 0;
+        show();
+        if (!over && bob < 0.01 && peak < 0.5) off();
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------------
      01–03 · Story — one camera, one shot
-     A. The name turns to the tagline on the invisible cuboid (at rest it
-        turns between its two faces by itself; once you scroll it comes
-        round to the tagline), in a field of stones and dust that floats both
+     A. The name turns to the tagline on the invisible cuboid (at rest
+        the name stays; scrolling rolls it round to the tagline), in a
+        field of stones and dust that floats both
         far behind them and close to the camera; the camera creeps in and
         swings a little round to the side, so the layers of it show.
      B. The rope comes in from the back left down the cuboid's hollow
@@ -1472,11 +1750,10 @@
     // degrees.
     var NT = 1;   // turns the scroll takes the words through
 
-    // A light runs across the words: once, left to right, as each face
-    // comes to rest in front of you, and on the name wherever the pointer
-    // is over it. It is a copy of each line over it (.hero-shine), painted
-    // with a bright band, moved by --sx (px across the face's words) from
-    // where each line starts (--ox), at --sa strength
+    // A light runs across the words, left to right, as each face comes to
+    // rest in front of you: a copy of each line over it (.hero-shine),
+    // painted with a bright band, moved by --sx (px across the face's
+    // words) from where each line starts (--ox)
     var lit = [nameText, tagText];
     lit.forEach(function (el) {
       slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
@@ -1487,15 +1764,17 @@
         row.appendChild(copy);
       });
     });
-    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0], sw: [0, 0], ox: 0 };
-    // The pointer over the name: where it is (x, px across the name, in
-    // the name's own flat terms, whatever angle it is seen at), where the
-    // light is (cx) and how strong (a)
-    var HV = { over: false, x: 0, cx: null, a: 0 };
+    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0], sw: [0, 0] };
+    // The pointer over the name stirs water on it (createWater): where it
+    // is, in px across the words in their own flat terms, whatever angle
+    // they are seen at
+    var HV = { over: false, x: 0, y: 0 };
+    var water = createWater(nameText, nameSpan);
     nameSpan.addEventListener('pointermove', function (e) {
       if (e.pointerType === 'touch') return;
       HV.over = true;
       HV.x = e.offsetX;
+      HV.y = e.offsetY;
     });
     nameSpan.addEventListener('pointerleave', function () { HV.over = false; });
 
@@ -1589,11 +1868,10 @@
         SH.sw[k] = 0.5 * SH.w[k];
         el.style.setProperty('--sw', SH.sw[k].toFixed(1) + 'px');
         slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
-          var ox = offsetIn(row, face)[0] - at;
-          row.style.setProperty('--ox', ox.toFixed(1) + 'px');
-          if (row === nameSpan) SH.ox = ox;
+          row.style.setProperty('--ox', (offsetIn(row, face)[0] - at).toFixed(1) + 'px');
         });
       });
+      water.fit();
       return { cw: faceW, ch: ch };
     }
 
@@ -2323,24 +2601,17 @@
             SH.t0 = now + (SH.first ? 650 : 140);
             SH.first = false;
           }
-          // The pointer, over the name while it faces you: the light goes
-          // where it is, coming up softly and following it closely, and
-          // fades when it leaves
+          // The pointer, over the name while it faces you, stirs the water
+          // on it (and stops the light's sweep)
           var near = facing[0] > 0.97;
           setStyle(nameSpan, 'pointerEvents', near ? 'auto' : 'none');
           if (!near) HV.over = false;
-          if (HV.over) {
-            HV.cx = HV.cx === null ? HV.x : approach(HV.cx, HV.x, 0.35, 0.1);
-            if (SH.face === 0) SH.t0 = -1e9;    // no sweep while you point
-          }
-          HV.a = approach(HV.a, HV.over ? 1 : 0, HV.over ? 0.22 : 0.1, 0.004);
-          if (!HV.a) HV.cx = null;
+          if (HV.over && SH.face === 0) SH.t0 = -1e9;
+          water.run(now, near && !frozen, HV.over, HV.x, HV.y);
           lit.forEach(function (el, k) {
-            var sp = k === SH.face ? (now - SH.t0) / SH.dur : -1, sx = '-9999px', sa = 1;
-            if (k === 0 && HV.a > 0) { sx = (SH.ox + HV.cx).toFixed(1) + 'px'; sa = HV.a; }
-            else if (sp > 0 && sp < 1) sx = lerp(-0.5 * SH.sw[k], SH.w[k] + 0.5 * SH.sw[k], easeInOut(sp)).toFixed(1) + 'px';
+            var sp = k === SH.face ? (now - SH.t0) / SH.dur : -1;
+            var sx = sp > 0 && sp < 1 ? lerp(-0.5 * SH.sw[k], SH.w[k] + 0.5 * SH.sw[k], easeInOut(sp)).toFixed(1) + 'px' : '-9999px';
             setVar(el, '--sx', sx);
-            setVar(el, '--sa', sa.toFixed(3));
           });
           // The two lines open to let the rope through, keeping pace with
           // its head as it crosses behind them, slide apart as if it had

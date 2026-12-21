@@ -496,9 +496,11 @@ html.motion .hero-shine {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  opacity: var(--sa, 1);
 }
 html.motion .hero-shine b { background: none; }
+/* The name through water while the pointer is over it (main.js) */
+.hero-ripple { display: none; }
+html.motion .hero-ripple { position: absolute; pointer-events: none; }
 
 /* Each part of a line: one after another, but on a phone (main.js makes
    the cuboid a cube there) each on a line of its own */
