@@ -160,15 +160,13 @@
         <!-- The rope, drawn in 3D, with the space round the words under it -->
         <canvas class="rope" data-rope aria-hidden="true"></canvas>
 
-        <!-- Hero: an invisible cuboid with two faces, the name and the
-             tagline, so scrolling down rolls the words up from the one to
-             the other. Each shows on whichever of two opposite sides is
-             turned towards you (main.js), so at rest the cuboid can keep
-             turning forwards from face to face by itself; a light runs
-             across each face as it lands. The words that matter on each
-             line are bold (b). On a phone the cuboid is a cube and each
-             part (.hero-seg) takes a line of its own, so the words fill a
-             square face -->
+        <!-- Hero: an invisible cuboid with two faces, the name in front and
+             the tagline underneath, so scrolling down rolls the words up
+             from the one to the other. A light runs across each face as it
+             lands, and across the name wherever the pointer is over it. The
+             words that matter on each line are bold (b). On a phone the
+             cuboid is a cube and each part (.hero-seg) takes a line of its
+             own, so the words fill a square face -->
         <div class="story__view" data-view>
           <div class="hero" data-hero>
             <div class="cuboid" data-cuboid>
@@ -176,7 +174,7 @@
                 <h1 class="hero-name" data-face-text><span data-fit>Mayank</span></h1>
                 <p class="hero-role" data-role>UI/UX Designer</p>
               </div>
-              <div class="cuboid__face cuboid__face--back" data-face="back">
+              <div class="cuboid__face cuboid__face--bottom" data-face="bottom">
                 <p class="hero-tagline" data-face-text>
                   <span class="hero-tagline__line" data-fit><span class="hero-seg">From making</span> <span class="hero-seg">things <b>move,</b></span></span>
                   <span class="hero-tagline__line" data-fit><span class="hero-seg">to making</span> <span class="hero-seg">things <b>work.</b></span></span>

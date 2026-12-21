@@ -1456,7 +1456,7 @@
     var hero = section.querySelector('[data-hero]');
     var cuboid = section.querySelector('[data-cuboid]');
     var front = section.querySelector('[data-face="front"]');
-    var tagFace = section.querySelector('[data-face="back"]');
+    var tagFace = section.querySelector('[data-face="bottom"]');
     var nameText = front.querySelector('[data-face-text]');
     var tagText = tagFace.querySelector('[data-face-text]');
     var nameSpan = nameText.querySelector('[data-fit]');
@@ -1465,28 +1465,18 @@
     var role = front.querySelector('[data-role]');
     var faceTexts = [nameText, tagText, role];   // the role goes with the name
 
-    // Two faces, the name (0) and the tagline (1). Turning forwards rolls
-    // the front face up and the one underneath up into its place, so
-    // scrolling down takes the words up with it. Each face is on two sides
-    // of the cuboid, opposite each other, and shows on whichever of them is
-    // turned towards you: the name in front or at the back, the tagline
-    // underneath or on top (it moves while it is edge on, and unseen). So
-    // the faces take turns all the way round: the face that comes to the
-    // front after the cuboid has turned 90n degrees is ORDER[n % 2].
-    // At rest the cuboid turns from face to face by itself, always
-    // forwards, one face at a time. Each face stays as long as it takes to
-    // read its words. Angles in degrees.
-    var ORDER = [0, 1], NT = ORDER.length - 1;   // NT: turns the scroll takes them through
-    var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent]
-      .map(function (s) { return Math.max(1600, 900 + 170 * s.trim().split(/\s+/).length); });
-    var TURN = 680;    // ms to turn over a face
-    var SIDES = ['translateZ(calc(var(--ch) / 2))', 'rotateX(-90deg) translateZ(calc(var(--ch) / 2))',
-      'rotateX(-180deg) translateZ(calc(var(--ch) / 2))', 'rotateX(-270deg) translateZ(calc(var(--ch) / 2))'];
+    // Two faces: the name (0) in front and the tagline (1) underneath.
+    // Scrolling down turns the cuboid forwards a face: the name rolls up
+    // and the tagline comes up from underneath into its place, so the
+    // words go up with the scroll. At rest it stays on the name. Angles in
+    // degrees.
+    var NT = 1;   // turns the scroll takes the words through
 
-    // As each face comes to rest in front of you a light runs across its
-    // words, left to right: a copy of each line over it (.hero-shine),
-    // painted with a bright band, moved by --sx (px across the face's
-    // words) from where each line starts (--ox)
+    // A light runs across the words: once, left to right, as each face
+    // comes to rest in front of you, and on the name wherever the pointer
+    // is over it. It is a copy of each line over it (.hero-shine), painted
+    // with a bright band, moved by --sx (px across the face's words) from
+    // where each line starts (--ox), at --sa strength
     var lit = [nameText, tagText];
     lit.forEach(function (el) {
       slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
@@ -1497,78 +1487,41 @@
         row.appendChild(copy);
       });
     });
-    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0], sw: [0, 0] };
-    var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, scroll: false, off: 0, cur: 0 };
-    function faceAt(a) { return ORDER[((Math.round(a / 90) % 2) + 2) % 2]; }
-    // If you start scrolling while the words rest on (or turn to) a later
-    // face, the scroll carries on from that face, never back to the name:
-    // `skip` faces are already done, and the rest turn from the start of
-    // the scroll, each as it would from the name. The camera and the rope
-    // are not held back for the faces skipped: up to M.k2 they run on a
-    // remapped scroll (heroT), quicker while the rest of the faces turn, so
-    // the rope comes in as the last of them comes round, and a little
-    // slower after, all the way to the square-on shot (k2), from where the
-    // scroll is as it was. Back at the top, skip goes back to 0.
-    var skip = 0, heroMap = null;
+    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0], sw: [0, 0], ox: 0 };
+    // The pointer over the name: where it is (x, px across the name, in
+    // the name's own flat terms, whatever angle it is seen at), where the
+    // light is (cx) and how strong (a)
+    var HV = { over: false, x: 0, cx: null, a: 0 };
+    nameSpan.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch') return;
+      HV.over = true;
+      HV.x = e.offsetX;
+    });
+    nameSpan.addEventListener('pointerleave', function () { HV.over = false; });
+
+    var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, scroll: false, cur: 0 };
     // How far through its turn the scroll has taken turn j (0 the name to
     // the tagline) at t
-    function turnQ(j, t, sk) { return j < sk ? 1 : clamp((t - M.rot0 - (j - sk) * M.fStep) / M.fTurn); }
+    function turnQ(j, t) { return clamp((t - M.rot0 - j * M.fStep) / M.fTurn); }
     // How many faces the scroll has turned the words by at t: 0 to NT
     function faceSteps(t) {
       var g = 0;
-      for (var j = 0; j < NT; j++) g += easeInOut(turnQ(j, t, skip));
+      for (var j = 0; j < NT; j++) g += easeInOut(turnQ(j, t));
       return g;
     }
-    function heroT(t) {
-      return heroMap && t < M.k2 + H ? heroMap(t) : t;
-    }
-    // Where in the order (0 the name, 1 the tagline) the words are as the
-    // scroll takes over: on a face, or turning to one
-    function startFace() {
-      return Math.max(0, ORDER.indexOf(faceAt(I.dur > 0 ? I.to : I.a)));
-    }
-    function mapHero() {
-      heroMap = null;
-      if (!skip) return;
-      // The rest of the faces are round by tEnd (straight away from the
-      // tagline); the camera gets to where the last face would be round,
-      // M.rot1, then, no quicker than 2.5 times the scroll
-      var tEnd = skip >= NT ? M.rot0 : M.rot0 + (NT - 1 - skip) * M.fStep + M.fTurn;
-      tEnd = Math.max(tEnd, M.rot1 / 2.5);
-      heroMap = monotone([0, tEnd, M.k2, M.k2 + H], [0, M.rot1, M.k2, M.k2 + H]);
-    }
-    function startScroll(t) {
-      I.scroll = true;
-      I.cur = I.a;
-      skip = startFace();
-      mapHero();
-      I.off = 180 * Math.round((I.a - 90 * faceSteps(t)) / 180);
-    }
+    // Back at the top the words turn back to the name, from wherever the
+    // scroll left them, and stay there
     function turning(now) {
       if (I.scroll) {
-        // Back at the top: the scroll has turned the words back to the
-        // face it started from; finish that turn if it is still on its
-        // way, turn back to the name, hold it, and carry on turning from
-        // there
         I.scroll = false;
-        skip = 0; heroMap = null;
         I.a = I.cur;
-        if (Math.abs(I.off - I.a) > 0.5) { I.from = I.a; I.to = I.off; I.t0 = now; I.dur = 600; }
-        else { I.a = ((I.off % 360) + 360) % 360; I.dur = 0; I.next = now + HOLD[0]; }
+        if (Math.abs(I.a) > 0.5) { I.from = I.a; I.to = 0; I.t0 = now; I.dur = 600; }
+        else { I.a = 0; I.dur = 0; }
       }
-      if (I.next < 0) I.next = now + HOLD[0] + 600;    // the name first, a little longer
       if (I.dur > 0) {
         var u = clamp((now - I.t0) / I.dur);
         I.a = lerp(I.from, I.to, easeInOut(u));
-        if (u >= 1) {
-          I.a = ((I.to % 360) + 360) % 360;
-          I.dur = 0;
-          I.next = now + HOLD[faceAt(I.a)];
-        }
-      } else if (now >= I.next) {
-        // On to the other face, forwards
-        I.from = I.a; I.to = I.a + 90;
-        I.t0 = now; I.dur = TURN;
+        if (u >= 1) { I.a = 0; I.dur = 0; }
       }
       return I.a;
     }
@@ -1636,7 +1589,9 @@
         SH.sw[k] = 0.5 * SH.w[k];
         el.style.setProperty('--sw', SH.sw[k].toFixed(1) + 'px');
         slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
-          row.style.setProperty('--ox', (offsetIn(row, face)[0] - at).toFixed(1) + 'px');
+          var ox = offsetIn(row, face)[0] - at;
+          row.style.setProperty('--ox', ox.toFixed(1) + 'px');
+          if (row === nameSpan) SH.ox = ox;
         });
       });
       return { cw: faceW, ch: ch };
@@ -1863,7 +1818,6 @@
       M.k0 = M.rot1 - 0.06 * H;                  // B: the rope starts in
       M.k1 = M.k0 + 1.1 * H;                     // C: the camera swings round
       M.k2 = M.k1 + 1.1 * H;                     // D: square on
-      mapHero();                                 // if the scroll started on a later face
       var z1 = 0.45 * cw;
       var z2 = Math.min(Math.max(z1 + 0.1 * W, M.lead + 0.05 * W), M.xJ - 0.02 * W);
       M.c2 = ramp(z2 - M.lead, 0.15 * W);         // where the camera is then
@@ -2202,9 +2156,8 @@
     // The camera at scroll t, with the head at z = hz along the journey
     function copyPose(p) { return mkPose(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll); }
 
-    // tf, if given, is the scroll that turns the words (see heroT): the
-    // camera swings with each turn of them
-    function poseAt(t, hz, tf) {
+    // The camera swings with each turn of the words
+    function poseAt(t, hz) {
       if (t < M.k2) {
         // A to D: one unbroken move from the opening shot to square on.
         // Each part eases in and out on its own span and they overlap, so
@@ -2223,7 +2176,7 @@
         // A swing with each turn of the words
         var sw = 0, bob = 0;
         for (var j = 0; j < NT; j++) {
-          var q = tf === undefined ? turnQ(j, t, 0) : turnQ(j, tf, skip);
+          var q = turnQ(j, t);
           if (q > 0 && q < 1) { var pq = Math.sin(Math.PI * q); sw += (j % 2 ? 1 : -1) * pq; bob += pq; }
         }
         if (bob > 0) {
@@ -2313,11 +2266,7 @@
         if (!inView) return;
         if (ts === null) ts = tsT;
         ts = approach(ts, tsT, 0.14, 0.05);
-        // tf, the scroll, turns the words; t, remapped when the scroll
-        // started on a later face (heroT), moves everything else
-        var tf = ts;
-        if (tf >= 0.5 && !I.scroll) startScroll(tf);
-        var t = heroT(tf);
+        var t = ts;
 
         /* Rope head */
         var hs = Math.min(headS(t), M.sStop);
@@ -2330,29 +2279,23 @@
         spin = (spin + 0.004 * dtScale + headVel * 0.0012 * dtScale) % TAU;
 
         /* Camera */
-        var p = poseAt(t, headZ, tf);
+        var p = poseAt(t, headZ);
         cam.set(p.x, p.y, p.z, p.yaw, p.pitch, p.d, p.roll);
 
-        /* The words. At rest, at the very top, the cuboid turns from face
-           to face by itself. Once you scroll, the scroll turns it, one face
-           at a time and always the same way round, the words rolling up as
-           you scroll down: from the name to the tagline, which is held a
-           while to read.
-           If it was already on a later face when you started, the scroll
-           carries on from that face (skip, heroT). Scrolling back up turns
+        /* The words. At rest, at the very top, the name. The scroll turns
+           the cuboid, the words rolling up as you scroll down, to the
+           tagline, which is held a while to read; scrolling back up turns
            it back, to the name at the top. Then the words slide off to the
            left as the camera follows the rope */
         var angle;
-        if (tf < 0.5) angle = turning(now);
+        if (t < 0.5) angle = turning(now);
         else {
-          var fa = 90 * faceSteps(tf);
-          I.cur = approach(I.cur, fa + I.off, 0.2, 0.01);
+          if (!I.scroll) { I.scroll = true; I.cur = I.a; }
+          I.cur = approach(I.cur, 90 * faceSteps(t), 0.2, 0.01);
           angle = I.cur;
         }
-        // How squarely each face looks at you, the name and the tagline,
-        // each on whichever of its two sides is turned your way
-        var ca = Math.cos(angle * RAD), sa = Math.sin(angle * RAD);
-        var facing = [Math.abs(ca), Math.abs(sa)];
+        // How squarely each face looks at you: the name and the tagline
+        var facing = [Math.cos(angle * RAD), Math.cos((angle - 90) * RAD)];
         var si = facing[1];
         // The tagline's lines leave one after the other: the upper first
         var away1 = smoothstep(M.k2 - 0.35 * H, M.k2 + 0.35 * H, t);
@@ -2365,8 +2308,6 @@
         if (heroOn) {
           setStyle(hero, 'transform', cam.css());
           setVar(cuboid, '--rx', angle.toFixed(3) + 'deg');
-          setStyle(front, 'transform', SIDES[ca >= 0 ? 0 : 2]);
-          setStyle(tagFace, 'transform', SIDES[sa >= 0 ? 1 : 3]);
           // Each face dims and blurs as it turns away
           faceTexts.forEach(function (el, k) {
             var o = shown[k < 2 ? k : 0];
@@ -2382,10 +2323,24 @@
             SH.t0 = now + (SH.first ? 650 : 140);
             SH.first = false;
           }
+          // The pointer, over the name while it faces you: the light goes
+          // where it is, coming up softly and following it closely, and
+          // fades when it leaves
+          var near = facing[0] > 0.97;
+          setStyle(nameSpan, 'pointerEvents', near ? 'auto' : 'none');
+          if (!near) HV.over = false;
+          if (HV.over) {
+            HV.cx = HV.cx === null ? HV.x : approach(HV.cx, HV.x, 0.35, 0.1);
+            if (SH.face === 0) SH.t0 = -1e9;    // no sweep while you point
+          }
+          HV.a = approach(HV.a, HV.over ? 1 : 0, HV.over ? 0.22 : 0.1, 0.004);
+          if (!HV.a) HV.cx = null;
           lit.forEach(function (el, k) {
-            var sp = k === SH.face ? (now - SH.t0) / SH.dur : -1;
-            var sx = sp > 0 && sp < 1 ? lerp(-0.5 * SH.sw[k], SH.w[k] + 0.5 * SH.sw[k], easeInOut(sp)).toFixed(1) + 'px' : '-9999px';
+            var sp = k === SH.face ? (now - SH.t0) / SH.dur : -1, sx = '-9999px', sa = 1;
+            if (k === 0 && HV.a > 0) { sx = (SH.ox + HV.cx).toFixed(1) + 'px'; sa = HV.a; }
+            else if (sp > 0 && sp < 1) sx = lerp(-0.5 * SH.sw[k], SH.w[k] + 0.5 * SH.sw[k], easeInOut(sp)).toFixed(1) + 'px';
             setVar(el, '--sx', sx);
+            setVar(el, '--sa', sa.toFixed(3));
           });
           // The two lines open to let the rope through, keeping pace with
           // its head as it crosses behind them, slide apart as if it had

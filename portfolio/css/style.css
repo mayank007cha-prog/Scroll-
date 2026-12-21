@@ -402,7 +402,7 @@ html.motion .cuboid__face {
   -webkit-backface-visibility: hidden;
 }
 html.motion .cuboid__face--front  { transform: translateZ(calc(var(--ch) / 2)); }
-html.motion .cuboid__face--back   { transform: rotateX(-180deg) translateZ(calc(var(--ch) / 2)); }
+html.motion .cuboid__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2)); }
 
 /* Wordmark: the condensed lettering from the Figma */
 .hero-name {
@@ -496,6 +496,7 @@ html.motion .hero-shine {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+  opacity: var(--sa, 1);
 }
 html.motion .hero-shine b { background: none; }
 
