@@ -55,6 +55,9 @@
   function blurValue(px) { return px > 0.05 ? 'blur(' + px.toFixed(2) + 'px)' : 'none'; }
 
   var modules = [];
+  // While the black hole runs, the page stands still: no module reads it,
+  // and a resize waits until it is over
+  var frozen = false, remeasure = false;
   var anchors = {}; // id -> function returning a scroll position
 
   /* ---------------------------------------------------------------------
@@ -120,6 +123,7 @@
           window.scrollTo({ top: y, behavior: motion ? 'smooth' : 'auto' });
         }
       },
+      stop: function () { active = false; },
       tick: function () {
         if (!active) return;
         current = approach(current, target, 0.1, 0.5);
@@ -3054,6 +3058,404 @@
   })();
 
   /* ---------------------------------------------------------------------
+     The black hole. Shake the mouse anywhere and a black hole opens where
+     the pointer is: a black disc in a fast-turning ring of light, about
+     60% white and 40% the site's pastels (mint, teal, blue, lavender,
+     sand) running round it. Everything on screen spirals into it, drawn
+     to the middle of the screen as it grows, until only black space and
+     a few stars are left, and a button: "Get into it". That shakes the
+     screen and takes the camera down into the hole, and the page comes
+     back out of the black just where it was. With a mouse only, and not
+     with reduced motion. While it runs the page stands still: the other
+     modules stop reading the page (frozen), and the scroll is held.
+     The hole itself is one WebGL shader (FRAG); without WebGL, a blurred
+     ring of the same colours round a black disc.
+     --------------------------------------------------------------------- */
+  (function blackHole() {
+    if (!motion) return;
+    var FRAG = [
+      '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+      'precision highp float;',
+      '#else',
+      'precision mediump float;',
+      '#endif',
+      'uniform vec2 uC;',
+      'uniform float uR, uT, uSpin, uGlow, uSpace, uWarp, uPx, uAng, uSq;',
+      'const vec3 C0 = vec3(0.631, 0.824, 0.706);',   // mint
+      'const vec3 C1 = vec3(0.447, 0.824, 0.812);',   // teal
+      'const vec3 C2 = vec3(0.510, 0.651, 0.898);',   // blue
+      'const vec3 C3 = vec3(0.592, 0.494, 0.839);',   // lavender
+      'const vec3 C4 = vec3(0.871, 0.831, 0.596);',   // sand
+      'vec3 pal(float x) {',
+      '  x = fract(x) * 5.0;',
+      '  float f = smoothstep(0.0, 1.0, fract(x));',
+      '  if (x < 1.0) return mix(C0, C1, f);',
+      '  if (x < 2.0) return mix(C1, C2, f);',
+      '  if (x < 3.0) return mix(C2, C3, f);',
+      '  if (x < 4.0) return mix(C3, C4, f);',
+      '  return mix(C4, C0, f);',
+      '}',
+      'float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+      'float n3(vec3 x) {',
+      '  vec3 i = floor(x), f = fract(x);',
+      '  f = f * f * (3.0 - 2.0 * f);',
+      '  return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x),',
+      '                 mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),',
+      '             mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x),',
+      '                 mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);',
+      '}',
+      'float fbm(vec3 p) {',
+      '  float s = 0.0, a = 0.5;',
+      '  for (int i = 0; i < 3; i++) { s += a * n3(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; }',
+      '  return s / 0.875;',
+      '}',
+      'void main() {',
+      '  vec2 d = (gl_FragCoord.xy - uC) / uR;',
+      '  float ca = cos(uAng), sa = sin(uAng);',
+      '  d = vec2(ca * d.x - sa * d.y, sa * d.x + ca * d.y);',   // the camera rolls...
+      '  d.y *= uSq;',                                            // ...and tips, as it dives
+      '  float r = length(d), a = atan(d.y, d.x);',
+      '  vec3 col = vec3(0.0);',
+      // Stars, turning slowly round the hole
+      '  if (uSpace > 0.01) {',
+      '    float s2 = a - uSpin * 0.05 / max(r, 0.8);',
+      '    vec2 q = vec2(cos(s2), sin(s2)) * r * uR / uPx;',
+      '    vec2 cell = floor(q / 52.0);',
+      '    float hs = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);',
+      '    if (hs > 0.82) {',
+      '      vec2 o = vec2(fract(hs * 13.7), fract(hs * 7.3));',
+      '      float dd = length(q - (cell + 0.15 + 0.7 * o) * 52.0);',
+      '      float tw = 0.55 + 0.45 * sin(uT * (1.5 + 3.0 * o.x) + hs * 40.0);',
+      '      col += vec3(0.82, 0.88, 0.92) * smoothstep(1.5, 0.2, dd) * tw * (hs - 0.82) * 5.0 * uSpace;',
+      '    }',
+      '  }',
+      '  float rr = max(r - 1.0, 0.0), rs = max(r, 1.0);',
+      // The swirl: hair-fine streaks running round the hole, in two
+      // layers, the inner turning faster, each spiralling in a little
+      '  float streak = 0.0, hair = 1.0, spark = 0.0;',
+      '  if (r < 3.2) {',
+      '    float p1 = a - uSpin * 0.8 + 0.85 * log(rs);',
+      '    float p2 = a - uSpin * 1.35 + 0.6 * log(rs) + 1.3;',
+      '    float n = fbm(vec3(cos(p1) * 1.5, sin(p1) * 1.5, rs * 11.0));',
+      '    hair = n3(vec3(cos(p2) * 2.6, sin(p2) * 2.6, rs * 64.0));',
+      '    streak = pow(smoothstep(0.38, 0.86, n), 1.6) * (0.25 + smoothstep(0.3, 0.9, hair));',
+      // Fine bright filaments, like sparks thrown off the ring
+      '    spark = pow(n3(vec3(cos(p2) * 7.0, sin(p2) * 7.0, rs * 110.0)), 9.0) * smoothstep(3.0, 1.05, r);',
+      '  }',
+      '  float ring = exp(-pow((r - 1.03) / 0.02, 2.0));',            // the photon ring: thin and white hot
+      '  float soft = exp(-pow((r - 1.05) / 0.09, 2.0));',
+      '  float halo = exp(-rr * 2.6);',
+      // Two bright arcs sweeping round, each with a fading tail
+      '  float arcs = 0.0;',
+      '  for (int i = 0; i < 2; i++) {',
+      '    float fi = float(i);',
+      '    float ph = uSpin * (1.5 + 0.4 * fi) + fi * 3.1;',
+      '    float da = mod(a - ph + 3.14159265, 6.2831853) - 3.14159265;',
+      '    float ri = 1.1 + 0.12 * fi + 0.025 * da;',
+      '    arcs += exp(-pow((r - ri) / 0.014, 2.0)) * smoothstep(-2.0, 0.4, da) * smoothstep(0.9, 0.3, da);',
+      '  }',
+      '  float I = (ring * 2.6 + soft * 0.75 + streak * exp(-rr * 2.9) * 2.2 + spark * 5.0 + halo * 0.14 + arcs * 1.3) * uGlow;',
+      // Diving in: streaks of light rushing past
+      '  if (uWarp > 0.0) {',
+      '    float rays = n3(vec3(cos(a) * 30.0, sin(a) * 30.0, r * 0.6 - uT * 6.0));',
+      '    I += pow(rays, 5.0) * uWarp * 3.0 * smoothstep(1.0, 1.3, r);',
+      '  }',
+      // White hot at the ring, the pastels further out and in the swirl:
+      // about 60 to 40
+      '  float tint = clamp(0.14 + 0.5 * smoothstep(1.03, 1.75, r) + 0.18 * (1.0 - hair), 0.0, 0.8);',
+      '  vec3 pc = pal(a * 0.1591549 - uSpin * 0.06 + uT * 0.03);',
+      '  pc = max(mix(vec3(dot(pc, vec3(0.333))), pc, 2.0), 0.0) * 1.3;',      // a little richer, to read as colour in the glow
+      '  vec3 hue = mix(vec3(1.0, 0.98, 0.95), pc, tint);',
+      '  col += 1.0 - exp(-I * hue * 1.5);',
+      '  float disc = smoothstep(1.0, 0.975, r);',
+      '  col *= 1.0 - disc;',
+      '  gl_FragColor = vec4(col, max(max(uSpace, disc), max(col.r, max(col.g, col.b))));',
+      '}'
+    ].join('\n');
+
+    var state = 'idle', t0 = 0, last = 0, endAt = -1e4, born = performance.now();
+    var el = null, cv = null, go = null, ring = null, disc = null, gl = null, U = {};
+    var W = 0, H = 0, k = 1;
+    var p0 = { x: 0, y: 0 };                   // where it opened
+    var hole = { x: 0, y: 0, r: 0 }, spin = 0;
+    var layers = [], lockY = 0, focusWas = null, away = [];
+
+    function initGL(c) {
+      var g = null;
+      try { g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); } catch (e) { g = null; }
+      if (!g) return null;
+      function sh(type, src) {
+        var s = g.createShader(type);
+        g.shaderSource(s, src);
+        g.compileShader(s);
+        return g.getShaderParameter(s, g.COMPILE_STATUS) ? s : null;
+      }
+      var vs = sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}');
+      var fs = sh(g.FRAGMENT_SHADER, FRAG);
+      if (!vs || !fs) return null;
+      var prog = g.createProgram();
+      g.attachShader(prog, vs);
+      g.attachShader(prog, fs);
+      g.linkProgram(prog);
+      if (!g.getProgramParameter(prog, g.LINK_STATUS)) return null;
+      g.useProgram(prog);
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+      var at = g.getAttribLocation(prog, 'p');
+      g.enableVertexAttribArray(at);
+      g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
+      ['uC', 'uR', 'uT', 'uSpin', 'uGlow', 'uSpace', 'uWarp', 'uPx', 'uAng', 'uSq'].forEach(function (n) { U[n] = g.getUniformLocation(prog, n); });
+      return g;
+    }
+
+    function build() {
+      if (el) return;
+      el = document.createElement('div');
+      el.className = 'bh';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-label', 'A black hole');
+      el.innerHTML = '<canvas class="bh__cv" aria-hidden="true"></canvas>' +
+        '<button class="button button--solid bh__go" type="button" tabindex="-1">Get into it</button>';
+      document.body.appendChild(el);
+      cv = el.querySelector('.bh__cv');
+      go = el.querySelector('.bh__go');
+      go.addEventListener('click', dive);
+      gl = initGL(cv);
+      if (!gl) {
+        el.removeChild(cv);
+        cv = null;
+        ring = document.createElement('div');
+        ring.className = 'bh__ring';
+        disc = document.createElement('div');
+        disc.className = 'bh__disc';
+        el.insertBefore(disc, go);
+        el.insertBefore(ring, disc);
+      }
+      away = [document.querySelector('.site-header'), document.getElementById('main'), document.querySelector('.site-footer')].filter(Boolean);
+    }
+
+    /* Shaking: the pointer turning back on itself at least four times
+       within 0.85 s along either axis, each stroke 34px or more and
+       quicker than a third of a second */
+    var runs = { x: { dir: 0, len: 0, t0: 0, flips: [] }, y: { dir: 0, len: 0, t0: 0, flips: [] } };
+    var px = null, py = null, warm = false;
+    function track(run, d, now) {
+      if (!d) return false;
+      var dir = d > 0 ? 1 : -1;
+      if (dir === run.dir) { run.len += Math.abs(d); return false; }
+      if (run.dir && run.len >= 34 && now - run.t0 < 340) run.flips.push(now);
+      run.dir = dir; run.len = Math.abs(d); run.t0 = now;
+      while (run.flips.length && now - run.flips[0] > 850) run.flips.shift();
+      return run.flips.length >= 4;
+    }
+    window.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse' || e.buttons || state !== 'idle') { px = null; return; }
+      if (!warm) {
+        // There is a mouse: set the hole up while the page is idle
+        warm = true;
+        (window.requestIdleCallback || function (f) { return setTimeout(f, 400); })(build);
+      }
+      var now = performance.now();
+      if (px !== null) {
+        var shook = track(runs.x, e.clientX - px, now) | track(runs.y, e.clientY - py, now);
+        if (shook && now - endAt > 1500 && !document.hidden && !root.classList.contains('sheet-open')) {
+          runs.x.flips.length = runs.y.flips.length = 0;
+          open(e.clientX, e.clientY);
+        }
+      }
+      px = e.clientX; py = e.clientY;
+    }, { passive: true });
+
+    /* While it runs nothing scrolls the page */
+    function block(e) {
+      if (state === 'idle') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    window.addEventListener('wheel', block, { capture: true, passive: false });
+    window.addEventListener('touchmove', block, { capture: true, passive: false });
+    window.addEventListener('keydown', function (e) {
+      if (state === 'idle') return;
+      if (e.key === 'Escape') { e.preventDefault(); dive(); return; }
+      if (e.key === 'Tab') { e.preventDefault(); if (state === 'hold') go.focus({ preventScroll: true }); return; }
+      if (e.target === go && (e.key === 'Enter' || e.key === ' ')) return;
+      if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) block(e);
+    }, true);
+    window.addEventListener('scroll', function () {
+      if (state !== 'idle' && Math.abs(window.scrollY - lockY) > 1) window.scrollTo(0, lockY);
+    }, { passive: true });
+
+    /* The page's layers, each pulled round and into the hole about the
+       same point on the screen (ox, oy), and cut to what was on screen;
+       eat is how far out from that point, on the screen, they are gone */
+    function grab() {
+      layers = [document.querySelector('.site-header'), document.querySelector('[data-backdrop]'),
+        document.querySelector('[data-space-field]'), document.getElementById('main'), document.querySelector('.site-footer')]
+        .filter(Boolean).map(function (n) {
+          var r = n.getBoundingClientRect();
+          return { el: n, x: r.left, y: r.top, on: r.width > 0 && r.bottom > 0 && r.top < H };
+        }).filter(function (L) { return L.on; });
+    }
+    function pull(s, deg, ox, oy, eat) {
+      layers.forEach(function (L) {
+        var st = L.el.style, lx = (ox - L.x).toFixed(1), ly = (oy - L.y).toFixed(1);
+        st.visibility = '';
+        st.transformOrigin = '0 0';
+        st.transform = 'translate(' + lx + 'px,' + ly + 'px) rotate(' + deg.toFixed(2) + 'deg) scale(' + s.toFixed(4) + ') translate(' + (-lx) + 'px,' + (-ly) + 'px)';
+        var m = 'linear-gradient(#000, #000)';
+        if (eat > 0) {
+          var e0 = eat / s, e1 = e0 + 0.3 * hole.r / s;
+          m = 'radial-gradient(circle at ' + ox.toFixed(1) + 'px ' + oy.toFixed(1) + 'px, transparent ' + e0.toFixed(1) + 'px, #000 ' + e1.toFixed(1) + 'px)';
+        }
+        st.webkitMaskImage = st.maskImage = m;
+        st.webkitMaskSize = st.maskSize = W + 'px ' + H + 'px';
+        st.webkitMaskPosition = st.maskPosition = (-L.x).toFixed(1) + 'px ' + (-L.y).toFixed(1) + 'px';
+        st.webkitMaskRepeat = st.maskRepeat = 'no-repeat';
+      });
+    }
+    function hideLayers() { layers.forEach(function (L) { L.el.style.visibility = 'hidden'; }); }
+    function release() {
+      layers.forEach(function (L) {
+        var st = L.el.style;
+        ['visibility', 'transform', 'transformOrigin', 'maskImage', 'webkitMaskImage', 'maskSize', 'webkitMaskSize',
+          'maskPosition', 'webkitMaskPosition', 'maskRepeat', 'webkitMaskRepeat'].forEach(function (p) { st[p] = ''; });
+      });
+    }
+
+    function open(x, y) {
+      build();
+      W = root.clientWidth;
+      H = window.innerHeight;
+      k = Math.min(window.devicePixelRatio || 1, 1) * (W * H > 1.6e6 ? 0.7 : 0.85);
+      if (cv) {
+        cv.width = Math.round(W * k);
+        cv.height = Math.round(H * k);
+      }
+      smooth.stop();
+      lockY = window.scrollY;
+      focusWas = document.activeElement;
+      frozen = true;
+      grab();
+      p0.x = clamp(x, 0.18 * W, 0.82 * W);
+      p0.y = clamp(y, 0.2 * H, 0.8 * H);
+      hole.x = p0.x; hole.y = p0.y; hole.r = 0;
+      state = 'in';
+      t0 = last = performance.now();
+      away.forEach(function (n) { n.inert = true; });
+      el.classList.remove('is-ready');
+      el.classList.add('is-on');
+    }
+    function dive() {
+      if (state !== 'hold') return;
+      state = 'dive';
+      t0 = performance.now();
+      el.classList.remove('is-ready');
+      go.blur();
+    }
+    function finish(now) {
+      release();
+      state = 'idle';
+      endAt = now;
+      frozen = false;
+      el.classList.remove('is-on', 'is-ready');
+      el.style.opacity = '';
+      away.forEach(function (n) { n.inert = false; });
+      if (focusWas && focusWas !== document.body && focusWas.focus) focusWas.focus({ preventScroll: true });
+      if (remeasure) { remeasure = false; measureAll(); }
+    }
+
+    function draw(t, glow, space, warp, ang, sq, sx, sy) {
+      var R = Math.max(hole.r, 1);
+      if (gl) {
+        gl.viewport(0, 0, cv.width, cv.height);
+        gl.uniform2f(U.uC, (hole.x + sx) * k, (H - hole.y - sy) * k);
+        gl.uniform1f(U.uR, R * k);
+        gl.uniform1f(U.uT, t % 1000);
+        gl.uniform1f(U.uSpin, spin % 6283.1853);
+        gl.uniform1f(U.uGlow, glow);
+        gl.uniform1f(U.uSpace, space);
+        gl.uniform1f(U.uWarp, warp);
+        gl.uniform1f(U.uPx, k);
+        gl.uniform1f(U.uAng, ang);
+        gl.uniform1f(U.uSq, sq);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        return;
+      }
+      el.style.background = 'rgba(5,5,5,' + space.toFixed(3) + ')';
+      var x = hole.x + sx, y = hole.y + sy;
+      ring.style.transform = 'translate(' + (x - 1.9 * R).toFixed(1) + 'px,' + (y - 1.9 * R).toFixed(1) + 'px) rotate(' + (spin % 6.2832).toFixed(3) + 'rad)';
+      ring.style.width = ring.style.height = (3.8 * R).toFixed(1) + 'px';
+      ring.style.opacity = glow.toFixed(3);
+      disc.style.transform = 'translate(' + (x - R).toFixed(1) + 'px,' + (y - R).toFixed(1) + 'px)';
+      disc.style.width = disc.style.height = (2 * R).toFixed(1) + 'px';
+    }
+
+    modules.push({
+      write: function (now) {
+        if (state === 'idle') return;
+        var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+        last = now;
+        var t = (now - t0) / 1000, Rf = 0.25 * Math.min(W, H);
+        var glow = 1, space = 1, warp = 0, omega = 3.2, ang = 0, sq = 1, sx = 0, sy = 0, u;
+        if (state === 'in') {
+          // It opens where you shook, grows, and draws everything into it,
+          // gliding to the middle of the screen
+          hole.r = Rf * (0.1 + 0.9 * easeOut(clamp(t / 1.5)));
+          var m = easeInOut(clamp((t - 0.1) / 1.6));
+          hole.x = lerp(p0.x, W / 2, m);
+          hole.y = lerp(p0.y, H / 2, m);
+          glow = smoothstep(0, 0.4, t);
+          omega = 3.2 + 3.4 * (1 - smoothstep(0, 1.4, t));    // quicker still while it opens
+          u = clamp((t - 0.08) / 1.55);
+          var s = 1 - u * u * u;                               // slow at first, then sucked in
+          space = smoothstep(0.55, 1, u);
+          if (s > 0.004) pull(s, 330 * u * u, hole.x, hole.y, 1.04 * hole.r);
+          else hideLayers();
+          if (t >= 2.05) {
+            state = 'hold';
+            t0 = now;
+            el.classList.add('is-ready');
+            setTimeout(function () { if (state === 'hold') go.focus({ preventScroll: true }); }, 350);
+          }
+        } else if (state === 'hold') {
+          hole.r = Rf * (1 + 0.012 * Math.sin(t * 2.1));
+          hole.x = W / 2;
+          hole.y = H / 2;
+        } else if (state === 'dive') {
+          // The screen shakes and the camera tips and drops into the hole
+          u = clamp(t / 1.5);
+          var z = u * u * u;
+          hole.r = Rf * Math.exp(5.4 * z);
+          warp = smoothstep(0.05, 0.7, u) * (1 - smoothstep(0.85, 1, u));
+          omega = 3.2 + 8 * z;
+          ang = 0.35 * Math.sin(Math.PI * u);
+          sq = 1 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+          var A = 16 * Math.sin(Math.PI * clamp(t / 1.25)) * (1 - 0.5 * u);
+          sx = A * (Math.sin(t * 61) + 0.6 * Math.sin(t * 37.3 + 1)) / 1.6;
+          sy = A * (Math.sin(t * 53 + 2) + 0.6 * Math.sin(t * 29.1)) / 1.6;
+          if (u >= 1) {
+            state = 'out';
+            t0 = now;
+            t = 0;
+          }
+        }
+        if (state === 'out') {
+          // ...and the page comes back out of the black, where it was
+          u = clamp(t / 1.25);
+          var e = easeOut(u);
+          hole.r = Rf * 300;
+          pull(0.84 + 0.16 * e, -9 * (1 - e), W / 2, H / 2, 0);
+          el.style.opacity = (1 - smoothstep(0.04, 0.72, u)).toFixed(3);
+          if (u >= 1) { finish(now); return; }
+        }
+        spin += omega * dt;
+        draw((now - born) / 1000, glow, space, warp, ang, sq, sx, sy);
+      }
+    });
+  })();
+
+  /* ---------------------------------------------------------------------
      Loop
      --------------------------------------------------------------------- */
   if (!motion) {
@@ -3076,7 +3478,7 @@
     last = now;
     dtScale = dt / 16.667;
     smooth.tick();
-    for (var i = 0; i < modules.length; i++) if (modules[i].read) modules[i].read();
+    if (!frozen) for (var i = 0; i < modules.length; i++) if (modules[i].read) modules[i].read();
     for (var j = 0; j < modules.length; j++) if (modules[j].write) modules[j].write(now, dt);
     requestAnimationFrame(frame);
   }
@@ -3086,6 +3488,7 @@
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
+      if (frozen) { remeasure = true; return; }
       var w = root.clientWidth;
       var h = window.innerHeight;
       if (w !== vw || Math.abs(h - vh) > vh * 0.2) measureAll();
