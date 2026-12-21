@@ -84,9 +84,11 @@
   --w-semi: 600;
   --w-bold: 700;
 
-  /* Journey cards: the Figma's 800 × 467, nearly half the screen wide */
-  --card-w: min(44vw, 74vh, 800px);
-  --card-h: calc(var(--card-w) * 467 / 800);
+  /* Journey cards: as wide as the Figma's 800 × 467 but lower (2 : 1), so
+     both rows fit on the screen under the header */
+  --card-w: min(40vw, 66vh, 720px);
+  --card-h: calc(var(--card-w) / 2);
+  --reel-cw: min(44vw, 74vh, 800px);         /* sets the reel's captions */
 
   --gutter: clamp(20px, 2.3vw, 34px);
   --ease-out: cubic-bezier(.2, .7, .1, 1);
@@ -402,7 +404,6 @@ html.motion .cuboid__face {
 html.motion .cuboid__face--front  { transform: translateZ(calc(var(--ch) / 2)); }
 html.motion .cuboid__face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--ch) / 2)); }
 html.motion .cuboid__face--back   { transform: rotateX(-180deg) translateZ(calc(var(--ch) / 2)); }
-html.motion .cuboid__face--top    { transform: rotateX(-270deg) translateZ(calc(var(--ch) / 2)); }
 
 /* Wordmark: the condensed lettering from the Figma */
 .hero-name {
@@ -447,8 +448,8 @@ html.motion .hero-role {
 html.motion .hero-tagline { will-change: opacity, filter; }
 html.motion .hero-tagline__line { will-change: transform, opacity; }
 
-/* The other two faces: the same capitals, fitted into the name's space,
-   one set to the left and one to the right */
+/* The face underneath: the same capitals, fitted into the name's space,
+   set to the right */
 .hero-line {
   margin: 0;
   font-family: var(--font-sans);
@@ -601,6 +602,7 @@ html.motion .panel::before { opacity: var(--qf, 0); }
   top: 28.5%;
 }
 .panel--photo .panel__text { left: 54%; right: 4%; }
+html.motion .panel__text { top: 50%; transform: translateY(-50%); }   /* the lower card: the words in its middle */
 
 /* Lead-in light, the key words bold, the same size; then the copy */
 .panel .step-title {
@@ -613,7 +615,7 @@ html.motion .panel::before { opacity: var(--qf, 0); }
 .panel .step-copy {
   margin-top: .55em;
   max-width: 19em;
-  font-size: max(15px, 2.5cqw);
+  font-size: max(15px, 2.7cqw);
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -872,7 +874,7 @@ html.motion .reel__row {
    as you see it: the front of the drum is nearer you than the page, which
    makes it look larger, so main.js sets --reel-k to undo that */
 .reel__cap .step-title {
-  font-size: calc(var(--card-w) * .062 * var(--reel-k, 1));
+  font-size: calc(var(--reel-cw) * .062 * var(--reel-k, 1));
   font-weight: var(--w-book);
   line-height: 1.16;
 }
@@ -1344,7 +1346,8 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
 @media (max-width: 760px) {
   :root {
     --card-w: 86vw;
-    --card-h: min(44vh, 120vw);
+    --card-h: min(40vh, 112vw);
+    --reel-cw: 86vw;
     --fs-2: clamp(24px, 7vw, 30px);
     --fs-4: 16px;
   }
@@ -1357,7 +1360,8 @@ html:not(.motion) .reel__drum .reel__row + .reel__row { margin-top: 0; }
      drawing below them */
   .panel { aspect-ratio: 86 / 96; }
   .panel__text,
-  .panel--photo .panel__text { left: 8%; right: 8%; top: 8%; }
+  .panel--photo .panel__text,
+  html.motion .panel__text { left: 8%; right: 8%; top: 8%; transform: none; }
   .panel .step-title { font-size: 7.4cqw; }
   .panel .step-copy { font-size: max(14px, 4.4cqw); max-width: none; }
   .panel__photo { left: auto; right: 3%; height: 52%; }

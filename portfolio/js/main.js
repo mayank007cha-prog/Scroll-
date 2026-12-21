@@ -176,6 +176,18 @@
   // Smooth minimum: like Math.min, but eases into the limit
   function smin(a, b, k) { var h = clamp(0.5 + 0.5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); }
   // 0 below 0, then a gentle start that settles into a straight line
+  // Less of the space's dust in the middle of the screen, where the words
+  // and the cards are: how much of a speck at x, y (px) on a w × h screen
+  // still shows. q (0 to 1, its own) decides which go first: in the very
+  // middle a fifth of them are left, and from about two thirds of the way
+  // out to the edges all of them. As things move they fade, never pop.
+  function thinOut(x, y, w, h, q) {
+    var dx = (2 * x - w) / w, dy = (2 * y - h) / h;
+    var keep = lerp(0.2, 1, smoothstep(0.2, 0.75, Math.sqrt(dx * dx + dy * dy)));
+    return smoothstep(q - 0.08, q + 0.08, keep);
+  }
+  function thinQ(i) { return (i * 0.6180339887) % 1; }
+
   function ramp(d, r) { return d <= 0 ? 0 : d < r ? d * d / (2 * r) : d - r / 2; }
   // A smooth curve through rising points that never overshoots (Fritsch–Butland)
   function monotone(xs, ys) {
@@ -901,6 +913,7 @@
         if (hd && Q.d > hd.d && (Q.x - hd.x) * (Q.x - hd.x) + (Q.y - hd.y) * (Q.y - hd.y) < hd.r * hd.r) continue;
         var far = clamp((Q.d - G.F) / G.depth);
         var a = p.a * (0.65 + 0.35 * Math.sin(t * p.w * 3.1 + p.ph * 2)) * (1 - 0.6 * far) * smoothstep(near0, near1, Q.d);
+        a *= thinOut(Q.x, Q.y, G.w, G.h, thinQ(i));
         if (a < 0.02) continue;
         var lv = Math.min(LEVELS - 1, (a * LEVELS) | 0);
         var sz = Math.min(7, Math.max(0.8, p.s * Q.k));
@@ -1025,6 +1038,7 @@
           // dimmer the further back it is
           var a = p.a * layerA * smoothstep(0.08 * F, 0.22 * F, Q.d) * (1 - smoothstep(0.16, 0.3, R / Math.min(G.w, G.h)));
           a *= 1 - 0.55 * smoothstep(1.6 * F, 5 * F, Q.d);
+          if (p.kind !== 'rock') a *= thinOut(Q.x, Q.y, G.w, G.h, thinQ(i));   // the dust and motes thin out in the middle
           if (a < 0.01) continue;
           if (p.kind === 'dust') {
             var sz = Math.min(5, Math.max(0.8, p.s * Q.k));
@@ -1399,7 +1413,7 @@
   /* ---------------------------------------------------------------------
      01–03 · Story — one camera, one shot
      A. The name turns to the tagline on the invisible cuboid (at rest it
-        turns through its four faces by itself; once you scroll it comes
+        turns through its three faces by itself; once you scroll it comes
         round to the tagline), in a field of stones and dust that floats both
         far behind them and close to the camera; the camera creeps in and
         swings a little round to the side, so the layers of it show.
@@ -1435,35 +1449,35 @@
     var hero = section.querySelector('[data-hero]');
     var cuboid = section.querySelector('[data-cuboid]');
     var front = section.querySelector('[data-face="front"]');
-    var tagFace = section.querySelector('[data-face="top"]');
+    var tagFace = section.querySelector('[data-face="back"]');
     var nameText = front.querySelector('[data-face-text]');
     var tagText = tagFace.querySelector('[data-face-text]');
     var nameSpan = nameText.querySelector('[data-fit]');
     var tagLines = slice(tagText.querySelectorAll('[data-fit]'));
 
     var role = front.querySelector('[data-role]');
-    // The other two faces, fitted into the same space
-    var more = ['back', 'bottom'].map(function (n) {
+    // The face underneath, fitted into the same space
+    var more = ['bottom'].map(function (n) {
       var text = section.querySelector('[data-face="' + n + '"] [data-face-text]');
       return { text: text, rows: slice(text.querySelectorAll('[data-fit]')) };
     });
-    var faceTexts = [nameText, tagText, more[0].text, more[1].text, role];   // the role goes with the name
+    var faceTexts = [nameText, tagText, more[0].text, role];   // the role goes with the name
 
-    // The faces, in the order of faceTexts (0 the name, 1 the tagline, 2 the
-    // third face, 3 the fourth), and where each sits round the cuboid: the
-    // one at POS p comes to the front when the cuboid has turned 90p degrees
-    // (p 1 is underneath, 3 on top). Turning forwards rolls the front face
-    // up and the one underneath up into its place, so scrolling down takes
-    // the words up with it: the name, the fourth, the third, the tagline.
-    var POS = [0, 3, 2, 1];
-    // At rest the cuboid turns from face to face by itself, in a set
-    // order: the name, the third face, the tagline, the fourth, and back to
-    // the name. So it flips forward over two faces, rolls forward one,
-    // flips forward over two again, then rolls back one to the name; the
-    // flips quick off and settling slowly. Each face stays as long as it
+    // The faces, in the order of faceTexts (0 the name, 1 the tagline, 2
+    // "Turning complex problems…"), and where each sits round the cuboid:
+    // the one at POS p comes to the front when the cuboid has turned 90p
+    // degrees (p 1 is underneath, 2 at the back; the top has no face).
+    // Turning forwards rolls the front face up and the one underneath up
+    // into its place, so scrolling down takes the words up with it: the
+    // name, Turning…, the tagline.
+    var POS = [0, 2, 1];
+    // At rest the cuboid turns from face to face by itself, in the same
+    // order, always forwards: it rolls on one face to Turning…, one more to
+    // the tagline, then flips over two (past the empty top) to the name, the
+    // flip quick off and settling slowly. Each face stays as long as it
     // takes to read its words. Angles in degrees.
-    var ORDER = [0, 2, 1, 3];
-    var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent, more[0].text.textContent, more[1].text.textContent]
+    var ORDER = [0, 2, 1];
+    var HOLD = [nameText.textContent + ' ' + role.textContent, tagText.textContent, more[0].text.textContent]
       .map(function (s) { return Math.max(1600, 900 + 170 * s.trim().split(/\s+/).length); });
     var TURN = [0, 680, 900];    // ms to turn over one or two faces
 
@@ -1471,7 +1485,7 @@
     // words, left to right: a copy of each line over it (.hero-shine),
     // painted with a bright band, moved by --sx (px across the face's
     // words) from where each line starts (--ox)
-    var lit = [nameText, tagText, more[0].text, more[1].text];
+    var lit = [nameText, tagText, more[0].text];
     lit.forEach(function (el) {
       slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
         var copy = document.createElement('span');
@@ -1481,14 +1495,14 @@
         row.appendChild(copy);
       });
     });
-    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0, 0, 0], sw: [0, 0, 0, 0] };
+    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0, 0], sw: [0, 0, 0] };
     var I = { a: 0, from: 0, to: 0, t0: 0, dur: 0, next: -1, ease: null, scroll: false, off: 0, cur: 0 };
     function spinEase(u) { return 1 - (1 - u) * (1 - u) * (1 - u) * (1 + 3 * u); }   // quick off, long settle
     function faceAt(a) { return POS.indexOf(((Math.round(a / 90) % 4) + 4) % 4); }
-    // How many faces the scroll has turned the words by at t: 0 to 3
+    // How many faces the scroll has turned the words by at t: 0 to 2
     function faceSteps(t) {
       var g = 0;
-      for (var j = 0; j < 3; j++) g += easeInOut(clamp((t - M.rot0 - j * M.fStep) / M.fTurn));
+      for (var j = 0; j < 2; j++) g += easeInOut(clamp((t - M.rot0 - j * M.fStep) / M.fTurn));
       return g;
     }
     function turning(now) {
@@ -1511,10 +1525,9 @@
           I.next = now + HOLD[faceAt(I.a)];
         }
       } else if (now >= I.next) {
-        // On to the next face in the order, forwards, but back one from the
-        // fourth face to the name
+        // On to the next face in the order, forwards
         var face = faceAt(I.a), i = ORDER.indexOf(face);
-        var d = ((POS[ORDER[(i + 1) % 4]] - POS[face]) % 4 + 4) % 4;
+        var d = ((POS[ORDER[(i + 1) % ORDER.length]] - POS[face]) % 4 + 4) % 4;
         if (d === 3) d = -1;
         var n = Math.abs(d);
         I.from = I.a; I.to = I.a + 90 * d;
@@ -1526,6 +1539,7 @@
     var world = section.querySelector('[data-world]');
     var journey = section.querySelector('[data-journey]');
     var panels = slice(section.querySelectorAll('[data-panel]'));
+    var header = document.querySelector('.site-header');
     var cam = createCamera();
     var path = createPath();
     var rope = createRope(section.querySelector('[data-rope]'));
@@ -1796,8 +1810,20 @@
       M.v = mobile ? 0.72 : 1;         // world px per px of scroll along the journey: slower on a phone, to read
       // The angle drifts a few degrees either way as the camera moves on
       M.swayYaw = (mobile ? 2.6 : 5) * RAD;
-      M.swayPitch = (mobile ? 1.4 : 2.6) * RAD;
+      M.swayPitch = (mobile ? 0.8 : 1.2) * RAD;   // little: the camera pans up and down to each card as well (below)
       M.swayP = 2.8 * M.CW;
+      // ...and it pans up and down to each card in turn, so the one you are
+      // reading sits in the middle of the screen, clear of the header. On a
+      // wide screen, which shows several cards, it arrives on a card as its
+      // words come in (by where the head is) and holds there a while before
+      // moving on; on a phone, which shows one, it follows the card in the
+      // middle, moving on as the next one slides in
+      M.panA = (M.CH + M.band) / 2;
+      // Up to an upper card the camera centres it; down to a lower one, on a
+      // wide screen, only as far as keeps the upper row clear of the header
+      // (a phone shows one card at a time, and centres them all)
+      M.panD = mobile ? M.panA : clamp(H / 2 - M.CH - M.band / 2 - (header ? header.offsetHeight : 0) - 24 - F * Math.tan(M.swayPitch), 0, M.panA);
+      M.panMove = mobile ? [0.2, 0.8] : [0.3, 1];   // when it moves, between one card and the next
       M.fly = null;                    // H: the flight to the meteoroid, set below
       // G: how far the camera tilts at the end of the journey
       M.tilt = -(mobile ? 13 : 10) * RAD;   // the right side down
@@ -1807,7 +1833,7 @@
       // starts fStep after it (the rest of the step, you read the face)
       M.rot0 = 0.06 * H;
       M.fTurn = 0.42 * H; M.fStep = 0.66 * H;
-      M.rot1 = M.rot0 + 2 * M.fStep + M.fTurn;
+      M.rot1 = M.rot0 + M.fStep + M.fTurn;
       M.k0 = M.rot1 - 0.06 * H;                  // B: the rope starts in
       M.k1 = M.k0 + 1.1 * H;                     // C: the camera swings round
       M.k2 = M.k1 + 1.1 * H;                     // D: square on
@@ -1817,10 +1843,25 @@
       M.k3 = M.k2 + (mobile ? 1.1 : 1.2) * H;    // E: the camera reaches the journey's first edge
       var zA = M.xJ + 0.06 * W;                  // ...as the head starts on the first card
       var z0 = path.g.Z0;
-      headS = monotone(
-        [M.k0, M.k1, M.k2, M.k3, M.k3 + H],
-        [entryZ(copyPose(poseAt(M.k0, 0)), 0.04 * W + 30) - z0, z1 - z0, z2 - z0, zA - z0, zA + M.v * H - z0]
-      );
+      // F: along the journey the head (and the camera with it) all but stops
+      // at each card once its words are in (on a phone, once it is also in
+      // the middle of the screen), drifting on a little while you read it,
+      // then moves on to the next. The last card has a stop of its own (G).
+      var kt = [M.k0, M.k1, M.k2, M.k3];
+      var kz = [entryZ(copyPose(poseAt(M.k0, 0)), 0.04 * W + 30), z1, z2, zA];
+      var zRead = 0.85 * M.CW + 0.887 * M.full;   // the card's words are in, with the head this far past its left edge
+      if (mobile) zRead = Math.max(zRead, 0.5 * M.CW + (hp - 0.5) * W);
+      var dwell = (mobile ? 0.5 : 0.4) * H, drift = 0.05 * M.CW;
+      for (var di = 0; di < panels.length - 1; di++) {
+        var zd = M.panelX[di] + zRead;
+        kt.push(kt[kt.length - 1] + (zd - drift - kz[kz.length - 1]) / M.v);
+        kz.push(zd - drift);
+        kt.push(kt[kt.length - 1] + dwell);
+        kz.push(zd + drift);
+      }
+      kt.push(kt[kt.length - 1] + H);
+      kz.push(kz[kz.length - 1] + M.v * H);
+      headS = monotone(kt, kz.map(function (z) { return z - z0; }));
       M.jAt = scrollAtHead(path.sAtX(M.cam0 + M.leadJ));   // the Journey link: the first cards in view
       // The camera tilts from about a card before the last one to where it
       // stops
@@ -1832,6 +1873,12 @@
       // pause to read it.
       M.headL = clamp(0.1 * W, 90, 170);
       M.stopR = 0.25 * W;                         // how gently the camera stops
+      // Where the camera has panned to each card: on a wide screen by the
+      // head's z (as the card's words come in; the last one before the
+      // camera stops), on a phone by the camera's (the card in the middle)
+      M.panAt = M.panelX.map(function (x) { return x + (mobile ? 0.5 * M.CW : 0.85 * M.CW + 0.8 * M.full); });
+      if (!mobile) M.panAt[M.panAt.length - 1] = Math.min(M.panAt[M.panAt.length - 1], M.zRun - 0.1 * M.stopR);
+      M.panCam = mobile;
       M.sRead = path.sAtX(M.x5 + 1.15 * M.full - M.ahead);   // the last card is in, words, grain and all
       M.z0 = Math.max(scrollAtHead(M.sRead), scrollAtHead(path.sAtX(M.zRun + M.stopR / 2))) + (mobile ? 0.5 : 0.42) * H;
       // H: then it flies on until zF. The work starts in from the bottom of
@@ -1948,7 +1995,7 @@
       // Clear of the words (a stone r across): all through the move for
       // what is in front; for what is behind, while you read them (it may
       // pass behind them on the way)
-      var reading = times.map(function (t) { return t < M.rot1 + 0.1 * H || t > M.k2 - 0.25 * H; });   // all four faces are read as they come round
+      var reading = times.map(function (t) { return t < M.rot1 + 0.1 * H || t > M.k2 - 0.25 * H; });   // all three faces are read as they come round
       function clearOf(P, r, near) {
         for (var i = 0; i < times.length; i++) {
           if (!near && !reading[i]) continue;
@@ -2145,7 +2192,7 @@
         pose.roll = M.bank0 * Math.sin(Math.PI * uA) * (1 - e) + M.bank1 * arc * (1 - 0.5 * e);
         // A swing with each turn of the words
         var sw = 0, bob = 0;
-        for (var j = 0; j < 3; j++) {
+        for (var j = 0; j < 2; j++) {
           var q = clamp((t - M.rot0 - j * M.fStep) / M.fTurn);
           if (q > 0 && q < 1) { var pq = Math.sin(Math.PI * q); sw += (j % 2 ? 1 : -1) * pq; bob += pq; }
         }
@@ -2163,7 +2210,7 @@
       // see the cards a little from one side, then the other
       var sw = smoothstep(M.k3 - 0.4 * H, M.k3 + 0.5 * H, t);
       var ph = TAU * (c - M.cam0) / M.swayP;
-      side.x = 0; side.y = 0; side.z = c;
+      side.x = 0; side.y = panY(M.panCam ? c : hz) * smoothstep(M.k2 + 0.3 * H, M.k3 + 0.2 * H, t); side.z = c;
       side.d = M.F;
       side.yaw = SIDE + M.swayYaw * sw * Math.sin(ph + 0.9);
       side.pitch = M.swayPitch * sw * Math.sin(0.62 * ph + 2.2);
@@ -2171,6 +2218,18 @@
       // timeline runs down to the right, and the rope out of the frame
       side.roll = M.tilt * smoothstep(M.tiltC0, M.tiltC1, c);
       return side;
+    }
+
+    // Where the camera looks up or down along the journey, z being where
+    // the head is (or on a phone, the camera): the card in focus (the upper
+    // cards are even, the lower odd), easing from one to the next
+    function panY(z) {
+      var at = M.panAt, i = 0, m = M.panMove;
+      while (i < at.length - 1 && z >= at[i + 1]) i++;
+      var ya = i % 2 ? M.panD : -M.panA;
+      if (i === at.length - 1 || z <= at[i]) return ya;
+      var f = (z - at[i]) / (at[i + 1] - at[i]);
+      return lerp(ya, i % 2 ? -M.panA : M.panD, easeInOut(clamp((f - m[0]) / (m[1] - m[0]))));
     }
 
     // H: the flight, straight at the meteoroid, and the slow drift on
@@ -2241,9 +2300,9 @@
         /* The words. At rest, at the very top, the cuboid turns from face
            to face by itself. Once you scroll, the scroll turns it, one face
            at a time and always the same way round, the words rolling up as
-           you scroll down: from the name to the fourth face (Turning complex
-           problems…), the third (Functional by default…) and last the
-           tagline, each held a while to read.
+           you scroll down: from the name to the face underneath (Turning
+           complex problems…) and last the tagline, each held a while to
+           read.
            Scrolling back up turns it back, to the name at the top. (If it
            was on another face when you started, it catches up quickly.)
            Then the words slide off to the left as the camera follows the
@@ -2262,7 +2321,7 @@
         }
         // How squarely each face looks at you: the name, the tagline and
         // the other two
-        var facing = [0, 1, 2, 3].map(function (k) { return Math.cos((angle - 90 * POS[k]) * RAD); });
+        var facing = [0, 1, 2].map(function (k) { return Math.cos((angle - 90 * POS[k]) * RAD); });
         var si = facing[1];
         // The tagline's lines leave one after the other: the upper first
         var away1 = smoothstep(M.k2 - 0.35 * H, M.k2 + 0.35 * H, t);
@@ -2270,21 +2329,21 @@
         var shown = facing.map(function (f) { return smoothstep(0.12, 0.72, f); });
         var nameO = shown[0];
         var tagO = shown[1] * (1 - away2);
-        var heroOn = nameO > 0.002 || tagO > 0.002 || shown[2] > 0.002 || shown[3] > 0.002;
+        var heroOn = nameO > 0.002 || tagO > 0.002 || shown[2] > 0.002;
         setStyle(hero, 'visibility', heroOn ? 'visible' : 'hidden');
         if (heroOn) {
           setStyle(hero, 'transform', cam.css());
           setVar(cuboid, '--rx', angle.toFixed(3) + 'deg');
           // Each face dims and blurs as it turns away
           faceTexts.forEach(function (el, k) {
-            var o = shown[k < 4 ? k : 0];
+            var o = shown[k < 3 ? k : 0];
             setStyle(el, 'opacity', o.toFixed(3));
-            setStyle(el, 'filter', o > 0.002 ? blurValue((1 - facing[k < 4 ? k : 0]) * 7) : 'none');
+            setStyle(el, 'filter', o > 0.002 ? blurValue((1 - facing[k < 3 ? k : 0]) * 7) : 'none');
           });
           // The light: once a face has come round to you (the first time a
           // moment after the page opens)
           var faceOn = -1;
-          for (var fk = 0; fk < 4; fk++) if (facing[fk] > 0.996) faceOn = fk;
+          for (var fk = 0; fk < 3; fk++) if (facing[fk] > 0.996) faceOn = fk;
           if (faceOn !== SH.face) {
             SH.face = faceOn;
             SH.t0 = now + (SH.first ? 650 : 140);
@@ -2629,6 +2688,7 @@
           var x = p.x * W + Math.cos(now * p.w * 0.7 + p.ph) * amp * 0.6;
           if (y < top - 40) continue;
           var a = p.a * smoothstep(top, fadeTo, y);
+          if (p.kind < 2) a *= thinOut(x, y, W, H, thinQ(i));   // the dust and motes thin out in the middle
           if (a < 0.01) continue;
           if (p.kind === 0) {
             a *= 0.7 + 0.3 * Math.sin(now * p.w * 3.1 + 2 * p.ph);
