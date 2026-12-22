@@ -477,8 +477,8 @@ html.motion .hero-tagline__line { will-change: transform, opacity; }
   }
 }
 
-/* The light that runs across a face as it comes to rest (main.js): a copy
-   of the line over it, its letters painted with a soft bright band that
+/* The light that runs across the tagline as it comes to rest (main.js): a
+   copy of each line over it, its letters painted with a soft bright band that
    main.js moves across (--sx, from where the line starts, --ox) */
 .hero-shine { display: none; }
 html.motion .hero-shine {
@@ -714,8 +714,21 @@ html.motion .panel .drawing[data-r] {
    stays pinned behind it (main.js pulls it up by its own height), so the
    meteoroid and the dust stay in the space behind the title and cards */
 html.motion .cases {
+  --cases-hold: 60vh;
   z-index: 2;
   background: none;
+}
+/* Once the title and the first card are in view they stop, centred below
+   the header (main.js sets --cases-stop), for --cases-hold of scrolling,
+   then go on up: the space after the holder is the room it stops for */
+html.motion .cases__hold {
+  position: sticky;
+  top: var(--cases-stop, 12vh);
+}
+html.motion .cases::after {
+  content: "";
+  display: block;
+  height: var(--cases-hold);
 }
 .cases__title { text-align: center; }
 html.motion .cases__title { will-change: transform, opacity; }

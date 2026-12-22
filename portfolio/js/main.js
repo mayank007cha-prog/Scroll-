@@ -1427,8 +1427,8 @@
      moves. The rings bend the letters and catch the light as they pass.
      The water is a small grid (a cell every CELL px) worked out on the CPU,
      a step every 1/60 s; the canvas draws the name, copied with its grain,
-     bent by the water's slope, with the light that sweeps across it as it
-     lands. Without WebGL it does nothing and the words show as they are.
+     bent by the water's slope. Without WebGL it does nothing and the words
+     show as they are.
      --------------------------------------------------------------------- */
   function createWater(host, span) {
     var CELL = 4;          // px of the name a cell of water covers
@@ -1555,29 +1555,13 @@
         'precision highp float;',
         'uniform sampler2D uText, uWave;',
         'uniform vec2 uPx;',
-        'uniform vec4 uBand;',
         'uniform float uAmp, uLight;',
         'varying vec2 v;',
         'void main() {',
         '  vec2 s = texture2D(uWave, v).rg * 2.0 - 1.0;',          // the water's slope
-        '  vec2 q = v - s * uAmp * uPx;',
-        '  vec4 c = texture2D(uText, q);',                          // the name, seen through it
-        '  vec3 col = c.rgb;',
-        // The light that sweeps across the words as they land, as the
-        // copy of them with its band would show it (.hero-shine): a
-        // gradient at 105deg in a box the band's width (uBand.z) and the
-        // line's height (uBand.w), from uBand.xy
-        '  if (uBand.z > 0.0) {',
-        '    vec2 p = q / uPx - uBand.xy;',
-        '    if (p.x > 0.0 && p.x < uBand.z) {',
-        '      float t = dot(p - 0.5 * uBand.zw, vec2(0.96593, 0.25882)) / (0.96593 * uBand.z + 0.25882 * uBand.w) + 0.5;',
-        '      float u = min(t, 1.0 - t);',
-        '      float a = u <= 0.18 ? 0.0 : (u < 0.35 ? 0.4 * (u - 0.18) / 0.17 : (u < 0.45 ? 0.4 + 0.6 * (u - 0.35) / 0.1 : 1.0));',
-        '      col = mix(col, vec3(c.a), a);',
-        '    }',
-        '  }',
+        '  vec4 c = texture2D(uText, v - s * uAmp * uPx);',         // the name, seen through it
         '  float l = dot(s, vec2(-0.55, -0.83));',                  // light from the top left
-        '  col += c.a * (vec3(0.95, 1.0, 0.97) * max(l, 0.0) - vec3(0.12, 0.18, 0.15) * max(-l, 0.0)) * uLight;',
+        '  vec3 col = c.rgb + c.a * (vec3(0.95, 1.0, 0.97) * max(l, 0.0) - vec3(0.12, 0.18, 0.15) * max(-l, 0.0)) * uLight;',
         '  gl_FragColor = vec4(clamp(col, 0.0, c.a), c.a);',
         '}'
       ].join('\n'));
@@ -1593,7 +1577,7 @@
       var at = gl.getAttribLocation(pr, 'p');
       gl.enableVertexAttribArray(at);
       gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      ['uText', 'uWave', 'uPx', 'uBand', 'uAmp', 'uLight'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      ['uText', 'uWave', 'uPx', 'uAmp', 'uLight'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
       function tex(unit) {
         var t = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit);
@@ -1702,7 +1686,7 @@
       }
     }
 
-    function show(band, bandW) {
+    function show() {
       gl.viewport(0, 0, cv.width, cv.height);
       for (var y = 0; y < gh; y++) {
         for (var x = 0; x < gw; x++) {
@@ -1719,7 +1703,6 @@
       gl.bindTexture(gl.TEXTURE_2D, texW);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gw, gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
       gl.uniform2f(U.uPx, 1 / w, 1 / h);
-      gl.uniform4f(U.uBand, pad + band, pad, bandW, bh);
       gl.uniform1f(U.uAmp, AMP);
       gl.uniform1f(U.uLight, LIGHT);
       gl.clearColor(0, 0, 0, 0);
@@ -1740,10 +1723,8 @@
     return {
       fit: fit,
       // Each frame: ok, while the name can be seen and the page isn't
-      // frozen; over, x and y: the pointer on the name; band and bandW: the
-      // light's band across the words (its left, px from where they start,
-      // and its width; 0 when there is none)
-      run: function (now, ok, over, x, y, band, bandW) {
+      // frozen; over, x and y: the pointer on the name
+      run: function (now, ok, over, x, y) {
         if (!ok || failed || !w || !fonts()) { if (on) off(); return; }
         if (!on) {
           if (!gl && !init()) { failed = true; gl = null; return; }
@@ -1751,7 +1732,7 @@
           on = true;
           last = now;
           acc = 0;
-          show(band, bandW);
+          show();
           cv.style.display = 'block';
           span.style.opacity = '0';
         } else if (dirty) paint();
@@ -1779,7 +1760,7 @@
           acc -= 16.667;
         }
         if (acc > 16.667) acc = 0;
-        show(band, bandW);
+        show();
       }
     };
   }
@@ -1839,21 +1820,18 @@
     // degrees.
     var NT = 1;   // turns the scroll takes the words through
 
-    // A light runs across the words, left to right, as each face comes to
-    // rest in front of you: a copy of each line over it (.hero-shine),
-    // painted with a bright band, moved by --sx (px across the face's
-    // words) from where each line starts (--ox)
-    var lit = [nameText, tagText];
-    lit.forEach(function (el) {
-      slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
-        var copy = document.createElement('span');
-        copy.className = 'hero-shine';
-        copy.setAttribute('aria-hidden', 'true');
-        slice(row.childNodes).forEach(function (n) { copy.appendChild(n.cloneNode(true)); });
-        row.appendChild(copy);
-      });
+    // A light runs across the tagline, left to right, as it comes to rest
+    // in front of you: a copy of each line over it (.hero-shine), painted
+    // with a bright band, moved by --sx (px across the words) from where
+    // each line starts (--ox). The name has none
+    slice(tagText.querySelectorAll('[data-fit]')).forEach(function (row) {
+      var copy = document.createElement('span');
+      copy.className = 'hero-shine';
+      copy.setAttribute('aria-hidden', 'true');
+      slice(row.childNodes).forEach(function (n) { copy.appendChild(n.cloneNode(true)); });
+      row.appendChild(copy);
     });
-    var SH = { face: -2, t0: 0, dur: 1250, first: true, w: [0, 0], sw: [0, 0], ox: 0 };
+    var SH = { on: false, t0: 0, dur: 1250, w: 0, sw: 0 };
     // The name is seen through water (createWater), which the pointer over
     // it stirs: where it is, in px across the words in their own flat
     // terms, whatever angle they are seen at
@@ -1951,16 +1929,12 @@
       role.style.right = (faceW - o[0] - nameSpan.offsetWidth + 0.012 * nameSize).toFixed(1) + 'px';
       role.style.top = (o[1] + nameSpan.offsetHeight + 0.03 * nameSize).toFixed(1) + 'px';
       // The light's band is half as wide as the words it crosses
-      lit.forEach(function (el, k) {
-        var face = el.parentNode, at = offsetIn(el, face)[0];
-        SH.w[k] = el.offsetWidth;
-        SH.sw[k] = 0.5 * SH.w[k];
-        el.style.setProperty('--sw', SH.sw[k].toFixed(1) + 'px');
-        slice(el.querySelectorAll('[data-fit]')).forEach(function (row) {
-          var ox = offsetIn(row, face)[0] - at;
-          row.style.setProperty('--ox', ox.toFixed(1) + 'px');
-          if (row === nameSpan) SH.ox = ox;
-        });
+      var tagFace = tagText.parentNode, tagAt = offsetIn(tagText, tagFace)[0];
+      SH.w = tagText.offsetWidth;
+      SH.sw = 0.5 * SH.w;
+      tagText.style.setProperty('--sw', SH.sw.toFixed(1) + 'px');
+      slice(tagText.querySelectorAll('[data-fit]')).forEach(function (row) {
+        row.style.setProperty('--ox', (offsetIn(row, tagFace)[0] - tagAt).toFixed(1) + 'px');
       });
       water.fit();
       return { cw: faceW, ch: ch };
@@ -2683,29 +2657,20 @@
             setStyle(el, 'opacity', o.toFixed(3));
             setStyle(el, 'filter', o > 0.002 ? blurValue((1 - facing[k < 2 ? k : 0]) * 7) : 'none');
           });
-          // The light: once a face has come round to you (the first time a
-          // moment after the page opens)
-          var faceOn = -1;
-          for (var fk = 0; fk < 2; fk++) if (facing[fk] > 0.996) faceOn = fk;
-          if (faceOn !== SH.face) {
-            SH.face = faceOn;
-            SH.t0 = now + (SH.first ? 650 : 140);
-            SH.first = false;
+          // The light, once the tagline has come round to you
+          var tagOn = facing[1] > 0.996;
+          if (tagOn !== SH.on) {
+            SH.on = tagOn;
+            SH.t0 = now + 140;
           }
+          var sp = SH.on ? (now - SH.t0) / SH.dur : -1;
+          setVar(tagText, '--sx', sp > 0 && sp < 1 ? lerp(-0.5 * SH.sw, SH.w + 0.5 * SH.sw, easeInOut(sp)).toFixed(1) + 'px' : '-9999px');
           // The water on the name, while it can be seen, stirred by the
-          // pointer over it while it faces you; it draws the light's sweep
-          // across the name too, bent with the letters
+          // pointer over it while it faces you
           var near = facing[0] > 0.97;
           setStyle(nameSpan, 'pointerEvents', near ? 'auto' : 'none');
           if (!near) HV.over = false;
-          var sp0 = SH.face === 0 ? (now - SH.t0) / SH.dur : -1;
-          var band = sp0 > 0 && sp0 < 1 ? lerp(-0.5 * SH.sw[0], SH.w[0] + 0.5 * SH.sw[0], easeInOut(sp0)) - SH.ox - 0.5 * SH.sw[0] : 0;
-          water.run(now, shown[0] > 0.002 && !frozen, HV.over, HV.x, HV.y, band, sp0 > 0 && sp0 < 1 ? SH.sw[0] : 0);
-          lit.forEach(function (el, k) {
-            var sp = k === SH.face ? (now - SH.t0) / SH.dur : -1;
-            var sx = sp > 0 && sp < 1 ? lerp(-0.5 * SH.sw[k], SH.w[k] + 0.5 * SH.sw[k], easeInOut(sp)).toFixed(1) + 'px' : '-9999px';
-            setVar(el, '--sx', sx);
-          });
+          water.run(now, shown[0] > 0.002 && !frozen, HV.over, HV.x, HV.y);
           // The two lines open to let the rope through, keeping pace with
           // its head as it crosses behind them, slide apart as if it had
           // sliced between them (the upper left, the lower right) and settle
@@ -2813,19 +2778,49 @@
   (function cases() {
     if (!motion) return;
     var items = slice(document.querySelectorAll('[data-case]')).map(function (el) {
-      return { el: el, card: el.querySelector('.case__card'), p: 0, cur: 0, on: false };
+      return { el: el, card: el.querySelector('.case__card'), p: 0, cur: 0, on: false, s: 1, span: 0.75 };
     });
     // The concepts' title comes in the same way as this one
     slice(document.querySelectorAll('.cases__title, .concepts__title')).forEach(function (title) {
-      items.unshift({ el: title, card: title, p: 0, cur: 0, on: false, title: true });
+      items.unshift({ el: title, card: title, p: 0, cur: 0, on: false, title: true, span: 0.5 });
     });
+    // The title and the first card stop for a moment once they are in view
+    // (a sticky .cases__hold, style.css): centred in the screen below the
+    // header and its glass (which melts away CLEAR px below it, style.css),
+    // or just under that if they don't fit. A card that stops in view has
+    // come all the way in by then
+    var hold = document.querySelector('[data-cases-hold]');
+    var header = document.querySelector('.site-header');
+    // A card is a little narrower as it comes into the frame and as it
+    // leaves: NARROW less at the very edge, all of it by the middle
+    var NARROW = 0.14;
+    var CLEAR = 40;
 
     modules.push({
+      measure: function () {
+        if (!hold) return;
+        var top = hold.getBoundingClientRect().top;
+        var first = items.filter(function (it) { return !it.title; })[0];
+        var block = first ? first.el.getBoundingClientRect().bottom - top : hold.offsetHeight;
+        var h0 = (header ? header.offsetHeight : 0) + CLEAR;
+        var stop = h0 + Math.max(0, (vh - h0 - block) / 2);
+        hold.style.setProperty('--cases-stop', stop.toFixed(1) + 'px');
+        items.forEach(function (it) {
+          if (it.title || !hold.contains(it.el)) return;
+          var at = vh - (stop + it.el.getBoundingClientRect().top - top);   // how far up the screen its top is when it stops
+          it.span = at > 0.2 * vh && at < 0.75 * vh ? at / vh : 0.75;
+        });
+      },
       read: function () {
         items.forEach(function (it) {
           var r = it.el.getBoundingClientRect();   // the article never moves, its card does
-          it.p = clamp((vh - r.top) / ((it.title ? 0.5 : 0.75) * vh));
+          it.p = clamp((vh - r.top) / (it.span * vh));
           it.on = r.top < 1.3 * vh && r.bottom > -0.3 * vh;
+          if (!it.title) {
+            // Where its middle is: 0 in the middle of the screen, 1 just out of it
+            var u = Math.abs(r.top + r.height / 2 - vh / 2) / ((vh + r.height) / 2);
+            it.s = 1 - NARROW * smoothstep(0.25, 1, u);
+          }
         });
       },
       write: function () {
@@ -2839,7 +2834,7 @@
             return;
           }
           setStyle(it.card, 'opacity', e.toFixed(3));
-          setStyle(it.card, 'transform', 'perspective(1400px) translate3d(0,' + (q * 0.12 * vh).toFixed(1) + 'px,' + (-q * 240).toFixed(1) + 'px) rotateX(' + (q * 9).toFixed(3) + 'deg)');
+          setStyle(it.card, 'transform', 'perspective(1400px) translate3d(0,' + (q * 0.12 * vh).toFixed(1) + 'px,' + (-q * 240).toFixed(1) + 'px) rotateX(' + (q * 9).toFixed(3) + 'deg) scale(' + it.s.toFixed(4) + ')');
         });
       }
     });

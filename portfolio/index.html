@@ -162,11 +162,10 @@
 
         <!-- Hero: an invisible cuboid with two faces, the name in front and
              the tagline underneath, so scrolling down rolls the words up
-             from the one to the other. A light runs across each face as it
-             lands. The name is seen through water that is always gently
+             from the one to the other. A light runs across the tagline as
+             it lands. The name is seen through water that is always gently
              moving, which the pointer stirs (a canvas, .hero-ripple, added
-             by main.js). The
-             words that matter on each line are bold (b). On a phone the
+             by main.js). The words that matter on each line are bold (b). On a phone the
              cuboid is a cube and each part (.hero-seg) takes a line of its
              own, so the words fill a square face -->
         <div class="story__view" data-view>
@@ -192,46 +191,50 @@
          04 · Case studies — big cards, one after another
          ===================================================================== -->
     <!-- With motion it scrolls in over the story's last shot, so the
-         meteoroid stays behind the title and the cards (main.js) -->
+         meteoroid stays behind the title and the cards (main.js). The
+         title and the first card stop for a moment once they are in view
+         (.cases__hold, style.css) -->
     <section class="cases" id="work" aria-labelledby="work-title" data-cases>
-      <h2 class="cases__title statement" id="work-title" data-blur-words>Some of my recent work</h2>
-      <div class="cases__list">
-        <article class="case" style="--tone: var(--mint)" data-case>
-          <a class="case__card" href="#">
-            <div class="case__cover"></div>
-            <div class="case__side">
-              <div class="case__text">
-                <h3 class="case__title">Case study <strong>Project one</strong></h3>
-                <p class="case__copy">A line on the problem, and what changed because of the design.</p>
+      <div class="cases__hold" data-cases-hold>
+        <h2 class="cases__title statement" id="work-title" data-blur-words>Some of my recent work</h2>
+        <div class="cases__list">
+          <article class="case" style="--tone: var(--mint)" data-case>
+            <a class="case__card" href="#">
+              <div class="case__cover"></div>
+              <div class="case__side">
+                <div class="case__text">
+                  <h3 class="case__title">Case study <strong>Project one</strong></h3>
+                  <p class="case__copy">A line on the problem, and what changed because of the design.</p>
+                </div>
+                <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
               </div>
-              <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
-            </div>
-          </a>
-        </article>
-        <article class="case" style="--tone: var(--sand)" data-case>
-          <a class="case__card" href="#">
-            <div class="case__cover"></div>
-            <div class="case__side">
-              <div class="case__text">
-                <h3 class="case__title">Case study <strong>Project two</strong></h3>
-                <p class="case__copy">A line on the problem, and what changed because of the design.</p>
+            </a>
+          </article>
+          <article class="case" style="--tone: var(--sand)" data-case>
+            <a class="case__card" href="#">
+              <div class="case__cover"></div>
+              <div class="case__side">
+                <div class="case__text">
+                  <h3 class="case__title">Case study <strong>Project two</strong></h3>
+                  <p class="case__copy">A line on the problem, and what changed because of the design.</p>
+                </div>
+                <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
               </div>
-              <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
-            </div>
-          </a>
-        </article>
-        <article class="case" style="--tone: var(--blue)" data-case>
-          <a class="case__card" href="#">
-            <div class="case__cover"></div>
-            <div class="case__side">
-              <div class="case__text">
-                <h3 class="case__title">Case study <strong>Project three</strong></h3>
-                <p class="case__copy">A line on the problem, and what changed because of the design.</p>
+            </a>
+          </article>
+          <article class="case" style="--tone: var(--blue)" data-case>
+            <a class="case__card" href="#">
+              <div class="case__cover"></div>
+              <div class="case__side">
+                <div class="case__text">
+                  <h3 class="case__title">Case study <strong>Project three</strong></h3>
+                  <p class="case__copy">A line on the problem, and what changed because of the design.</p>
+                </div>
+                <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
               </div>
-              <span class="case__cta">View case study <span aria-hidden="true">↗</span></span>
-            </div>
-          </a>
-        </article>
+            </a>
+          </article>
+        </div>
       </div>
     </section>
 
